@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="440" viewBox="0 0 760 440" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222222">
+<rect width="760" height="440" fill="#ffffff"/>
+<text x="380" y="24" text-anchor="middle" font-size="15" font-weight="bold">Post-test recall across sensitivity conditions</text>
+<line x1="70" x2="736" y1="362" y2="362" stroke="#dddddd"/>
+<text x="62" y="366" text-anchor="end">0.00</text>
+<line x1="70" x2="736" y1="300.8" y2="300.8" stroke="#dddddd"/>
+<text x="62" y="304.8" text-anchor="end">0.10</text>
+<line x1="70" x2="736" y1="239.6" y2="239.6" stroke="#dddddd"/>
+<text x="62" y="243.6" text-anchor="end">0.20</text>
+<line x1="70" x2="736" y1="178.4" y2="178.4" stroke="#dddddd"/>
+<text x="62" y="182.4" text-anchor="end">0.30</text>
+<line x1="70" x2="736" y1="117.19999999999999" y2="117.19999999999999" stroke="#dddddd"/>
+<text x="62" y="121.19999999999999" text-anchor="end">0.40</text>
+<line x1="70" x2="736" y1="56" y2="56" stroke="#dddddd"/>
+<text x="62" y="60" text-anchor="end">0.50</text>
+<text transform="translate(18 209) rotate(-90)" text-anchor="middle">Post-test recall (mean)</text>
+<line x1="70" x2="736" y1="362" y2="362" stroke="#222222"/>
+<rect x="80" y="34" width="14" height="14" fill="#1b6ca8"/><text x="100" y="46">Adaptive</text>
+<rect x="180" y="34" width="14" height="14" fill="#d95f02"/><text x="200" y="46">Static</text>
+<text x="736" y="46" text-anchor="end" font-size="12">paired t-test: *** p &lt; 0.001, ** p &lt; 0.01, * p &lt; 0.05</text>
+<rect x="94.6" y="322.092704" width="40" height="39.907295999999974" fill="#1b6ca8"/>
+<rect x="138.6" y="362" width="40" height="0.5" fill="#d95f02"/>
+<text x="114.6" y="317.092704" text-anchor="middle" font-size="11">0.065</text>
+<text x="158.6" y="357" text-anchor="middle" font-size="11">0.000</text>
+<text x="136.6" y="302.092704" text-anchor="middle" font-weight="bold">***</text>
+<text x="136.6" y="382" text-anchor="middle">5 per session</text>
+<rect x="227.79999999999995" y="278.742296" width="40" height="83.25770399999999" fill="#1b6ca8"/>
+<rect x="271.79999999999995" y="361.872704" width="40" height="0.5" fill="#d95f02"/>
+<text x="247.79999999999995" y="273.742296" text-anchor="middle" font-size="11">0.136</text>
+<text x="291.79999999999995" y="356.872704" text-anchor="middle" font-size="11">0.000</text>
+<text x="269.79999999999995" y="258.742296" text-anchor="middle" font-weight="bold">***</text>
+<text x="269.79999999999995" y="382" text-anchor="middle">10 per session (base)</text>
+<rect x="361" y="208.17135199999998" width="40" height="153.82864800000002" fill="#1b6ca8"/>
+<rect x="405" y="329.806352" width="40" height="32.193647999999996" fill="#d95f02"/>
+<text x="381" y="203.17135199999998" text-anchor="middle" font-size="11">0.251</text>
+<text x="425" y="324.806352" text-anchor="middle" font-size="11">0.053</text>
+<text x="403" y="188.17135199999998" text-anchor="middle" font-weight="bold">***</text>
+<text x="403" y="382" text-anchor="middle">20 per session</text>
+<rect x="494.19999999999993" y="310.3625" width="40" height="51.63749999999999" fill="#1b6ca8"/>
+<rect x="538.1999999999999" y="362" width="40" height="0.5" fill="#d95f02"/>
+<text x="514.1999999999999" y="305.3625" text-anchor="middle" font-size="11">0.084</text>
+<text x="558.1999999999999" y="357" text-anchor="middle" font-size="11">0.000</text>
+<text x="536.1999999999999" y="290.3625" text-anchor="middle" font-weight="bold">***</text>
+<text x="536.1999999999999" y="382" text-anchor="middle">Fast forgetters</text>
+<rect x="627.4" y="245.401148" width="40" height="116.598852" fill="#1b6ca8"/>
+<rect x="671.4" y="352.564796" width="40" height="9.435203999999999" fill="#d95f02"/>
+<text x="647.4" y="240.401148" text-anchor="middle" font-size="11">0.191</text>
+<text x="691.4" y="347.564796" text-anchor="middle" font-size="11">0.015</text>
+<text x="669.4" y="225.401148" text-anchor="middle" font-weight="bold">***</text>
+<text x="669.4" y="382" text-anchor="middle">Slow forgetters</text>
+<text x="403" y="422" text-anchor="middle">Condition (100 paired learners each, 30 sessions)</text>
+</svg>

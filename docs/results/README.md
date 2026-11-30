@@ -63,3 +63,21 @@ but looked up by concept id). After the fix the primary result is unchanged in
 direction and slightly stronger (post-test recall 0.136 vs 0.0002, d 3.26 -> 3.64),
 while skills mastered fell from 0.33 to 0.22. All files in this folder are from
 the corrected run.
+
+## Figures for the report
+
+`npm run figures --workspace server` reads the CSVs above and writes to `docs/results/figures/`:
+
+| File | Content |
+|---|---|
+| `fig1-recall-curve.svg` | Mean recall across the bank after each of the 30 days, adaptive vs static (base run) |
+| `fig2-post-test-box.svg` | Post-test recall per learner, box plot with individual points (base run) |
+| `fig3-sensitivity-recall.svg` | Post-test recall in all five §8.3 conditions, with paired t-test significance marks |
+| `fig4-sensitivity-mastered.svg` | Skills mastered in all five conditions |
+| `tables.md` | Table 1 (all five metrics, base run) and one table per sensitivity condition |
+
+SVG inserts directly into Word (Insert > Pictures) and LaTeX (`\includesvg`), and stays sharp at any size. Colours are a colour-blind-safe blue/orange pair and the static series is dashed, so the figures also work in greyscale.
+
+A Wilcoxon p-value shown as `< 10^-16` means the normal approximation underflowed to zero; report it as p < 10^-16, not p = 0.
+
+**Caveat on "questions to mastery":** a learner who never masters a skill contributes 0 to the mean. Static learners never master one, so their mean is 0, which reads as "instant mastery". In the report, describe this metric only for learners who mastered at least one skill, or report the share of learners who reached mastery instead.
