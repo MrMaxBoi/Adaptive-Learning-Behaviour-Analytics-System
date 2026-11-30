@@ -24,10 +24,19 @@ function summary(partial: Partial<{ answered: number; days: number }> = {}): Das
     sessionId: `s${k}`,
     startedAt: new Date(now.getTime() - k * DAY).toISOString(),
     strategy: 'adaptive' as const,
+    focusSkillId: null,
     answered,
     accuracy: 70,
   }));
   return {
+    highlights: {
+      streakDays: days,
+      questionsThisWeek: answered * days,
+      questionsLastWeek: 0,
+      accuracyThisWeek: 70,
+      accuracyLastWeek: null,
+      activity: [],
+    },
     overallAccuracy: {
       sentence: '',
       data: { percent: 72, trend: [{ date: 'a', value: 60 }, { date: 'b', value: 72 }] },
@@ -45,8 +54,8 @@ function summary(partial: Partial<{ answered: number; days: number }> = {}): Das
     weakConcepts: {
       sentence: '',
       data: [
-        { conceptId: 'kana-ki', label: 'き (ki)', band: 'at_risk' },
-        { conceptId: 'kana-su', label: 'す (su)', band: 'fading' },
+        { conceptId: 'kana-ki', skillId: 'kana-k', label: 'き (ki)', band: 'at_risk' },
+        { conceptId: 'kana-su', skillId: 'kana-s', label: 'す (su)', band: 'fading' },
       ],
     },
     responseTime: { sentence: '', data: [{ date: 'a', value: 6000 }, { date: 'b', value: 4000 }] },

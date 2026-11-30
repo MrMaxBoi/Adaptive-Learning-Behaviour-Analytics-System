@@ -212,3 +212,26 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 - `tsc -b` (shared, server, client): clean.
 - Targeted suites green: content 53, focus 11, adaptive 11, ai-insight 11, insight 8, simulation 14, static, stage, parity, config.
 - Not yet run (host memory critical): API integration suite (now includes the 409 lock, lesson endpoints and uncovered counts) and `vite build`.
+
+## 2026-12-01 — Dashboard rebuild, responsive layout, projection, profile
+
+**Closes:** FR-53 (retention projection), FR-03 (profile screen). Prepares FR-54 (learners can now join a class by code).
+
+### Done
+- **Three-tier dashboard.** Today (start action, daily-goal ring, streak and this week vs last week, AI coach), Progress (topic journey, retention projection, accuracy with weekly change, memory strength), Details (weak items, review list, 8-week activity calendar, revision, response time, sessions with a focused/mixed split).
+- **Every number has a comparison or a target.** Topic journey steps, weak items and projection chips open a focused practice session (`/practice?focus=<skillId>`).
+- **`GET /dashboard/projection` (FR-53):** the 5 weakest concepts, recall now and at +1/3/7/14 days, and the day each drops below 50%. Reuses the engine's `retention`.
+- **`highlights` in `/dashboard/summary`:** streak, questions and accuracy this week vs last week, 56-day activity. Pure `buildHighlights`, local-time days.
+- **History items carry `focusSkillId`; weak concepts and projection items carry `skillId`.**
+- **Profile page:** display name, daily goal (presets or custom), class code (upper-cased, empty leaves the class). Role is not editable.
+- **Responsive layout for all pages:** fluid spacing and type (`clamp`), a 12-column grid with per-breakpoint spans (phone < 640, tablet 640–1023, desktop ≥ 1024, wide ≥ 1440), phone bottom tab bar with safe-area insets, 44 px touch targets, collapsible detail cards on phones, shorter charts and no legends on phones, two-column answers for phones in landscape, no hover lift on touch devices.
+
+### Verified
+- `tsc -b` clean (shared, server, client). `highlights` (6 new), `ai-insight`, `insight` suites pass. `styles.css` parses (esbuild).
+
+### Not verified yet
+- Integration suite and `vite build` (host memory critically low). No visual check at device sizes yet.
+
+### Deferred
+- Mastery over time per topic (needs per-session coverage snapshots).
+- Demo-data seed.

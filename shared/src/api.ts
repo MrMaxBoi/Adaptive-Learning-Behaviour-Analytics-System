@@ -29,6 +29,14 @@ export type MeResponse = z.infer<typeof MeResponse>;
 export const UpdateProfileRequest = z.object({
   displayName: z.string().min(1).max(80).optional(),
   dailyGoal: z.number().int().positive().max(500).optional(),
+  /** Join a class (FR-54). Empty string or null leaves the class. */
+  classCode: z
+    .string()
+    .trim()
+    .max(24)
+    .regex(/^[A-Za-z0-9-]*$/, 'letters, digits and dashes only')
+    .nullable()
+    .optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -153,6 +161,8 @@ export type MasteryBar = z.infer<typeof MasteryBar>;
 /** Weak concept row, lowest retention first (FR-50). */
 export const WeakConcept = z.object({
   conceptId: z.string(),
+  /** The topic the concept belongs to, so the UI can start a focused session. */
+  skillId: z.string().nullable(),
   label: z.string(),
   band: z.enum(['strong', 'fading', 'at_risk']),
 });
@@ -184,11 +194,24 @@ export const DashboardSummaryResponse = z.object({
         sessionId: z.string(),
         startedAt: z.string(),
         strategy: StrategyName,
+        /** The focused topic, or null for a mixed ("All topics") session. */
+        focusSkillId: z.string().nullable(),
         answered: z.number().int().nonnegative(),
         accuracy: z.number().min(0).max(100),
       }),
     ),
   ),
+  /** Headline numbers with comparisons, for the "Today" tier. */
+  highlights: z.object({
+    streakDays: z.number().int().nonnegative(),
+    questionsThisWeek: z.number().int().nonnegative(),
+    questionsLastWeek: z.number().int().nonnegative(),
+    /** Whole percent, or null when there were no answers that week. */
+    accuracyThisWeek: z.number().min(0).max(100).nullable(),
+    accuracyLastWeek: z.number().min(0).max(100).nullable(),
+    /** Questions answered per day for the last 56 days (oldest first, zeros included). */
+    activity: z.array(SeriesPoint),
+  }),
 });
 export type DashboardSummaryResponse = z.infer<typeof DashboardSummaryResponse>;
 
@@ -216,3 +239,22 @@ export const InsightResponse = z.object({
   generatedAt: z.string(),
 });
 export type InsightResponse = z.infer<typeof InsightResponse>;
+
+/** GET /dashboard/projection (FR-53): forward recall for the weakest concepts. */
+export const ProjectionResponse = z.object({
+  sentence: z.string(),
+  /** Day offsets the series are sampled at, e.g. [0, 1, 3, 7, 14]. */
+  days: z.array(z.number().int().nonnegative()),
+  concepts: z.array(
+    z.object({
+      conceptId: z.string(),
+      skillId: z.string().nullable(),
+      label: z.string(),
+      /** Whole-percent recall estimate at each entry of `days`. */
+      points: z.array(z.number().min(0).max(100)),
+      /** Days until recall drops below the forgotten line, or null if beyond the window. */
+      forgetInDays: z.number().int().nonnegative().nullable(),
+    }),
+  ),
+});
+export type ProjectionResponse = z.infer<typeof ProjectionResponse>;

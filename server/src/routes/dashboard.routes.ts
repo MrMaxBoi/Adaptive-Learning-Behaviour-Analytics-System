@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Env } from '../config.js';
 import { getInsight } from '../services/ai-insight.service.js';
-import { getNextUp, getSummary } from '../services/dashboard.service.js';
+import { getNextUp, getProjection, getSummary } from '../services/dashboard.service.js';
 
 /**
  * Learner dashboard API (§9, FR-50..52). Read-only. `requireAuth` ran earlier
@@ -38,6 +38,16 @@ export function dashboardRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       res.json(await getNextUp(userId));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/projection  (FR-53)
+  r.get('/projection', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getProjection(userId));
     } catch (err) {
       next(err);
     }

@@ -1,6 +1,7 @@
 import type { FinishSessionResponse, SkillIntro, StrategyName } from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { TopicPicker } from '../components/TopicPicker.js';
@@ -34,8 +35,14 @@ export function PracticePage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [summary, setSummary] = useState<FinishSessionResponse | null>(null);
-  /** Topic focus: null = all topics (the default smart session). */
-  const [focus, setFocus] = useState<string | null>(null);
+  /** Topic focus: null = all topics. `?focus=<skillId>` (from the dashboard) preselects one. */
+  const [params, setParams] = useSearchParams();
+  const [focus, setFocus] = useState<string | null>(() => params.get('focus'));
+  useEffect(() => {
+    // Consume the param once so a later "All topics" choice isn't overridden.
+    if (params.has('focus')) setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** An open topic lesson, plus the session to start when it ends. */
   const [lesson, setLesson] = useState<{

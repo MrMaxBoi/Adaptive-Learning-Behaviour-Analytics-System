@@ -29,7 +29,13 @@ export function meRouter(): Router {
   r.patch('/', validateBody(UpdateProfileRequest), async (req, res, next) => {
     try {
       const { userId } = req.authContext!;
-      const user = await usersRepo.updateProfile(userId, req.body);
+      // An empty class code means "leave the class"; codes are stored upper-case.
+      const patch = { ...req.body };
+      if ('classCode' in patch) {
+        const code = typeof patch.classCode === 'string' ? patch.classCode.trim() : '';
+        patch.classCode = code ? code.toUpperCase() : null;
+      }
+      const user = await usersRepo.updateProfile(userId, patch);
       if (!user) throw new NotFoundError('user not found');
       res.json({
         _id: String(user._id),

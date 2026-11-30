@@ -1,0 +1,124 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useApi } from '../api/hooks.js';
+
+const GOAL_PRESETS = [10, 20, 30, 50];
+
+/**
+ * Profile (FR-03): display name, daily goal and class code. The daily goal
+ * feeds the dashboard's goal ring; the class code links the learner to an
+ * educator's class view (FR-54). Role is never editable here (NFR-05).
+ */
+export function ProfilePage() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
+
+  const [name, setName] = useState('');
+  const [goal, setGoal] = useState<number | ''>('');
+  const [classCode, setClassCode] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!me.data) return;
+    setName(me.data.displayName);
+    setGoal(me.data.dailyGoal ?? '');
+    setClassCode(me.data.classCode ?? '');
+  }, [me.data]);
+
+  if (me.isLoading) return <p className="muted">Loading your profile…</p>;
+  if (me.isError || !me.data) return <p className="error">Could not load your profile.</p>;
+
+  const codeValid = /^[A-Za-z0-9-]*$/.test(classCode.trim());
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!codeValid) return;
+    setSaving(true);
+    setStatus(null);
+    try {
+      await api.updateMe({
+        displayName: name.trim() || undefined,
+        ...(goal !== '' ? { dailyGoal: goal } : {}),
+        classCode: classCode.trim() || null,
+      });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['me'] }),
+        qc.invalidateQueries({ queryKey: ['summary'] }),
+      ]);
+      setStatus({ kind: 'ok', text: 'Saved.' });
+    } catch (err) {
+      setStatus({ kind: 'error', text: err instanceof Error ? err.message : 'Could not save.' });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="card profile" onSubmit={save}>
+      <h2>Your profile</h2>
+      <p className="muted">{me.data.email}</p>
+
+      <label className="field">
+        <span className="field-label">Display name</span>
+        <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+      </label>
+
+      <fieldset className="field">
+        <legend className="field-label">Daily goal (questions)</legend>
+        <div className="goal-presets">
+          {GOAL_PRESETS.map((g) => (
+            <button
+              type="button"
+              key={g}
+              className={`chip ${goal === g ? 'selected' : ''}`}
+              aria-pressed={goal === g}
+              onClick={() => setGoal(g)}
+            >
+              {g}
+            </button>
+          ))}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={500}
+            aria-label="Custom daily goal"
+            placeholder="Custom"
+            value={goal}
+            onChange={(e) => setGoal(e.target.value ? Math.max(1, Math.min(500, Number(e.target.value))) : '')}
+          />
+        </div>
+      </fieldset>
+
+      <label className="field">
+        <span className="field-label">Class code</span>
+        <input
+          value={classCode}
+          maxLength={24}
+          placeholder="From your teacher (optional)"
+          autoCapitalize="characters"
+          onChange={(e) => setClassCode(e.target.value)}
+          aria-invalid={!codeValid}
+        />
+        <span className={codeValid ? 'field-hint' : 'field-hint error-text'}>
+          {codeValid
+            ? 'Your teacher sees only class totals, never your individual answers. Clear it to leave.'
+            : 'Use letters, numbers and dashes only.'}
+        </span>
+      </label>
+
+      <div className="row">
+        <button className="primary" type="submit" disabled={saving || !codeValid}>
+          {saving ? 'Saving…' : 'Save changes'}
+        </button>
+        {status && (
+          <span className={status.kind === 'ok' ? 'save-ok' : 'error-text'} role="status">
+            {status.text}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}

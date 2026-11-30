@@ -7,6 +7,7 @@ import type {
   IntroSeenResponse,
   MeResponse,
   NextUpResponse,
+  ProjectionResponse,
   StrategyName,
   SubmitAnswerResponse,
   TopicsResponse,
@@ -101,6 +102,7 @@ export function makeApi(getToken: GetToken) {
     getSummary: () => request<DashboardSummaryResponse>(getToken, '/dashboard/summary'),
     getNextUp: () => request<NextUpResponse>(getToken, '/dashboard/next-up'),
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
+    getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
   };
 }
 

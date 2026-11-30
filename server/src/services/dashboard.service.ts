@@ -3,11 +3,12 @@ import type {
   NextUpResponse,
   NextUpItem,
   MasteryBar,
+  ProjectionResponse,
   SeriesPoint,
   SkillStatus,
   WeakConcept,
 } from '@fyp/shared';
-import { DEFAULT_SESSION_SIZE } from '@fyp/shared';
+import { DEFAULT_SESSION_SIZE, RETENTION_FADING } from '@fyp/shared';
 import { masteryStatus, retention, retentionBand } from '../engine/index.js';
 import {
   attempts as attemptsRepo,
@@ -22,6 +23,7 @@ import {
   historySentence,
   masterySentence,
   nextUpSentence,
+  projectionSentence,
   reasonText,
   responseTimeSentence,
   retentionTrendSentence,
@@ -47,28 +49,36 @@ function dayKey(d: Date): string {
 
 /** Build a representative human label per concept from its questions. */
 async function conceptLabels(): Promise<Map<string, string>> {
+  return (await conceptInfo()).labels;
+}
+
+/** Concept -> label and concept -> owning skill, from one read of the bank. */
+async function conceptInfo(): Promise<{ labels: Map<string, string>; skills: Map<string, string> }> {
   const qs = await questionsRepo.all();
   const labels = new Map<string, string>();
+  const skills = new Map<string, string>();
   for (const q of qs) {
+    if (!skills.has(q.conceptId)) skills.set(q.conceptId, q.skillId);
     if (!labels.has(q.conceptId)) {
       // Prefer the answer as the concept's "thing" (e.g. "a", "one"); fall
       // back to the prompt. Keeps labels learner-safe and short.
       labels.set(q.conceptId, q.answer || q.prompt);
     }
   }
-  return labels;
+  return { labels, skills };
 }
 
 export async function getSummary(userId: string, now = new Date()): Promise<DashboardSummaryResponse> {
   const nowMs = now.getTime();
-  const [attemptDocs, covDocs, memDocs, skillDocs, sessionDocs, labels] = await Promise.all([
+  const [attemptDocs, covDocs, memDocs, skillDocs, sessionDocs, info] = await Promise.all([
     attemptsRepo.listForUser(userId),
     coverageRepo.forUser(userId),
     memoriesRepo.forUser(userId),
     skillsRepo.all(),
     sessionsRepo.listForUser(userId, 50),
-    conceptLabels(),
+    conceptInfo(),
   ]);
+  const { labels, skills: conceptSkill } = info;
 
   // ---- Overall accuracy (number + 14-day line) -------------------------
   const totalCorrect = attemptDocs.filter((a) => a.correct).length;
@@ -115,6 +125,7 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
     .slice(0, 10)
     .map((x) => ({
       conceptId: x.conceptId,
+      skillId: conceptSkill.get(x.conceptId) ?? null,
       label: labels.get(x.conceptId) ?? x.conceptId,
       band: retentionBand(x.r),
     }));
@@ -148,12 +159,16 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
       sessionId: String(s._id),
       startedAt: s.startedAt.toISOString(),
       strategy: s.strategy,
+      focusSkillId: (s as { focusSkillId?: string | null }).focusSkillId ?? null,
       answered,
       accuracy: answered ? Math.round((correct / answered) * 100) : 0,
     };
   });
 
+  const highlights = buildHighlights(attemptDocs, now);
+
   return {
+    highlights,
     overallAccuracy: {
       sentence: accuracySentence(accuracyPercent, accDirection),
       data: { percent: Math.round(accuracyPercent), trend: accTrend },
@@ -226,7 +241,139 @@ export async function getNextUp(userId: string, now = new Date()): Promise<NextU
   return { sentence: nextUpSentence(items.length), items };
 }
 
+/** Day offsets the projection is sampled at (FR-53). */
+const PROJECTION_DAYS = [0, 1, 3, 7, 14];
+const PROJECTION_HORIZON = 14;
+
+/**
+ * FR-53 retention projection: for the learner's weakest concepts, recall now
+ * and 1/3/7/14 days ahead if they don't review, plus the day it crosses the
+ * "forgotten" line (RETENTION_FADING). Reuses the engine's pure
+ * `retention`, so the chart matches what the scheduler believes.
+ */
+export async function getProjection(
+  userId: string,
+  now = new Date(),
+  limit = 5,
+): Promise<ProjectionResponse> {
+  const nowMs = now.getTime();
+  const [memDocs, { labels, skills: conceptSkill }] = await Promise.all([
+    memoriesRepo.forUser(userId),
+    conceptInfo(),
+  ]);
+  const weakest = memDocs
+    .filter((m) => m.lastReviewedAt)
+    .map((m) => ({
+      m,
+      r: retention(m.intervalDays, m.lastReviewedAt!.getTime(), nowMs),
+    }))
+    .sort((a, b) => a.r - b.r)
+    .slice(0, limit);
+
+  const concepts = weakest.map(({ m }) => {
+    const last = m.lastReviewedAt!.getTime();
+    const at = (d: number) => retention(m.intervalDays, last, nowMs + d * DAY_MS);
+    let forgetInDays: number | null = null;
+    for (let d = 0; d <= PROJECTION_HORIZON; d++) {
+      if (at(d) < RETENTION_FADING) {
+        forgetInDays = d;
+        break;
+      }
+    }
+    return {
+      conceptId: m.conceptId,
+      skillId: conceptSkill.get(m.conceptId) ?? null,
+      label: labels.get(m.conceptId) ?? m.conceptId,
+      points: PROJECTION_DAYS.map((d) => Math.round(at(d) * 100)),
+      forgetInDays,
+    };
+  });
+
+  // Headline: the soonest item that isn't already forgotten today.
+  const soonest = concepts
+    .filter((c) => c.forgetInDays !== null && c.forgetInDays > 0)
+    .sort((a, b) => a.forgetInDays! - b.forgetInDays!)[0];
+  const alreadyFading = concepts.filter((c) => c.forgetInDays === 0).length;
+  let sentence: string;
+  if (!concepts.length) sentence = 'Practise a few questions and this will show what you might forget next.';
+  else if (soonest) sentence = projectionSentence(soonest.label, soonest.forgetInDays!);
+  else if (alreadyFading)
+    sentence = `${alreadyFading} of these ${alreadyFading === 1 ? 'is' : 'are'} already slipping. A quick review brings ${alreadyFading === 1 ? 'it' : 'them'} back.`;
+  else sentence = 'Your weakest items should stay with you for at least two weeks.';
+
+  return { sentence, days: PROJECTION_DAYS, concepts };
+}
+
 /* ------------------------------ helpers ------------------------------ */
+
+/** Local-time YYYY-MM-DD, so streaks and the calendar follow the learner's day. */
+function localDayKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Headline numbers for the "Today" tier: day streak, this week vs last week
+ * (questions and accuracy), and a 56-day activity calendar. A streak still
+ * counts if today has no answers yet but yesterday does.
+ */
+export function buildHighlights(
+  attempts: Array<{ correct: boolean; answeredAt: Date }>,
+  now: Date,
+): DashboardSummaryResponse['highlights'] {
+  const perDay = new Map<string, number>();
+  for (const a of attempts) {
+    const k = localDayKey(a.answeredAt);
+    perDay.set(k, (perDay.get(k) ?? 0) + 1);
+  }
+
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const dayAt = (offset: number) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - offset);
+    return d;
+  };
+
+  let streakDays = 0;
+  let offset = perDay.has(localDayKey(today)) ? 0 : 1;
+  while (perDay.has(localDayKey(dayAt(offset)))) {
+    streakDays += 1;
+    offset += 1;
+  }
+
+  const weekStart = dayAt(6).getTime();
+  const lastWeekStart = dayAt(13).getTime();
+  let tw = 0, twc = 0, lw = 0, lwc = 0;
+  for (const a of attempts) {
+    const t = a.answeredAt.getTime();
+    if (t >= weekStart) {
+      tw += 1;
+      if (a.correct) twc += 1;
+    } else if (t >= lastWeekStart) {
+      lw += 1;
+      if (a.correct) lwc += 1;
+    }
+  }
+
+  const activity: SeriesPoint[] = [];
+  for (let d = 55; d >= 0; d--) {
+    const k = localDayKey(dayAt(d));
+    activity.push({ date: k, value: perDay.get(k) ?? 0 });
+  }
+
+  return {
+    streakDays,
+    questionsThisWeek: tw,
+    questionsLastWeek: lw,
+    accuracyThisWeek: tw ? Math.round((twc / tw) * 100) : null,
+    accuracyLastWeek: lw ? Math.round((lwc / lw) * 100) : null,
+    activity,
+  };
+}
+
 
 function dailyAccuracy(
   attempts: Array<{ correct: boolean; answeredAt: Date }>,
