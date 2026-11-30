@@ -52,6 +52,8 @@ interface EngineState {
   memories: Map<string, MemoryState>;
   coverage: Map<string, { pMastery: number; status: SkillStatus; attempts: number }>;
   recentlyShown: string[]; // last 2 sessions' question ids (§5.6 rule 3)
+  /** per-concept last-shown epoch ms (reinforcement ordering, §5.6). */
+  lastShownByConcept: Record<string, number>;
   totalAttempts: number;
   seenConcepts: Set<string>;
   /** questions answered on a concept while it was already strongly known. */
@@ -64,6 +66,7 @@ function initEngineState(): EngineState {
     memories: new Map(),
     coverage: new Map(),
     recentlyShown: [],
+    lastShownByConcept: {},
     totalAttempts: 0,
     seenConcepts: new Set(),
     wastedQuestions: 0,
@@ -94,6 +97,7 @@ function buildSnapshot(
     memories: [...state.memories.values()],
     skills,
     recentlyShownQuestionIds: state.recentlyShown,
+    lastShownByConcept: { ...state.lastShownByConcept },
   };
 }
 
@@ -188,6 +192,7 @@ export function runLearner(
       hidden.set(q.conceptId, applyLearning(concept, truth, correct, nowMs, rng));
 
       state.seenConcepts.add(q.conceptId);
+      state.lastShownByConcept[q.conceptId] = nowMs;
       shownThisSession.push(q._id);
     }
 

@@ -105,3 +105,29 @@ describe('content bank integrity across all files (§10)', () => {
     expect(vocabConcepts.size).toBeGreaterThanOrEqual(50);
   });
 });
+
+describe('topic intros', () => {
+  const parsed = files.map((file) =>
+    ContentFile.parse(JSON.parse(readFileSync(resolve(contentDir, file), 'utf8'))),
+  );
+  const skills = parsed.flatMap((p) => p.skills);
+  const questions = parsed.flatMap((p) => p.questions);
+
+  it('every skill has an intro', () => {
+    for (const s of skills) expect(s.intro, `${s.id} intro`).toBeDefined();
+  });
+
+  it('each intro teaches exactly the items its exercises test', () => {
+    for (const s of skills) {
+      // The item a question tests is the kana/word in its "Which romaji matches
+      // X?" or "What does X mean?" prompt.
+      const tested = new Set<string>();
+      for (const q of questions.filter((x) => x.skillId === s.id)) {
+        const m = q.prompt.match(/matches (.+)\?$/) ?? q.prompt.match(/^What does (.+) mean\?$/);
+        if (m) tested.add(m[1]!);
+      }
+      const taught = new Set(s.intro!.cards.map((c) => c.display));
+      expect([...taught].sort(), `${s.id} intro vs exercises`).toEqual([...tested].sort());
+    }
+  });
+});

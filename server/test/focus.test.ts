@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   adaptiveStrategy,
   buildFocusedSession,
+  buildScopedSession,
   scopeToSkill,
   staticStrategy,
+  uncoveredSkillSet,
 } from '../src/engine/index.js';
 import { DAY, memory, question, skill, snapshot } from './helpers.js';
 
@@ -89,6 +91,35 @@ describe('buildFocusedSession', () => {
     expect(
       buildFocusedSession(adaptiveStrategy, snapshot({ skills }), bank, now, 10, 1, 'nope'),
     ).toEqual([]);
+  });
+
+  it('"All topics" draws only from uncovered skills', () => {
+    const plan = buildScopedSession(
+      adaptiveStrategy, snapshot({ skills }), bank, now, 10, 5, new Set(['vowels']),
+    );
+    expect(plan.length).toBe(5);
+    expect(plan.every((p) => p.questionId.startsWith('v-'))).toBe(true);
+  });
+
+  it('"All topics" keeps prerequisites: an uncovered but locked skill is only a top-up', () => {
+    // Both uncovered; vowels not mastered, so krow is locked for "new" and only
+    // fills the leftover slots via top-up.
+    const plan = buildScopedSession(
+      adaptiveStrategy, snapshot({ skills }), bank, now, 10, 5, new Set(['vowels', 'krow']),
+    );
+    expect(plan).toHaveLength(10);
+    const vowels = plan.filter((p) => p.questionId.startsWith('v-'));
+    expect(vowels).toHaveLength(5);
+    const kTopUps = plan.filter((p) => p.questionId.startsWith('k-'));
+    expect(kTopUps.every((p) => p.reason === 'reinforcement')).toBe(true);
+  });
+
+  it('uncovered = intro seen OR already practised', () => {
+    const snap = snapshot({
+      skills: [skill('vowels', { attempts: 3 }), skill('krow'), skill('srow')],
+    });
+    expect([...uncoveredSkillSet(snap, ['srow'])].sort()).toEqual(['srow', 'vowels']);
+    expect(uncoveredSkillSet(snapshot({ skills }), []).size).toBe(0);
   });
 
   it('is deterministic for a fixed seed (NFR-09)', () => {

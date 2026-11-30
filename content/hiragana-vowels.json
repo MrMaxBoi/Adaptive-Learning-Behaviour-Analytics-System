@@ -5,7 +5,37 @@
       "name": "Hiragana vowels",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": []
+      "prerequisites": [],
+      "intro": {
+        "summary": "Every Japanese sound is built on five vowels. Learn these first and every other row is just a consonant in front of them.",
+        "cards": [
+          {
+            "display": "あ",
+            "reading": "a",
+            "tip": "A cross with a loop underneath. Open wide and say \"ah\"."
+          },
+          {
+            "display": "い",
+            "reading": "i",
+            "tip": "Two short strokes side by side, like two eels: \"ee\"."
+          },
+          {
+            "display": "う",
+            "reading": "u",
+            "tip": "A small dash over a curve, like a mouth saying \"oo\"."
+          },
+          {
+            "display": "え",
+            "reading": "e",
+            "tip": "A dash over a zig-zag, like someone stepping forward: \"eh\"."
+          },
+          {
+            "display": "お",
+            "reading": "o",
+            "tip": "Like あ with an extra dot and a curled tail: \"oh\"."
+          }
+        ]
+      }
     }
   ],
   "questions": [

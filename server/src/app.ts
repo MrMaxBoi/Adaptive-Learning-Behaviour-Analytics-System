@@ -54,7 +54,7 @@ export function createApp(opts: AppOptions): Express {
   api.use(requireAuth(resolve));
   api.use('/me', meRouter());
   api.use('/practice', practiceRouter(env));
-  api.use('/dashboard', dashboardRouter());
+  api.use('/dashboard', dashboardRouter(env));
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

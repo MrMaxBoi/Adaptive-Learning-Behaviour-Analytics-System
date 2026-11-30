@@ -2,7 +2,7 @@
 
 Author: Chan Hao Hean (TP080141)
 Programme: BSc (Hons) Software Engineering, APU
-Document status: v0.2 (initial spec v0.1 written before implementation; auth revised to Clerk in Week 2 — see docs/SOURCES.md and docs/DEVLOG.md)
+Document status: v0.3 (initial spec v0.1 written before implementation; auth revised to Clerk in Week 2; topic focus, topic lessons and the uncovered-topics rule added in Week 4 — see docs/DEVLOG.md)
 
 ## 0. Provenance
 
@@ -91,6 +91,9 @@ Priorities use MoSCoW: M = Must, S = Should, C = Could.
 | FR-41 | The system builds a session from review, weak-skill and new-content pools, with proportions set by stage (§5.6). | M |
 | FR-42 | Every selected question stores a machine-readable reason (`due_review`, `weak_skill`, `new_content`, `reinforcement`). | M |
 | FR-43 | The system offers a static (non-adaptive) strategy that uses the same interface (§5.7). | M |
+| FR-44 | A learner can focus a session on one topic; the strategy still selects the questions within it (§5.8). *(added v0.3)* | S |
+| FR-45 | Each topic has a short teaching lesson shown before its first exercises; the learner can skip or replay it (§10.1). *(added v0.3)* | S |
+| FR-46 | The mixed "All topics" session draws only from topics the learner has uncovered, and is locked until at least one is (§5.8). *(added v0.3)* | S |
 
 **Analytics dashboard (Objective 5)**
 | ID | Requirement | Pri |
@@ -202,6 +205,7 @@ Eight collections, from the proposal schema.
 | displayName | string | |
 | role | `learner` \| `educator` | |
 | classCode | string? | groups learners for the educator view |
+| uncoveredSkillIds | string[] | topics whose lesson was finished or skipped (§5.8) *(v0.3)* |
 | createdAt | Date | |
 
 ### 4.2 `skills`
@@ -213,6 +217,7 @@ Eight collections, from the proposal schema.
 | level | number | ordering within the curriculum |
 | prerequisites | string[] | skill ids |
 | bkt | `{pInit, pTransit, pSlip, pGuess}` | per-skill parameters (§5.4) |
+| intro | `{summary, cards[]}`? | teaching lesson (§10.1) *(v0.3)* |
 
 ### 4.3 `questions`
 | Field | Type | Notes |
@@ -233,6 +238,7 @@ Eight collections, from the proposal schema.
 | _id | ObjectId | |
 | userId | ObjectId | |
 | strategy | `adaptive` \| `static` | |
+| focusSkillId | string? | topic focus; null for a mixed session (§5.8) *(v0.3)* |
 | stage | Table 7 stage at start | |
 | plan | `[{questionId, reason}]` | the generated session |
 | startedAt / endedAt | Date | |
@@ -407,6 +413,13 @@ interface SelectionStrategy {
 }
 ```
 
+### 5.8 Scoped sessions *(added v0.3)*
+A usability layer over §5.6/§5.7; it never replaces the strategy's own selection.
+- **Scoping:** the bank, memories, skill list and exposure window are cut to a set of skills, then the chosen strategy runs unchanged on that scope. If it returns fewer than `N`, the remainder is filled from the scoped bank, least recently shown concept first, with reason `reinforcement`.
+- **Topic focus (FR-44):** the scope is one learner-chosen skill. Its prerequisites are waived inside the scope, because the learner chose it explicitly.
+- **All topics (FR-46):** the scope is the learner's *uncovered* skills: those whose lesson was finished or skipped, plus any already practised (so existing progress is kept). Prerequisites still apply inside the scope. With no uncovered skill the request is refused (`409 no_topics_uncovered`).
+- **Evaluation:** the Objective 6 simulation (§8) calls the strategies directly over the whole bank, so it measures the engine itself and is unaffected by scoping.
+
 ---
 
 ## 6. AI insight service (IR §2.3.5)
@@ -417,6 +430,7 @@ interface SelectionStrategy {
 - **Caching:** one insight per learner per day.
 - **Fallback:** if the call fails or times out (5 s), a deterministic template builds the sentences from the same summary.
 - **Boundary:** the LLM never selects questions or changes any model state. It only explains (IR p78: AI is not the sole decision-maker).
+- **Implementation (v0.3):** `server/src/services/ai-insight.service.ts`. The key is optional (`OPENROUTER_API_KEY`); without it the template is always used. Output is rejected and the template used if it is empty, too long, contains a link, or contains an NFR-07 model term. The per-day cache is in-process. Learners with no answers get the template without an API call. Served from its own endpoint so the dashboard never waits on the LLM (NFR-02).
 
 ---
 
@@ -485,7 +499,10 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 | Method | Route | Purpose | FR |
 |---|---|---|---|
 | GET | /me | profile (JIT-provisioned on first call) | FR-01, FR-03 |
-| POST | /practice/sessions | build a session `{strategy?}` | FR-40–43 |
+| POST | /practice/sessions | build a session `{strategy?, focusSkillId?}` | FR-40–46 |
+| GET | /practice/topics | topics with status, mastery, due count, uncovered flag | FR-44, FR-46 |
+| GET | /practice/topics/:skillId/intro | a topic's teaching lesson | FR-45 |
+| POST | /practice/topics/:skillId/intro-seen | mark a topic uncovered (idempotent) | FR-45, FR-46 |
 | POST | /practice/sessions/:id/answers | submit an answer | FR-10–30 |
 | POST | /practice/sessions/:id/finish | close a session | FR-12 |
 | GET | /dashboard/summary | the 7 metrics | FR-50–51 |
@@ -506,6 +523,11 @@ Errors use a single shape: `{ error: { code, message } }`.
 - **N5 vocabulary:** about 50 words across 5 topic skills (numbers, greetings, family, food, time); questions word → meaning and meaning → word.
 - Prerequisites: vocabulary skills require the hiragana rows their words use.
 - Distractors are other items from the same skill.
+
+### 10.1 Topic lessons *(added v0.3)*
+- Every skill has an `intro`: a one-line summary and one card per item (display, reading, optional meaning, a one-line memory tip, optional text to speak).
+- A content test asserts each lesson teaches exactly the items its exercises test.
+- Pronunciation uses the browser's built-in speech synthesis with a Japanese voice; the button is hidden when the device has none.
 
 ---
 

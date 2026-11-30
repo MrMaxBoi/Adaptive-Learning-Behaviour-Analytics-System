@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import type { Env } from '../config.js';
+import { getInsight } from '../services/ai-insight.service.js';
 import { getNextUp, getSummary } from '../services/dashboard.service.js';
 
 /**
@@ -6,8 +8,20 @@ import { getNextUp, getSummary } from '../services/dashboard.service.js';
  * and set `req.authContext`; a learner only ever reads their own data
  * (NFR-05) because the userId comes from the verified token, never the query.
  */
-export function dashboardRouter(): Router {
+export function dashboardRouter(env: Env): Router {
   const r = Router();
+
+  // GET /dashboard/insight  (§6). Separate from /summary so the main
+  // dashboard never waits on the LLM (NFR-02, NFR-03).
+  r.get('/insight', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      const summary = await getSummary(userId);
+      res.json(await getInsight(userId, summary, env));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // GET /dashboard/summary  (FR-50, FR-51)
   r.get('/summary', async (req, res, next) => {

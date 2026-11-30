@@ -18,6 +18,8 @@ const userSchema = new Schema(
     role: { type: String, enum: ['learner', 'educator'], required: true },
     classCode: { type: String, default: null },
     dailyGoal: { type: Number, default: null },
+    /** Skills whose intro the learner finished or skipped. */
+    uncoveredSkillIds: { type: [String], default: [] },
     createdAt: { type: Date, default: () => new Date() },
   },
   { collection: 'users' },
@@ -42,6 +44,8 @@ const skillSchema = new Schema(
     level: { type: Number, required: true },
     prerequisites: { type: [String], default: [] },
     bkt: { type: bktSchema, required: true },
+    /** Teaching intro (validated by Zod at seed time; stored as-is). */
+    intro: { type: Schema.Types.Mixed, default: null },
   },
   { collection: 'skills', _id: false },
 );

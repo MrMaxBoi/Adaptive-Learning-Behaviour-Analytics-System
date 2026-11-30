@@ -5,7 +5,72 @@
       "name": "N5 greetings",
       "topic": "vocabulary",
       "level": 2,
-      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r", "hira-w"]
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r", "hira-w"],
+      "intro": {
+        "summary": "The phrases you will use every day. Notice that は in こんにちは and こんばんは is read \"wa\".",
+        "cards": [
+          {
+            "display": "こんにちは",
+            "reading": "konnichiwa",
+            "meaning": "hello",
+            "tip": "The daytime hello. The final は is read \"wa\"."
+          },
+          {
+            "display": "おはよう",
+            "reading": "ohayou",
+            "meaning": "good morning",
+            "tip": "Add ございます to be polite: おはようございます."
+          },
+          {
+            "display": "こんばんは",
+            "reading": "konbanwa",
+            "meaning": "good evening",
+            "tip": "Like こんにちは, but for the evening."
+          },
+          {
+            "display": "おやすみ",
+            "reading": "oyasumi",
+            "meaning": "good night",
+            "tip": "Said when going to bed, not when leaving in the evening."
+          },
+          {
+            "display": "さようなら",
+            "reading": "sayounara",
+            "meaning": "goodbye",
+            "tip": "A formal goodbye, often for longer partings."
+          },
+          {
+            "display": "ありがとう",
+            "reading": "arigatou",
+            "meaning": "thank you",
+            "tip": "Add ございます to be polite."
+          },
+          {
+            "display": "すみません",
+            "reading": "sumimasen",
+            "meaning": "excuse me / sorry",
+            "tip": "Gets attention, apologises, or thanks someone for trouble."
+          },
+          {
+            "display": "はい",
+            "reading": "hai",
+            "meaning": "yes",
+            "tip": "Also means \"I'm listening\" or \"here you go\"."
+          },
+          {
+            "display": "いいえ",
+            "reading": "iie",
+            "meaning": "no",
+            "tip": "A firm no. In conversation people often soften it."
+          },
+          {
+            "display": "はじめまして",
+            "reading": "hajimemashite",
+            "meaning": "nice to meet you",
+            "tip": "Only said the first time you meet someone."
+          }
+        ]
+      }
     }
   ],
   "questions": [

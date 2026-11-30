@@ -5,7 +5,37 @@
       "name": "Hiragana H row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The H row: ha, hi, fu, he, ho. ふ is read \"fu\", and は and へ have special readings as particles.",
+        "cards": [
+          {
+            "display": "は",
+            "reading": "ha",
+            "tip": "A post and a laughing face: \"ha!\" As a particle it is read \"wa\", as in こんにちは."
+          },
+          {
+            "display": "ひ",
+            "reading": "hi",
+            "tip": "A wide grin: \"hee hee\"."
+          },
+          {
+            "display": "ふ",
+            "reading": "fu",
+            "tip": "Mount Fuji with little clouds around it."
+          },
+          {
+            "display": "へ",
+            "reading": "he",
+            "tip": "A small hill. As a direction particle it is read \"e\"."
+          },
+          {
+            "display": "ほ",
+            "reading": "ho",
+            "tip": "Like は with one more bar on top: \"ho ho\"."
+          }
+        ]
+      }
     }
   ],
   "questions": [

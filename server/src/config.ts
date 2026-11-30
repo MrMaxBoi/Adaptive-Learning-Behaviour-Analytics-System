@@ -25,6 +25,12 @@ const EnvSchema = z.object({
   GRADING_SLOW_MS: z.coerce.number().positive().default(12000),
 
   SESSION_SIZE: z.coerce.number().int().positive().default(10),
+
+  // §6 AI insight service (OpenRouter). Optional: with no key the dashboard
+  // uses the deterministic template (NFR-03: practice never depends on the LLM).
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().min(1).default('openai/gpt-4o-mini'),
+  INSIGHT_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

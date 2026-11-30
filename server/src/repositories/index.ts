@@ -30,6 +30,13 @@ export const users = {
   create: (doc: Record<string, unknown>) => UserModel.create(doc),
   updateProfile: (id: string, patch: Record<string, unknown>) =>
     UserModel.findByIdAndUpdate(id, patch, { new: true }).lean(),
+  /** Idempotent: record that the learner finished or skipped a topic intro. */
+  markUncovered: (id: string, skillId: string) =>
+    UserModel.findByIdAndUpdate(
+      id,
+      { $addToSet: { uncoveredSkillIds: skillId } },
+      { new: true },
+    ).lean(),
 };
 
 export const skills = {
@@ -162,10 +169,23 @@ export async function buildSnapshot(userId: string): Promise<LearnerSnapshot> {
     (s.plan ?? []).map((p) => p.questionId),
   );
 
+  // Exposures are stored per question; the engine orders reinforcement by
+  // CONCEPT (§5.6), so map each question to its concept and keep the latest
+  // time any question of that concept was shown.
+  const exposedIds = expDocs.map((e) => e.questionId);
+  const conceptOf = new Map(
+    exposedIds.length === 0
+      ? []
+      : (await QuestionModel.find({ _id: { $in: exposedIds } }, { conceptId: 1 }).lean()).map(
+          (q) => [String(q._id), q.conceptId] as const,
+        ),
+  );
   const lastShownByConcept: Record<string, number> = {};
   for (const e of expDocs) {
-    // conceptId isn't on exposure; map via question is done in the service.
-    lastShownByConcept[e.questionId] = e.lastShownAt.getTime();
+    const conceptId = conceptOf.get(e.questionId);
+    if (!conceptId) continue;
+    const t = e.lastShownAt.getTime();
+    if (t > (lastShownByConcept[conceptId] ?? 0)) lastShownByConcept[conceptId] = t;
   }
 
   return {

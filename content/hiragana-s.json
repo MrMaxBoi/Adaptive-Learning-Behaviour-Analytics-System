@@ -5,7 +5,37 @@
       "name": "Hiragana S row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The S row: sa, shi, su, se, so. Watch for し, which is read \"shi\", not \"si\".",
+        "cards": [
+          {
+            "display": "さ",
+            "reading": "sa",
+            "tip": "Like き with one bar fewer. One less bar, a softer sound."
+          },
+          {
+            "display": "し",
+            "reading": "shi",
+            "tip": "A fishing hook. She is fishing: \"shi\"."
+          },
+          {
+            "display": "す",
+            "reading": "su",
+            "tip": "A swing with a loop in the rope."
+          },
+          {
+            "display": "せ",
+            "reading": "se",
+            "tip": "A mouth with one tooth sticking out, saying \"seh\"."
+          },
+          {
+            "display": "そ",
+            "reading": "so",
+            "tip": "A zig-zag thread, as if you were sewing."
+          }
+        ]
+      }
     }
   ],
   "questions": [

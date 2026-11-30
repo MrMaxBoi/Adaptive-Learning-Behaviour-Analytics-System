@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { ForbiddenError, NotFoundError } from '../services/practice.service.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../services/practice.service.js';
 
 /**
  * Single error envelope `{ error: { code, message } }` (§9). Maps known error
@@ -25,6 +25,10 @@ export function errorHandler(
   }
   if (err instanceof ForbiddenError) {
     res.status(403).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  if (err instanceof ConflictError) {
+    res.status(409).json({ error: { code: err.code, message: err.message } });
     return;
   }
   // eslint-disable-next-line no-console

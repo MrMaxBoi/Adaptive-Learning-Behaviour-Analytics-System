@@ -20,13 +20,16 @@ const STATUS_LABEL: Record<TopicOption['status'], string> = {
 
 export function TopicPicker({
   topics,
+  uncoveredCount,
   selected,
   onSelect,
 }: {
   topics: TopicOption[];
+  uncoveredCount: number;
   selected: string | null;
   onSelect: (skillId: string | null) => void;
 }) {
+  const allLocked = uncoveredCount === 0;
   const groups = new Map<string, TopicOption[]>();
   for (const t of topics) {
     const list = groups.get(t.topic) ?? [];
@@ -40,11 +43,22 @@ export function TopicPicker({
         type="button"
         role="radio"
         aria-checked={selected === null}
-        className={`topic-all ${selected === null ? 'selected' : ''}`}
+        aria-disabled={allLocked}
+        disabled={allLocked}
+        className={`topic-all ${selected === null ? 'selected' : ''} ${allLocked ? 'locked' : ''}`}
         onClick={() => onSelect(null)}
       >
-        <span className="topic-all-title">All topics</span>
-        <span className="muted">Recommended. The engine mixes review, weak spots and new material.</span>
+        <span className="topic-all-title">
+          All topics
+          <span className="topic-all-count">
+            {allLocked ? '🔒 Locked' : `Covers ${uncoveredCount} of ${topics.length}`}
+          </span>
+        </span>
+        <span className="muted">
+          {allLocked
+            ? 'Open your first topic lesson below to unlock the mixed session.'
+            : 'Mixes review, weak spots and new material from the topics you have uncovered. Open more lessons to widen it.'}
+        </span>
       </button>
 
       {[...groups.entries()].map(([topic, list]) => (
@@ -62,7 +76,11 @@ export function TopicPicker({
               >
                 <span className="topic-name">{t.name}</span>
                 <span className="topic-meta">
-                  <span className={`topic-status status-${t.status}`}>{STATUS_LABEL[t.status]}</span>
+                  {t.uncovered ? (
+                    <span className={`topic-status status-${t.status}`}>{STATUS_LABEL[t.status]}</span>
+                  ) : (
+                    <span className="topic-new">✨ New lesson</span>
+                  )}
                   {t.dueCount > 0 && <span className="topic-due">{t.dueCount} due</span>}
                 </span>
                 <span className="topic-bar" aria-hidden="true">

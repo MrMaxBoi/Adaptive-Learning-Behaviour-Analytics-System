@@ -7,28 +7,29 @@ import type {
 import { seededShuffle } from '../rng.js';
 
 /**
- * Topic focus (learner-chosen unit). The learner picks ONE skill; the chosen
- * strategy still decides which questions and in what mix, but only inside that
- * skill. This is a usability layer on top of §5.6, not a replacement for it:
+ * Scoped sessions. Two learner-facing modes sit on top of §5.6 without
+ * replacing it; in both, the chosen strategy still decides which questions and
+ * in what mix:
  *
- * 1. Scope: the bank is cut to the skill's questions and the snapshot's
- *    memories to the skill's concepts, so review/weak/new/reinforcement pools
- *    only ever contain focus-skill items.
- * 2. Prerequisite override: the learner chose this skill explicitly, so its
- *    prerequisites are dropped in the scoped snapshot (otherwise a locked skill
- *    would produce an empty "new" pool).
- * 3. Top-up: if the strategy returns fewer than N (e.g. the skill is mastered
- *    and nothing is due), fill with the skill's remaining questions, least
- *    recently shown first, as `reinforcement`.
+ * - Topic focus: the learner picks ONE skill. Its prerequisites are dropped in
+ *   the scoped snapshot (they chose it explicitly, so a locked skill must still
+ *   produce questions).
+ * - Uncovered-only ("All topics"): the session draws only from skills the
+ *   learner has been introduced to. Prerequisites are kept, so the engine's
+ *   normal level ordering still applies within that set.
  *
- * Pure: no I/O, `now` passed in.
+ * Scoping cuts the bank, the memories, the skill list and the exposure window
+ * to the chosen skills. If the strategy returns fewer than N, the remainder is
+ * topped up from the scoped bank, least recently shown first, as
+ * `reinforcement`. Pure: no I/O, `now` passed in.
  */
-export function scopeToSkill(
+export function scopeToSkills(
   snapshot: LearnerSnapshot,
   bank: Question[],
-  skillId: string,
+  skillIds: ReadonlySet<string>,
+  unlock: ReadonlySet<string> = new Set(),
 ): { snapshot: LearnerSnapshot; bank: Question[] } {
-  const scopedBank = bank.filter((q) => q.skillId === skillId);
+  const scopedBank = bank.filter((q) => skillIds.has(q.skillId));
   const concepts = new Set(scopedBank.map((q) => q.conceptId));
   const scopedIds = new Set(scopedBank.map((q) => q._id));
 
@@ -37,9 +38,9 @@ export function scopeToSkill(
     snapshot: {
       ...snapshot,
       memories: snapshot.memories.filter((m) => concepts.has(m.conceptId)),
-      skills: snapshot.skills.map((s) =>
-        s.skillId === skillId ? { ...s, prerequisites: [] } : s,
-      ),
+      skills: snapshot.skills
+        .filter((s) => skillIds.has(s.skillId))
+        .map((s) => (unlock.has(s.skillId) ? { ...s, prerequisites: [] } : s)),
       recentlyShownQuestionIds: snapshot.recentlyShownQuestionIds.filter((id) =>
         scopedIds.has(id),
       ),
@@ -47,16 +48,27 @@ export function scopeToSkill(
   };
 }
 
-export function buildFocusedSession(
+/** Single-skill scope with that skill's prerequisites dropped. */
+export function scopeToSkill(
+  snapshot: LearnerSnapshot,
+  bank: Question[],
+  skillId: string,
+): { snapshot: LearnerSnapshot; bank: Question[] } {
+  const ids = new Set([skillId]);
+  return scopeToSkills(snapshot, bank, ids, ids);
+}
+
+export function buildScopedSession(
   strategy: SelectionStrategy,
   snapshot: LearnerSnapshot,
   bank: Question[],
   now: Date,
   n: number,
   seed: number,
-  skillId: string,
+  skillIds: ReadonlySet<string>,
+  unlock: ReadonlySet<string> = new Set(),
 ): PlannedItem[] {
-  const scoped = scopeToSkill(snapshot, bank, skillId);
+  const scoped = scopeToSkills(snapshot, bank, skillIds, unlock);
   if (scoped.bank.length === 0) return [];
 
   const plan = strategy.buildSession(scoped.snapshot, scoped.bank, now, n, seed);
@@ -68,8 +80,8 @@ export function buildFocusedSession(
   const rest = scoped.bank
     .filter((q) => !chosen.has(q._id))
     .sort((a, b) => {
-      const la = lastShown[a.conceptId] ?? lastShown[a._id] ?? 0;
-      const lb = lastShown[b.conceptId] ?? lastShown[b._id] ?? 0;
+      const la = lastShown[a.conceptId] ?? 0;
+      const lb = lastShown[b.conceptId] ?? 0;
       if (la !== lb) return la - lb;
       return a._id < b._id ? -1 : a._id > b._id ? 1 : 0;
     });
@@ -79,4 +91,30 @@ export function buildFocusedSession(
     .map((q) => ({ questionId: q._id, reason: 'reinforcement' }));
 
   return seededShuffle([...plan, ...topUp], seed);
+}
+
+export function buildFocusedSession(
+  strategy: SelectionStrategy,
+  snapshot: LearnerSnapshot,
+  bank: Question[],
+  now: Date,
+  n: number,
+  seed: number,
+  skillId: string,
+): PlannedItem[] {
+  const ids = new Set([skillId]);
+  return buildScopedSession(strategy, snapshot, bank, now, n, seed, ids, ids);
+}
+
+/**
+ * Which skills count as uncovered: intro finished/skipped, OR already
+ * practised (so learners from before intros existed keep their progress).
+ */
+export function uncoveredSkillSet(
+  snapshot: LearnerSnapshot,
+  introSeen: readonly string[],
+): Set<string> {
+  const out = new Set(introSeen);
+  for (const s of snapshot.skills) if (s.attempts > 0) out.add(s.skillId);
+  return out;
 }

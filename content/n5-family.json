@@ -5,7 +5,72 @@
       "name": "N5 family",
       "topic": "vocabulary",
       "level": 2,
-      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-r"]
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-r"],
+      "intro": {
+        "summary": "Words for family. These are the forms you use for your own family; other people's family uses politer words.",
+        "cards": [
+          {
+            "display": "ちち",
+            "reading": "chichi",
+            "meaning": "(my) father",
+            "tip": "Your own father. Someone else's is おとうさん."
+          },
+          {
+            "display": "はは",
+            "reading": "haha",
+            "meaning": "(my) mother",
+            "tip": "Your own mother. Someone else's is おかあさん."
+          },
+          {
+            "display": "あに",
+            "reading": "ani",
+            "meaning": "older brother",
+            "tip": "Your own older brother."
+          },
+          {
+            "display": "あね",
+            "reading": "ane",
+            "meaning": "older sister",
+            "tip": "Your own older sister."
+          },
+          {
+            "display": "おとうと",
+            "reading": "otouto",
+            "meaning": "younger brother",
+            "tip": "Younger siblings get the longer words."
+          },
+          {
+            "display": "いもうと",
+            "reading": "imouto",
+            "meaning": "younger sister",
+            "tip": "Pairs with おとうと: younger sister."
+          },
+          {
+            "display": "かぞく",
+            "reading": "kazoku",
+            "meaning": "family",
+            "tip": "The whole family together."
+          },
+          {
+            "display": "こども",
+            "reading": "kodomo",
+            "meaning": "child",
+            "tip": "Any child, not only your own."
+          },
+          {
+            "display": "おとこ",
+            "reading": "otoko",
+            "meaning": "man",
+            "tip": "Man or male. おとこのこ is a boy."
+          },
+          {
+            "display": "おんな",
+            "reading": "onna",
+            "meaning": "woman",
+            "tip": "Woman or female. おんなのこ is a girl."
+          }
+        ]
+      }
     }
   ],
   "questions": [

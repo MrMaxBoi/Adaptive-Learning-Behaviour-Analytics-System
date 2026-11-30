@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ContentFile, DEFAULT_BKT, type BktParams } from '@fyp/shared';
+import { ContentFile, DEFAULT_BKT, type BktParams, type SkillIntro } from '@fyp/shared';
 import { loadEnv } from '../config.js';
 import { connectDb, disconnectDb } from './connection.js';
 import { QuestionModel, SkillModel } from './models/index.js';
@@ -36,7 +36,7 @@ function resolveContentDir(): string {
 const CONTENT_DIR = resolveContentDir();
 
 export async function loadContentFiles(dir: string): Promise<{
-  skills: Array<{ _id: string; name: string; topic: string; level: number; prerequisites: string[]; bkt: BktParams }>;
+  skills: Array<{ _id: string; name: string; topic: string; level: number; prerequisites: string[]; bkt: BktParams; intro: SkillIntro | null }>;
   questions: Array<Record<string, unknown>>;
 }> {
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
@@ -54,6 +54,7 @@ export async function loadContentFiles(dir: string): Promise<{
         level: s.level,
         prerequisites: s.prerequisites,
         bkt: { ...DEFAULT_BKT, ...(s.bkt ?? {}) },
+        intro: s.intro ?? null,
       });
     }
     for (const q of parsed.questions) {

@@ -292,7 +292,7 @@ function median(xs: number[]): number {
 }
 
 /** Up/down/flat from the first vs. last point of a percentage series. */
-function seriesDirection(series: SeriesPoint[]): 'up' | 'down' | 'flat' {
+export function seriesDirection(series: SeriesPoint[]): 'up' | 'down' | 'flat' {
   if (series.length < 2) return 'flat';
   const diff = series[series.length - 1]!.value - series[0]!.value;
   if (diff > 2) return 'up';
@@ -301,7 +301,7 @@ function seriesDirection(series: SeriesPoint[]): 'up' | 'down' | 'flat' {
 }
 
 /** Faster/slower/flat from a response-time series (lower = faster). */
-function responseDirection(series: SeriesPoint[]): 'faster' | 'slower' | 'flat' {
+export function responseDirection(series: SeriesPoint[]): 'faster' | 'slower' | 'flat' {
   if (series.length < 2) return 'flat';
   const diff = series[series.length - 1]!.value - series[0]!.value;
   if (diff < -50) return 'faster';

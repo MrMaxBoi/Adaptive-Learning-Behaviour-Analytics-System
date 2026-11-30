@@ -5,7 +5,72 @@
       "name": "N5 numbers",
       "topic": "vocabulary",
       "level": 2,
-      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-n", "hira-r", "hira-h"]
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-n", "hira-r", "hira-h"],
+      "intro": {
+        "summary": "Counting from one to ten. Four, seven and nine also have second readings you will hear: し, しち and く.",
+        "cards": [
+          {
+            "display": "いち",
+            "reading": "ichi",
+            "meaning": "one",
+            "tip": "Itchy finger: one."
+          },
+          {
+            "display": "に",
+            "reading": "ni",
+            "meaning": "two",
+            "tip": "Two knees: ni."
+          },
+          {
+            "display": "さん",
+            "reading": "san",
+            "meaning": "three",
+            "tip": "Three suns. Also the name suffix さん, but that is a different word."
+          },
+          {
+            "display": "よん",
+            "reading": "yon",
+            "meaning": "four",
+            "tip": "The everyday way to say four. し is the other reading."
+          },
+          {
+            "display": "ご",
+            "reading": "go",
+            "meaning": "five",
+            "tip": "Five fingers, ready, go!"
+          },
+          {
+            "display": "ろく",
+            "reading": "roku",
+            "meaning": "six",
+            "tip": "Six strings on a rock guitar."
+          },
+          {
+            "display": "なな",
+            "reading": "nana",
+            "meaning": "seven",
+            "tip": "Seven, the everyday reading. しち is the other one."
+          },
+          {
+            "display": "はち",
+            "reading": "hachi",
+            "meaning": "eight",
+            "tip": "An octopus has eight arms, and its hat goes \"hachi\"."
+          },
+          {
+            "display": "きゅう",
+            "reading": "kyuu",
+            "meaning": "nine",
+            "tip": "Nine people in a queue: kyuu."
+          },
+          {
+            "display": "じゅう",
+            "reading": "juu",
+            "meaning": "ten",
+            "tip": "Ten is juu. Eleven is juu-ichi: ten plus one."
+          }
+        ]
+      }
     }
   ],
   "questions": [

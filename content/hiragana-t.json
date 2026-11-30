@@ -5,7 +5,37 @@
       "name": "Hiragana T row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The T row: ta, chi, tsu, te, to. Two sounds bend: ち is \"chi\" and つ is \"tsu\".",
+        "cards": [
+          {
+            "display": "た",
+            "reading": "ta",
+            "tip": "A \"t\" and an \"a\"-like shape sitting together: ta."
+          },
+          {
+            "display": "ち",
+            "reading": "chi",
+            "tip": "Like さ turned around, with a puffed-out cheek."
+          },
+          {
+            "display": "つ",
+            "reading": "tsu",
+            "tip": "One rolling wave, as in tsunami."
+          },
+          {
+            "display": "て",
+            "reading": "te",
+            "tip": "A reaching arm. The word for hand is also read \"te\"."
+          },
+          {
+            "display": "と",
+            "reading": "to",
+            "tip": "A toe with a splinter stuck in it."
+          }
+        ]
+      }
     }
   ],
   "questions": [

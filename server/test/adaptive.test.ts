@@ -32,6 +32,24 @@ describe('poolQuotas (decision #7)', () => {
   });
 });
 
+describe('reinforcement pool ordering (§5.6)', () => {
+  it('orders developing-skill questions by least recently shown CONCEPT', async () => {
+    const { buildPools } = await import('../src/engine/index.js');
+    const bank = [
+      question('dev', 'c-recent', { _id: 'q-recent' }),
+      question('dev', 'c-old', { _id: 'q-old' }),
+      question('dev', 'c-never', { _id: 'q-never' }),
+    ];
+    const snap = snapshot({
+      totalAttempts: 20,
+      skills: [skill('dev', { status: 'developing', pMastery: 0.7, attempts: 10 })],
+      lastShownByConcept: { 'c-recent': 9 * DAY, 'c-old': 2 * DAY },
+    });
+    const pools = buildPools(snap, bank, 10 * DAY, 'foundation_building');
+    expect(pools.reinforcement.map((q) => q._id)).toEqual(['q-never', 'q-old', 'q-recent']);
+  });
+});
+
 describe('buildAdaptiveSession (§5.6)', () => {
   const now = new Date(10 * DAY);
 

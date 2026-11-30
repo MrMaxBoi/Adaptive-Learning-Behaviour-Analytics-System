@@ -2,6 +2,9 @@ import type {
   CreateSessionResponse,
   DashboardSummaryResponse,
   FinishSessionResponse,
+  InsightResponse,
+  IntroResponse,
+  IntroSeenResponse,
   MeResponse,
   NextUpResponse,
   StrategyName,
@@ -72,6 +75,14 @@ export function makeApi(getToken: GetToken) {
         }),
       }),
     getTopics: () => request<TopicsResponse>(getToken, '/practice/topics'),
+    getIntro: (skillId: string) =>
+      request<IntroResponse>(getToken, `/practice/topics/${encodeURIComponent(skillId)}/intro`),
+    markIntroSeen: (skillId: string) =>
+      request<IntroSeenResponse>(
+        getToken,
+        `/practice/topics/${encodeURIComponent(skillId)}/intro-seen`,
+        { method: 'POST' },
+      ),
     submitAnswer: (
       sessionId: string,
       questionId: string,
@@ -89,6 +100,7 @@ export function makeApi(getToken: GetToken) {
 
     getSummary: () => request<DashboardSummaryResponse>(getToken, '/dashboard/summary'),
     getNextUp: () => request<NextUpResponse>(getToken, '/dashboard/next-up'),
+    getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
   };
 }
 

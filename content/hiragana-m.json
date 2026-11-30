@@ -5,7 +5,37 @@
       "name": "Hiragana M row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The M row: ma, mi, mu, me, mo. A quick row with friendly shapes.",
+        "cards": [
+          {
+            "display": "ま",
+            "reading": "ma",
+            "tip": "A cross with a loop, like a mother holding a baby."
+          },
+          {
+            "display": "み",
+            "reading": "mi",
+            "tip": "Looks like a cursive \"21\". Me, at twenty-one."
+          },
+          {
+            "display": "む",
+            "reading": "mu",
+            "tip": "A cow's face with a horn. The cow says \"moo\"."
+          },
+          {
+            "display": "め",
+            "reading": "me",
+            "tip": "An eye. Eye in Japanese is also read \"me\". Like ぬ without the loop."
+          },
+          {
+            "display": "も",
+            "reading": "mo",
+            "tip": "A fishhook with two worms on it: \"more\" bait."
+          }
+        ]
+      }
     }
   ],
   "questions": [

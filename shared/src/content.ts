@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BktParams } from './domain.js';
+import { BktParams, SkillIntro } from './domain.js';
 
 /**
  * Content file schema (§10). Authored JSON in `content/*.json`, validated on
@@ -15,6 +15,8 @@ export const ContentSkill = z.object({
   prerequisites: z.array(z.string()).default([]),
   /** optional per-skill BKT override (§5.4). */
   bkt: BktParams.partial().optional(),
+  /** Short teaching intro shown before the topic's first exercises. */
+  intro: SkillIntro.optional(),
 });
 export type ContentSkill = z.infer<typeof ContentSkill>;
 

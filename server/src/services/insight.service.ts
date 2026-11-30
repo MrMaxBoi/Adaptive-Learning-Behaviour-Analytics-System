@@ -89,6 +89,36 @@ export function nextUpSentence(count: number): string {
   return `Here ${count === 1 ? 'is' : 'are'} ${count} ${plural(count, 'thing')} worth a look next.`;
 }
 
+/**
+ * NFR-07 vocabulary that must never reach a learner. Shared by the tests and by
+ * the AI insight service, which rejects any LLM output containing these.
+ */
+export const MODEL_TERMS = [
+  'probability',
+  'ease factor',
+  'easefactor',
+  'bkt',
+  'sm-2',
+  'sm2',
+  'half-life',
+  'pmastery',
+  'ptransit',
+  'cold_start',
+  'cold start',
+  'foundation_building',
+  'core_practice',
+  'adaptive_review',
+  'advanced_expansion',
+  'retention probability',
+  'bayesian',
+  'algorithm',
+] as const;
+
+export function containsModelTerms(s: string): boolean {
+  const lower = s.toLowerCase();
+  return MODEL_TERMS.some((t) => lower.includes(t));
+}
+
 function plural(n: number, word: string): string {
   return n === 1 ? word : `${word}s`;
 }

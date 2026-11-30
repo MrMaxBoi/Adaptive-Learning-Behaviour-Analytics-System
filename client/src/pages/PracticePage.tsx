@@ -1,7 +1,8 @@
-import type { FinishSessionResponse, StrategyName } from '@fyp/shared';
+import type { FinishSessionResponse, SkillIntro, StrategyName } from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useApi } from '../api/hooks.js';
+import { IntroLesson } from '../components/IntroLesson.js';
 import { TopicPicker } from '../components/TopicPicker.js';
 import { usePractice } from '../store/practice.js';
 
@@ -36,11 +37,26 @@ export function PracticePage() {
   /** Topic focus: null = all topics (the default smart session). */
   const [focus, setFocus] = useState<string | null>(null);
 
+  /** An open topic lesson, plus the session to start when it ends. */
+  const [lesson, setLesson] = useState<{
+    skillId: string;
+    name: string;
+    intro: SkillIntro;
+    then: StrategyName;
+  } | null>(null);
+
   const queryClient = useQueryClient();
   const topics = useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
-  const focusName = focus
-    ? topics.data?.topics.find((t) => t.skillId === focus)?.name ?? focus
-    : null;
+  const focusTopic = focus ? topics.data?.topics.find((t) => t.skillId === focus) : undefined;
+  const focusName = focus ? focusTopic?.name ?? focus : null;
+  const uncoveredCount = topics.data?.uncoveredCount ?? 0;
+
+  // "All topics" is locked until a lesson is seen: preselect the first topic.
+  useEffect(() => {
+    if (topics.data && topics.data.uncoveredCount === 0 && focus === null) {
+      setFocus(topics.data.topics[0]?.skillId ?? null);
+    }
+  }, [topics.data, focus]);
 
   const current = questions[index];
   const isLast = index >= questions.length - 1;
@@ -50,6 +66,46 @@ export function PracticePage() {
     if (current && !lastResult) markShown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?._id, lastResult]);
+
+  /**
+   * Start button. A topic the learner hasn't uncovered opens its lesson first;
+   * the lesson's last card (or Skip) then starts the session.
+   */
+  async function start(strategy: StrategyName) {
+    if (focusTopic && !focusTopic.uncovered && focusTopic.hasIntro) {
+      await openLesson(focusTopic.skillId, strategy);
+      return;
+    }
+    await begin(strategy);
+  }
+
+  async function openLesson(skillId: string, then: StrategyName) {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await api.getIntro(skillId);
+      if (res.intro) setLesson({ skillId, name: res.name, intro: res.intro, then });
+      else await begin(then);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load the lesson.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function finishLesson() {
+    if (!lesson) return;
+    setLoading(true);
+    try {
+      await api.markIntroSeen(lesson.skillId);
+      void queryClient.invalidateQueries({ queryKey: ['topics'] });
+    } catch {
+      // Not fatal: practice can still start; the topic stays "new" for now.
+    }
+    const then = lesson.then;
+    setLesson(null);
+    await begin(then);
+  }
 
   async function begin(strategy: StrategyName) {
     setError(null);
@@ -99,6 +155,17 @@ export function PracticePage() {
   }
 
   // ---- Render states --------------------------------------------------
+  if (lesson) {
+    return (
+      <IntroLesson
+        name={lesson.name}
+        intro={lesson.intro}
+        busy={loading}
+        onDone={() => void finishLesson()}
+      />
+    );
+  }
+
   if (summary) {
     const pct = summary.answered > 0 ? Math.round((summary.correct / summary.answered) * 100) : 0;
     return (
@@ -126,24 +193,52 @@ export function PracticePage() {
       <section className="card card-wide">
         <h2>What would you like to practise?</h2>
         <p className="muted">
-          Pick a topic to focus on, or let the engine choose across everything. Either way it
-          decides which questions you need most.
+          New topics start with a one-minute lesson, then straight into exercises. Once you have
+          uncovered a topic, "All topics" mixes it in and decides which questions you need most.
         </p>
         {error && <p className="error">{error}</p>}
 
         {topics.isLoading && <p className="muted">Loading topics…</p>}
         {topics.isError && <p className="error">Could not load topics. You can still start a session.</p>}
         {topics.data && (
-          <TopicPicker topics={topics.data.topics} selected={focus} onSelect={setFocus} />
+          <TopicPicker
+            topics={topics.data.topics}
+            uncoveredCount={uncoveredCount}
+            selected={focus}
+            onSelect={setFocus}
+          />
         )}
 
         <div className="row start-row">
-          <button className="primary" disabled={loading} onClick={() => begin('adaptive')}>
-            {loading ? 'Starting…' : focusName ? `Start ${focusName}` : 'Start a smart session'}
+          <button
+            className="primary"
+            disabled={loading || (!focus && uncoveredCount === 0)}
+            onClick={() => void start('adaptive')}
+          >
+            {loading
+              ? 'Starting…'
+              : focusTopic && !focusTopic.uncovered
+                ? `Learn ${focusName}`
+                : focusName
+                  ? `Start ${focusName}`
+                  : 'Start a smart session'}
           </button>
-          <button className="ghost" disabled={loading} onClick={() => begin('static')}>
+          <button
+            className="ghost"
+            disabled={loading || (!focus && uncoveredCount === 0)}
+            onClick={() => void start('static')}
+          >
             {focusName ? 'Standard set for this topic' : 'Start a standard set'}
           </button>
+          {focusTopic?.uncovered && focusTopic.hasIntro && (
+            <button
+              className="link-btn"
+              disabled={loading}
+              onClick={() => void openLesson(focusTopic.skillId, 'adaptive')}
+            >
+              Review lesson
+            </button>
+          )}
         </div>
       </section>
     );

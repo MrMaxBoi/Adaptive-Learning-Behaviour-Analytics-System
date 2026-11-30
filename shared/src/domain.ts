@@ -45,6 +45,8 @@ export const User = z.object({
   role: Role,
   classCode: z.string().nullable(),
   dailyGoal: z.number().int().positive().nullable(),
+  /** Skills whose intro the learner has finished or skipped ("uncovered"). */
+  uncoveredSkillIds: z.array(z.string()).default([]),
   createdAt: z.coerce.date(),
 });
 export type User = z.infer<typeof User>;
@@ -67,6 +69,26 @@ export const BktParams = z.object({
 });
 export type BktParams = z.infer<typeof BktParams>;
 
+/**
+ * A short teaching intro shown before a topic's exercises. One card is one
+ * slide: the thing to learn (`display`), how it reads, an optional meaning, a
+ * one-line memory tip, and the text the browser speaks (defaults to display).
+ */
+export const IntroCard = z.object({
+  display: z.string().min(1),
+  reading: z.string().min(1),
+  meaning: z.string().optional(),
+  tip: z.string().min(1).max(200),
+  say: z.string().optional(),
+});
+export type IntroCard = z.infer<typeof IntroCard>;
+
+export const SkillIntro = z.object({
+  summary: z.string().min(1).max(240),
+  cards: z.array(IntroCard).min(1).max(10),
+});
+export type SkillIntro = z.infer<typeof SkillIntro>;
+
 /** §4.2 `skills`. */
 export const Skill = z.object({
   _id: z.string(),
@@ -75,6 +97,7 @@ export const Skill = z.object({
   level: z.number().int(),
   prerequisites: z.array(z.string()),
   bkt: BktParams,
+  intro: SkillIntro.nullable().optional(),
 });
 export type Skill = z.infer<typeof Skill>;
 

@@ -2,6 +2,9 @@ import type {
   CreateSessionResponse,
   FinishSessionResponse,
   Question,
+  IntroResponse,
+  IntroSeenResponse,
+  SkillIntro,
   StrategyName,
   SubmitAnswerResponse,
   TopicsResponse,
@@ -10,9 +13,10 @@ import { DEFAULT_BKT } from '@fyp/shared';
 import {
   adaptiveStrategy,
   availableSkillIds,
-  buildFocusedSession,
+  buildScopedSession,
   dueConceptIds,
-  scopeToSkill,
+  scopeToSkills,
+  uncoveredSkillSet,
   determineStage,
   gradeAnswer,
   masteryStatus,
@@ -32,6 +36,7 @@ import {
   questionToPublic,
   sessions as sessionsRepo,
   skills as skillsRepo,
+  users as usersRepo,
 } from '../repositories/index.js';
 
 /**
@@ -45,6 +50,15 @@ export class NotFoundError extends Error {
 }
 export class ForbiddenError extends Error {
   code = 'forbidden';
+}
+/** The request is valid but not allowed in the learner's current state. */
+export class ConflictError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 /**
@@ -71,15 +85,36 @@ export async function createSession(
   }
 
   const strat = strategy === 'static' ? staticStrategy : adaptiveStrategy;
-  const plan = focusSkillId
-    ? buildFocusedSession(strat, snapshot, bank, now, env.SESSION_SIZE, seed, focusSkillId)
-    : strat.buildSession(snapshot, bank, now, env.SESSION_SIZE, seed);
 
-  // Stage is recorded on the session (§4.4). The adaptive strategy computes it
-  // internally; recompute it here for the stored record (cheap, pure). For a
-  // focused session the stage is computed on the scoped snapshot.
-  const stageInput = focusSkillId ? scopeToSkill(snapshot, bank, focusSkillId).snapshot : snapshot;
-  const stage = determineStage(stageInput, now.getTime(), env.SESSION_SIZE);
+  // Focus mode: one chosen skill (prerequisites waived). "All topics" mode:
+  // only skills the learner has uncovered via their intro (or practised).
+  let scopeIds: Set<string>;
+  let unlock: Set<string>;
+  if (focusSkillId) {
+    scopeIds = new Set([focusSkillId]);
+    unlock = scopeIds;
+  } else {
+    const user = await usersRepo.findById(userId);
+    scopeIds = uncoveredSkillSet(snapshot, user?.uncoveredSkillIds ?? []);
+    unlock = new Set();
+    if (scopeIds.size === 0) {
+      throw new ConflictError(
+        'no_topics_uncovered',
+        'Open a topic lesson first. "All topics" mixes the topics you have uncovered.',
+      );
+    }
+  }
+  const plan = buildScopedSession(
+    strat, snapshot, bank, now, env.SESSION_SIZE, seed, scopeIds, unlock,
+  );
+
+  // Stage is recorded on the session (§4.4), computed on the same scoped
+  // snapshot the strategy saw (cheap, pure).
+  const stage = determineStage(
+    scopeToSkills(snapshot, bank, scopeIds, unlock).snapshot,
+    now.getTime(),
+    env.SESSION_SIZE,
+  );
 
   const session = await sessionsRepo.create({
     userId,
@@ -123,13 +158,15 @@ export async function listTopics(
   userId: string,
   now: Date = new Date(),
 ): Promise<TopicsResponse> {
-  const [snapshot, skillDocs, bankDocs] = await Promise.all([
+  const [snapshot, skillDocs, bankDocs, user] = await Promise.all([
     buildSnapshot(userId),
     skillsRepo.all(),
     questionsRepo.all(),
+    usersRepo.findById(userId),
   ]);
   const bank = bankDocs as unknown as Question[];
   const available = availableSkillIds(snapshot);
+  const uncovered = uncoveredSkillSet(snapshot, user?.uncoveredSkillIds ?? []);
   const due = new Set(dueConceptIds(snapshot, now.getTime()));
   const stateById = new Map(snapshot.skills.map((s) => [s.skillId, s]));
 
@@ -151,6 +188,8 @@ export async function listTopics(
         questionCount: qs.length,
         dueCount: [...concepts].filter((c) => due.has(c)).length,
         recommendedLater: !available.has(s._id),
+        uncovered: uncovered.has(s._id),
+        hasIntro: Boolean(s.intro),
         prereqCount: (s.prerequisites ?? []).length,
       };
     })
@@ -160,7 +199,37 @@ export async function listTopics(
     )
     .map(({ prereqCount: _p, ...t }) => t);
 
-  return { topics };
+  return { topics, uncoveredCount: topics.filter((t) => t.uncovered).length };
+}
+
+/** GET /practice/topics/:skillId/intro. Read-only lesson content. */
+export async function getIntro(skillId: string): Promise<IntroResponse> {
+  const skill = await skillsRepo.byId(skillId);
+  if (!skill) throw new NotFoundError('topic not found');
+  return {
+    skillId: skill._id,
+    name: skill.name,
+    intro: (skill.intro as SkillIntro | null | undefined) ?? null,
+  };
+}
+
+/**
+ * POST /practice/topics/:skillId/intro-seen. Marks the topic uncovered for
+ * this learner (finished or skipped the intro). Idempotent.
+ */
+export async function markIntroSeen(
+  userId: string,
+  skillId: string,
+): Promise<IntroSeenResponse> {
+  const skill = await skillsRepo.byId(skillId);
+  if (!skill) throw new NotFoundError('topic not found');
+  const [user, snapshot] = await Promise.all([
+    usersRepo.markUncovered(userId, skillId),
+    buildSnapshot(userId),
+  ]);
+  return {
+    uncoveredCount: uncoveredSkillSet(snapshot, user?.uncoveredSkillIds ?? []).size,
+  };
 }
 
 /**

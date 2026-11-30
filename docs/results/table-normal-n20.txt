@@ -2,8 +2,8 @@ Simulation: 100 learners x 2 strategies x 30 sessions of 20 (forgetters: normal,
 
 Metric                         Adaptive     Static       Diff      p (t)   Cohen's d
 ------------------------------------------------------------------------------------
-Post-test recall (primary)       0.2514     0.0526     0.1987   4.97e-68       4.534
-Skills mastered                  0.4700     0.0000     0.4700    7.80e-8       0.580
-Questions to mastery              137.9     0.0000      137.9    1.68e-8       0.615
-Wasted repetition                0.1819     0.1019     0.0799   1.64e-48       2.776
-Coverage                         0.5404     1.0000    -0.4596   2.77e-80      -6.091
+Post-test recall (primary)       0.2514     0.0526     0.1988   6.03e-70       4.750
+Skills mastered                  0.4300     0.0000     0.4300    8.14e-8       0.579
+Questions to mastery              146.6     0.0000      146.6    9.82e-9       0.626
+Wasted repetition                0.1842     0.1019     0.0823   1.44e-49       2.854
+Coverage                         0.5305     1.0000    -0.4695   2.35e-81      -6.249

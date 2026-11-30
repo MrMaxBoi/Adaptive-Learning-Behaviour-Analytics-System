@@ -33,21 +33,33 @@ The static strategy (`SPEC §5.7`) models conventional fixed-sequence study: que
 
 | Metric | Adaptive | Static | p (paired t) | Cohen's d |
 |---|---|---|---|---|
-| **Post-test recall** (primary) | 0.138 | 0.0002 | 9e-55 | 3.26 |
-| Skills mastered | 0.33 | 0.00 | 2e-7 | 0.56 |
-| Questions to mastery | 77.5 | — (none) | 3e-8 | 0.60 |
-| Wasted repetition | 0.163 | 0.087 | 8e-35 | 1.90 |
-| Coverage | 0.293 | 1.000 | 2e-124 | -17.2 |
+| **Post-test recall** (primary) | 0.136 | 0.0002 | 5e-59 | 3.64 |
+| Skills mastered | 0.22 | 0.00 | 2e-5 | 0.46 |
+| Questions to mastery | 52.5 | — (none) | 8e-6 | 0.47 |
+| Wasted repetition | 0.173 | 0.087 | 2e-45 | 2.56 |
+| Coverage | 0.287 | 1.000 | 1e-125 | -17.7 |
+
+Results above are from the run after the reinforcement-ordering fix (see "Revision" below).
 
 **Interpretation.**
-- **Durable retention is the whole point, and adaptive wins decisively.** Seven simulated days after the last session, adaptive learners still recall ~14% of concepts to criterion; static learners retain essentially none, because the fixed sequence never re-anchors a concept's forgetting curve. The absolute numbers are low by design (aggressive forgetting over just 30 days), which is the *conservative* direction — it understates adaptive's advantage rather than inflating it.
+- **Durable retention is the whole point, and adaptive wins decisively.** Seven simulated days after the last session, adaptive learners still recall about 14% of concepts to criterion; static learners retain essentially none, because the fixed sequence never re-anchors a concept's forgetting curve. The absolute numbers are low by design (aggressive forgetting over just 30 days), which is the *conservative* direction — it understates adaptive's advantage rather than inflating it.
 - **Only adaptive durably masters skills.** Static masters zero skills at the delayed post-test in every condition tested.
 - **Two expected trade-offs, not failures.** Static has higher *coverage* (it round-robins the whole bank) and lower *wasted repetition* — but "wasted repetition" as defined penalises re-exposing a strongly-known concept, which is exactly what spaced review is *supposed* to do. These two metrics describe the cost of focusing; the retention and mastery metrics show that focusing pays off.
 
 ## Sensitivity (§8.3)
 
-Adaptive wins post-test recall in **every** condition (session sizes 5 and 20; fast and slow forgetters), with the advantage scaling sensibly: larger sessions widen the gap, slow forgetters benefit most from scheduling (0.90 skills mastered vs 0), fast forgetters show the smallest — but still highly significant — gap. See `summary-*.csv` for each.
+Adaptive wins post-test recall in **every** condition (session sizes 5 and 20; fast and slow forgetters), with the advantage scaling sensibly: larger sessions widen the gap, slow forgetters benefit most from scheduling (0.87 skills mastered vs 0), fast forgetters show the smallest gap. For fast forgetters post-test recall is still highly significant (p≈2e-42), but skills mastered is not (0.03 vs 0, p≈0.08). See `summary-*.csv` for each.
 
 ## Statistics
 
 Paired t-test with a two-tailed p-value from the t-distribution (regularized incomplete beta), Cohen's d (paired), and a Wilcoxon signed-rank non-parametric fallback with normal approximation. All implemented from scratch in `server/src/simulation/stats.ts` and unit-tested against known reference values in `server/test/simulation.test.ts`.
+
+## Revision (2026-11-30): reinforcement ordering fix
+
+The §5.6 reinforcement pool orders developing-skill questions by least recently
+shown concept. In the first run that ordering silently fell back to bank order
+in both the app and the simulation (last-shown times were keyed by question id
+but looked up by concept id). After the fix the primary result is unchanged in
+direction and slightly stronger (post-test recall 0.136 vs 0.0002, d 3.26 -> 3.64),
+while skills mastered fell from 0.33 to 0.22. All files in this folder are from
+the corrected run.

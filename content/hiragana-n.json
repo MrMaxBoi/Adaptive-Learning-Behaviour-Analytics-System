@@ -5,7 +5,37 @@
       "name": "Hiragana N row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The N row: na, ni, nu, ne, no. ぬ and ね look alike; the tail is the clue.",
+        "cards": [
+          {
+            "display": "な",
+            "reading": "na",
+            "tip": "A cross with a knot tied underneath."
+          },
+          {
+            "display": "に",
+            "reading": "ni",
+            "tip": "A post next to two lines, like a knee beside a step."
+          },
+          {
+            "display": "ぬ",
+            "reading": "nu",
+            "tip": "A bowl of noodles with chopsticks across it."
+          },
+          {
+            "display": "ね",
+            "reading": "ne",
+            "tip": "A cat with a curly tail. Cat in Japanese is neko."
+          },
+          {
+            "display": "の",
+            "reading": "no",
+            "tip": "One swirl, like a \"no entry\" sign. Also means \"of\"."
+          }
+        ]
+      }
     }
   ],
   "questions": [

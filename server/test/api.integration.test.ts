@@ -94,6 +94,34 @@ describe('auth + /me', () => {
 });
 
 describe('practice flow', () => {
+  it('locks "All topics" until a topic intro is seen, then mixes only uncovered topics', async () => {
+    const locked = await request(app).post('/api/v1/practice/sessions').send({});
+    expect(locked.status).toBe(409);
+    expect(locked.body.error.code).toBe('no_topics_uncovered');
+
+    const intro = await request(app).get('/api/v1/practice/topics/hira-vowels/intro');
+    expect(intro.status).toBe(200);
+    expect(intro.body.intro.cards).toHaveLength(5);
+
+    const seen = await request(app).post('/api/v1/practice/topics/hira-vowels/intro-seen');
+    expect(seen.status).toBe(200);
+    expect(seen.body.uncoveredCount).toBe(1);
+    // Idempotent.
+    const again = await request(app).post('/api/v1/practice/topics/hira-vowels/intro-seen');
+    expect(again.body.uncoveredCount).toBe(1);
+
+    const open = await request(app).post('/api/v1/practice/sessions').send({});
+    expect(open.status).toBe(201);
+    expect(
+      open.body.questions.every((q: { skillId: string }) => q.skillId === 'hira-vowels'),
+    ).toBe(true);
+  });
+
+  it('404s the intro of an unknown topic', async () => {
+    const res = await request(app).post('/api/v1/practice/topics/nope/intro-seen');
+    expect(res.status).toBe(404);
+  });
+
   it('builds a session, answers, and finishes', async () => {
     const create = await request(app)
       .post('/api/v1/practice/sessions')
@@ -125,8 +153,12 @@ describe('practice flow', () => {
     expect(res.status).toBe(200);
     expect(res.body.topics).toHaveLength(15);
     expect(res.body.topics[0].skillId).toBe('hira-vowels');
+    expect(res.body.topics[0].uncovered).toBe(true);
+    expect(res.body.uncoveredCount).toBe(1);
     const vocab = res.body.topics.find((t: { skillId: string }) => t.skillId === 'n5-food');
     expect(vocab.recommendedLater).toBe(true);
+    expect(vocab.uncovered).toBe(false);
+    expect(vocab.hasIntro).toBe(true);
     expect(vocab.questionCount).toBe(20);
   });
 

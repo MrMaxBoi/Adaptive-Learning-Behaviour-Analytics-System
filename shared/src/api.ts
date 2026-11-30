@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role, SelectionReason, SkillStatus, StrategyName } from './domain.js';
+import { Role, SelectionReason, SkillIntro, SkillStatus, StrategyName } from './domain.js';
 
 /**
  * API request/response contracts, derived from SPEC.md §9. Shared so the
@@ -76,11 +76,30 @@ export const TopicOption = z.object({
   dueCount: z.number().int().nonnegative(),
   /** True when prerequisites aren't mastered yet; still selectable. */
   recommendedLater: z.boolean(),
+  /** The learner has seen (or skipped) this topic's intro, or practised it. */
+  uncovered: z.boolean(),
+  hasIntro: z.boolean(),
 });
 export type TopicOption = z.infer<typeof TopicOption>;
 
-export const TopicsResponse = z.object({ topics: z.array(TopicOption) });
+export const TopicsResponse = z.object({
+  topics: z.array(TopicOption),
+  /** "All topics" draws only from uncovered topics; 0 means it is locked. */
+  uncoveredCount: z.number().int().nonnegative(),
+});
 export type TopicsResponse = z.infer<typeof TopicsResponse>;
+
+/** GET /practice/topics/:skillId/intro */
+export const IntroResponse = z.object({
+  skillId: z.string(),
+  name: z.string(),
+  intro: SkillIntro.nullable(),
+});
+export type IntroResponse = z.infer<typeof IntroResponse>;
+
+/** POST /practice/topics/:skillId/intro-seen */
+export const IntroSeenResponse = z.object({ uncoveredCount: z.number().int().nonnegative() });
+export type IntroSeenResponse = z.infer<typeof IntroSeenResponse>;
 
 /** POST /practice/sessions/:id/answers (FR-10..30). */
 export const SubmitAnswerRequest = z.object({
@@ -188,3 +207,12 @@ export const NextUpResponse = z.object({
   items: z.array(NextUpItem),
 });
 export type NextUpResponse = z.infer<typeof NextUpResponse>;
+
+/** GET /dashboard/insight (§6): 2-3 sentences of guidance. */
+export const InsightResponse = z.object({
+  sentences: z.array(z.string()).min(1).max(3),
+  /** 'ai' = written by the LLM; 'template' = deterministic fallback. */
+  source: z.enum(['ai', 'template']),
+  generatedAt: z.string(),
+});
+export type InsightResponse = z.infer<typeof InsightResponse>;

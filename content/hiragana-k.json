@@ -5,7 +5,37 @@
       "name": "Hiragana K row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "Put a k in front of each vowel: ka, ki, ku, ke, ko. The shapes are new, but the sounds follow the vowel row.",
+        "cards": [
+          {
+            "display": "か",
+            "reading": "ka",
+            "tip": "A blade with a tick beside it. The tick is the extra \"a\" sound."
+          },
+          {
+            "display": "き",
+            "reading": "ki",
+            "tip": "Looks like a key with two teeth."
+          },
+          {
+            "display": "く",
+            "reading": "ku",
+            "tip": "A bird's open beak, about to \"coo\"."
+          },
+          {
+            "display": "け",
+            "reading": "ke",
+            "tip": "A pole standing next to a keg."
+          },
+          {
+            "display": "こ",
+            "reading": "ko",
+            "tip": "Two short lines lying side by side, like two co-workers."
+          }
+        ]
+      }
     }
   ],
   "questions": [

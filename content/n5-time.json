@@ -5,7 +5,72 @@
       "name": "N5 time",
       "topic": "vocabulary",
       "level": 2,
-      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r", "hira-w"]
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r", "hira-w"],
+      "intro": {
+        "summary": "Words for when things happen. Today, yesterday and tomorrow are the ones you will use most.",
+        "cards": [
+          {
+            "display": "きょう",
+            "reading": "kyou",
+            "meaning": "today",
+            "tip": "Two syllables: kyo-u."
+          },
+          {
+            "display": "あした",
+            "reading": "ashita",
+            "meaning": "tomorrow",
+            "tip": "じゃあ、またあした: see you tomorrow."
+          },
+          {
+            "display": "きのう",
+            "reading": "kinou",
+            "meaning": "yesterday",
+            "tip": "Ki-no-u: yesterday."
+          },
+          {
+            "display": "いま",
+            "reading": "ima",
+            "meaning": "now",
+            "tip": "Right now, at this moment."
+          },
+          {
+            "display": "あさ",
+            "reading": "asa",
+            "meaning": "morning",
+            "tip": "Pairs with おはよう: good morning."
+          },
+          {
+            "display": "ひる",
+            "reading": "hiru",
+            "meaning": "noon / daytime",
+            "tip": "ひるごはん is lunch: the noon meal."
+          },
+          {
+            "display": "よる",
+            "reading": "yoru",
+            "meaning": "night",
+            "tip": "Night time. Pairs with こんばんは."
+          },
+          {
+            "display": "じかん",
+            "reading": "jikan",
+            "meaning": "time / hour",
+            "tip": "\"Do you have time?\" uses じかん."
+          },
+          {
+            "display": "にちようび",
+            "reading": "nichiyoubi",
+            "meaning": "Sunday",
+            "tip": "にち means sun or day: the sun's day."
+          },
+          {
+            "display": "まいにち",
+            "reading": "mainichi",
+            "meaning": "every day",
+            "tip": "まい means every, にち means day."
+          }
+        ]
+      }
     }
   ],
   "questions": [

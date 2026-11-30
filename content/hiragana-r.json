@@ -5,7 +5,37 @@
       "name": "Hiragana R row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The R row: ra, ri, ru, re, ro. The Japanese r sits between an English r and l, with a light tap of the tongue.",
+        "cards": [
+          {
+            "display": "ら",
+            "reading": "ra",
+            "tip": "A rabbit with one ear up."
+          },
+          {
+            "display": "り",
+            "reading": "ri",
+            "tip": "Two reeds standing in the water."
+          },
+          {
+            "display": "る",
+            "reading": "ru",
+            "tip": "Like ろ but with a loop: a route that loops back."
+          },
+          {
+            "display": "れ",
+            "reading": "re",
+            "tip": "Like ね, but the tail kicks straight out instead of curling."
+          },
+          {
+            "display": "ろ",
+            "reading": "ro",
+            "tip": "Like る with no loop: a straight road."
+          }
+        ]
+      }
     }
   ],
   "questions": [

@@ -5,7 +5,27 @@
       "name": "Hiragana W row and N",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The last three: wa, wo and n. Both を and ん have one special job each.",
+        "cards": [
+          {
+            "display": "わ",
+            "reading": "wa",
+            "tip": "Like れ, but the tail curls back round. A wasp's round waist."
+          },
+          {
+            "display": "を",
+            "reading": "wo",
+            "tip": "Pronounced \"o\". Only used as the particle that marks an object."
+          },
+          {
+            "display": "ん",
+            "reading": "n",
+            "tip": "The only sound with no vowel. Hum it: \"n\", as in さん."
+          }
+        ]
+      }
     }
   ],
   "questions": [

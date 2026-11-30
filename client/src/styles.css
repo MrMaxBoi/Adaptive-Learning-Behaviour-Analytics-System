@@ -471,3 +471,101 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .focus-pill { margin-left: 8px; vertical-align: middle; }
+
+/* ========================= Topic intro lesson =========================== */
+.link-btn {
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: none;
+}
+.link-btn:hover:not(:disabled) { text-decoration: underline; transform: none; box-shadow: none; }
+
+.intro { text-align: center; }
+.intro-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.intro-summary { color: var(--muted); margin: 6px auto 4px; max-width: 520px; line-height: 1.5; }
+
+.intro-card {
+  margin: 18px auto 6px;
+  padding: 28px 20px 22px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  touch-action: pan-y;
+  user-select: none;
+  animation: card-in 0.28s var(--ease) both;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+.intro-display {
+  font-size: 88px;
+  line-height: 1.1;
+  font-weight: 700;
+  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+}
+.intro-reading { font-size: 22px; font-weight: 700; color: var(--primary); margin-top: 6px; }
+.intro-meaning { font-size: 17px; font-weight: 600; margin-top: 4px; }
+.intro-tip { color: var(--muted); max-width: 440px; margin: 12px auto 14px; line-height: 1.5; }
+.speak-btn { font-size: 14px; padding: 8px 14px; }
+
+/* Long words (はじめまして, ぎゅうにゅう) shrink to fit. */
+.intro-display:not(:empty) { overflow-wrap: anywhere; }
+@media (max-width: 520px) { .intro-display { font-size: 64px; } }
+
+.intro-dots { display: flex; justify-content: center; gap: 6px; margin: 14px 0 4px; }
+.intro-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: width 0.2s var(--ease), background 0.2s var(--ease);
+}
+.intro-dots span.done { background: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
+.intro-dots span.on { width: 22px; background: var(--primary); }
+
+.intro-nav { justify-content: center; }
+
+/* Locked "All topics" and new-lesson tags on the picker. */
+.topic-all.locked { opacity: 0.7; cursor: not-allowed; }
+.topic-all-title { display: flex; gap: 10px; align-items: center; }
+.topic-all-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.topic-new {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* ========================= AI insight card ============================== */
+.insight-card {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--primary-soft), var(--surface) 70%);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+}
+.insight-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.insight-head h3 { margin: 0; color: var(--primary); }
+.insight-body p { margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: var(--text); }
+.insight-skeleton { display: grid; gap: 8px; margin-top: 10px; }
+.insight-skeleton span {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+.insight-skeleton span:last-child { width: 60%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

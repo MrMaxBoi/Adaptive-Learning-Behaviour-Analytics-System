@@ -5,7 +5,72 @@
       "name": "N5 food",
       "topic": "vocabulary",
       "level": 2,
-      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r"]
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r"],
+      "intro": {
+        "summary": "Food and drink for everyday meals. お at the start of a word, as in おちゃ, makes it sound polite.",
+        "cards": [
+          {
+            "display": "みず",
+            "reading": "mizu",
+            "meaning": "water",
+            "tip": "Cold water. Hot water has its own word."
+          },
+          {
+            "display": "おちゃ",
+            "reading": "ocha",
+            "meaning": "tea",
+            "tip": "Usually green tea. お is the polite prefix."
+          },
+          {
+            "display": "ごはん",
+            "reading": "gohan",
+            "meaning": "rice / meal",
+            "tip": "Cooked rice, and also \"a meal\"."
+          },
+          {
+            "display": "ぱん",
+            "reading": "pan",
+            "meaning": "bread",
+            "tip": "Borrowed from Portuguese \"pão\". Usually written in katakana: パン."
+          },
+          {
+            "display": "さかな",
+            "reading": "sakana",
+            "meaning": "fish",
+            "tip": "Fish, as food or swimming."
+          },
+          {
+            "display": "にく",
+            "reading": "niku",
+            "meaning": "meat",
+            "tip": "Meat in general."
+          },
+          {
+            "display": "たまご",
+            "reading": "tamago",
+            "meaning": "egg",
+            "tip": "Tamago sushi is the sweet omelette kind."
+          },
+          {
+            "display": "やさい",
+            "reading": "yasai",
+            "meaning": "vegetable",
+            "tip": "Vegetables in general."
+          },
+          {
+            "display": "くだもの",
+            "reading": "kudamono",
+            "meaning": "fruit",
+            "tip": "Fruit in general."
+          },
+          {
+            "display": "ぎゅうにゅう",
+            "reading": "gyuunyuu",
+            "meaning": "milk",
+            "tip": "Literally \"cow milk\": ぎゅう is cow."
+          }
+        ]
+      }
     }
   ],
   "questions": [

@@ -182,3 +182,33 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 - `vitest simulation.test.ts`: 14 passing.
 - `tsc -b shared server`: clean.
 - Full simulation + sensitivity sweep run; outputs in `docs/results/`.
+
+## 2026-11-30 — Week 4 (cont.): UI, topic focus, lessons, reinforcement fix, AI insight
+
+**Closes:** FR-44, FR-45, FR-46 (new in SPEC v0.3), FR-55 (§6). Fixes the §5.6 reinforcement ordering.
+
+### UI redesign + practice fixes (committed `fa2a703`)
+- Design tokens, dark mode, card depth, progress bar, themed charts.
+- Bug: the practice screen never recorded which option was picked, so a wrong answer was never highlighted. Now correct = green, wrong pick = red, others dimmed.
+
+### Topic focus (FR-44, committed `fa2a703`)
+- `POST /practice/sessions {focusSkillId}` scopes the session to one skill; the strategy still picks within it. `GET /practice/topics` feeds the picker. Sessions store `focusSkillId`.
+
+### Topic lessons and the uncovered-topics rule (FR-45, FR-46)
+- 15 lessons, 101 cards, stored as `intro` in each `content/*.json`. Content test: each lesson teaches exactly the items its exercises test.
+- Lesson UI: one card per item, Next/Back, arrows or swipe, always-visible Skip, last card starts practice. Tap-to-hear via the browser's Japanese voice (hidden if the device has none).
+- "All topics" draws only from uncovered topics (lesson seen/skipped, or already practised) and returns `409 no_topics_uncovered` until one exists. Generalised scoping in `engine/strategies/focus.ts` (SPEC §5.8).
+
+### Fix: reinforcement ordering (§5.6)
+- `buildSnapshot` keyed last-shown times by question id, but the engine looks them up by concept id, so reinforcement silently fell back to bank order. The repository now maps exposures to concepts (latest time per concept). The simulation never passed last-shown times at all; it now tracks them too.
+- Regression test in `adaptive.test.ts`. Simulation re-run: post-test recall adaptive 0.136 vs static 0.0002 (d 3.26 → 3.64); skills mastered 0.33 → 0.22. `docs/results/` regenerated; README has a revision note.
+
+### AI insight service (FR-55, §6)
+- `services/ai-insight.service.ts`: structured summary only (no identity fields), OpenRouter with configurable model, 5 s timeout, per-day in-process cache, template fallback for no key / error / timeout / unsafe output. Output guard rejects NFR-07 model terms and links. New learners skip the API call.
+- `GET /dashboard/insight`, separate from `/summary` so the dashboard never waits on the LLM. Client shows a "Your coach" card (labelled AI-generated) or "Today's tip" for the template.
+- 11 tests, all with an injected fake fetch (no network).
+
+### Verification
+- `tsc -b` (shared, server, client): clean.
+- Targeted suites green: content 53, focus 11, adaptive 11, ai-insight 11, insight 8, simulation 14, static, stage, parity, config.
+- Not yet run (host memory critical): API integration suite (now includes the 409 lock, lesson endpoints and uncovered counts) and `vite build`.

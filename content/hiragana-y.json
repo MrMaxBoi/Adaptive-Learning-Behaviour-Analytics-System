@@ -5,7 +5,27 @@
       "name": "Hiragana Y row",
       "topic": "hiragana",
       "level": 1,
-      "prerequisites": ["hira-vowels"]
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "The Y row has only three sounds: ya, yu, yo.",
+        "cards": [
+          {
+            "display": "や",
+            "reading": "ya",
+            "tip": "A yak's head with its horns."
+          },
+          {
+            "display": "ゆ",
+            "reading": "yu",
+            "tip": "A fish swimming past you: \"you\"."
+          },
+          {
+            "display": "よ",
+            "reading": "yo",
+            "tip": "A yo-yo hanging from a string."
+          }
+        ]
+      }
     }
   ],
   "questions": [

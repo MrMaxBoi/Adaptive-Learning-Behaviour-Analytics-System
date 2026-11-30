@@ -5,7 +5,9 @@ import { validateBody } from '../middleware/validate.js';
 import {
   createSession,
   finishSession,
+  getIntro,
   listTopics,
+  markIntroSeen,
   submitAnswer,
 } from '../services/practice.service.js';
 
@@ -42,6 +44,25 @@ export function practiceRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       res.json(await listTopics(userId));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /practice/topics/:skillId/intro  (teaching intro content)
+  r.get('/topics/:skillId/intro', async (req, res, next) => {
+    try {
+      res.json(await getIntro(String(req.params.skillId)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /practice/topics/:skillId/intro-seen  (finished or skipped the intro)
+  r.post('/topics/:skillId/intro-seen', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await markIntroSeen(userId, String(req.params.skillId)));
     } catch (err) {
       next(err);
     }
