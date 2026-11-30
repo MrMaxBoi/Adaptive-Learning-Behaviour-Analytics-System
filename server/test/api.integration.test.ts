@@ -8,6 +8,12 @@ import { createApp } from '../src/app.js';
 import { loadEnv, resetEnvCache } from '../src/config.js';
 import { loadContentFiles } from '../src/db/seed.js';
 import { QuestionModel, SkillModel } from '../src/db/models/index.js';
+import {
+  DashboardSummaryResponse,
+  InsightResponse,
+  NextUpResponse,
+  ProjectionResponse,
+} from '@fyp/shared';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -84,6 +90,20 @@ describe('auth + /me', () => {
     expect(res.status).toBe(200);
     expect(res.body.displayName).toBe('Alice A.');
     expect(res.body.dailyGoal).toBe(20);
+  });
+
+  it('joins and leaves a class by code (FR-54)', async () => {
+    const join = await request(app).patch('/api/v1/me').send({ classCode: 'DEMO-1' });
+    expect(join.status).toBe(200);
+    expect(join.body.classCode).toBe('DEMO-1');
+    // Role is never writable from the profile endpoint.
+    const promote = await request(app).patch('/api/v1/me').send({ role: 'educator' });
+    expect(promote.body.role ?? 'learner').toBe('learner');
+    const leave = await request(app).patch('/api/v1/me').send({ classCode: null });
+    expect(leave.status).toBe(200);
+    expect(leave.body.classCode).toBeNull();
+    const bad = await request(app).patch('/api/v1/me').send({ classCode: 'no spaces!' });
+    expect(bad.status).toBe(400);
   });
 
   it('rejects an invalid profile update (NFR-04 validation)', async () => {
@@ -206,5 +226,66 @@ describe('practice flow', () => {
       .send({});
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('forbidden');
+  });
+});
+
+describe('dashboard', () => {
+  // Runs after the practice flow, so Alice has answered at least one question.
+  it('returns a summary that matches the shared contract (FR-50, FR-51)', async () => {
+    // History lists finished sessions only, so finish one focused session.
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ focusSkillId: 'n5-food' });
+    const q0 = create.body.questions[0];
+    await request(app)
+      .post(`/api/v1/practice/sessions/${create.body.sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: q0.options[0], responseTimeMs: 2500 });
+    await request(app).post(`/api/v1/practice/sessions/${create.body.sessionId}/finish`).send({});
+
+    const res = await request(app).get('/api/v1/dashboard/summary');
+    expect(res.status).toBe(200);
+    const body = DashboardSummaryResponse.parse(res.body);
+    expect(body.highlights.activity).toHaveLength(56);
+    expect(body.highlights.questionsThisWeek).toBeGreaterThan(0);
+    expect(body.highlights.streakDays).toBeGreaterThanOrEqual(1);
+    expect(body.learningHistory.data.some((s) => s.focusSkillId === 'n5-food')).toBe(true);
+  });
+
+  it('returns next-up items (FR-52)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/next-up');
+    expect(res.status).toBe(200);
+    NextUpResponse.parse(res.body);
+  });
+
+  it('returns a retention projection (FR-53)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/projection');
+    expect(res.status).toBe(200);
+    const body = ProjectionResponse.parse(res.body);
+    expect(body.days[0]).toBe(0);
+    for (const c of body.concepts) {
+      expect(c.points).toHaveLength(body.days.length);
+      // Recall never rises without review.
+      for (let i = 1; i < c.points.length; i++) {
+        expect(c.points[i]).toBeLessThanOrEqual(c.points[i - 1]!);
+      }
+    }
+  });
+
+  it('falls back to the template insight without an API key (§6)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/insight');
+    expect(res.status).toBe(200);
+    const body = InsightResponse.parse(res.body);
+    expect(body.source).toBe('template');
+  });
+
+  it('gives a brand-new learner an empty but valid dashboard', async () => {
+    currentIdentity = { clerkUserId: 'clerk_carol', email: 'carol@example.com', displayName: 'Carol' };
+    const summary = await request(app).get('/api/v1/dashboard/summary');
+    expect(summary.status).toBe(200);
+    const body = DashboardSummaryResponse.parse(summary.body);
+    expect(body.highlights.streakDays).toBe(0);
+    expect(body.learningHistory.data).toHaveLength(0);
+    const projection = await request(app).get('/api/v1/dashboard/projection');
+    expect(ProjectionResponse.parse(projection.body).concepts).toHaveLength(0);
   });
 });
