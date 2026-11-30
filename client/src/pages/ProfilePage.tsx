@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useApi } from '../api/hooks.js';
+import { DownloadCsvButton } from '../components/DownloadCsvButton.js';
 
 const GOAL_PRESETS = [10, 20, 30, 50];
 
@@ -57,6 +58,7 @@ export function ProfilePage() {
   }
 
   return (
+    <>
     <form className="card profile" onSubmit={save}>
       <h2>Your profile</h2>
       <p className="muted">{me.data.email}</p>
@@ -108,7 +110,7 @@ export function ProfilePage() {
           {isEducator
             ? 'This is the class you teach. Share it with your learners. Only an admin can change it.'
             : codeValid
-              ? 'Your teacher sees only class totals, never your individual answers. Clear it to leave.'
+              ? 'Your teacher sees class totals and can download answers with names removed, never your name or email. Clear it to leave.'
               : 'Use letters, numbers and dashes only.'}
         </span>
       </label>
@@ -124,5 +126,15 @@ export function ProfilePage() {
         )}
       </div>
     </form>
+
+    <section className="card profile">
+      <h2>Your data</h2>
+      <p className="field-hint">
+        Download every answer you've given as a spreadsheet (CSV): when you answered, the topic, what you picked,
+        whether it was right and how long you took.
+      </p>
+      <DownloadCsvButton label="Download my answers (CSV)" download={api.downloadMyAttempts} />
+    </section>
+    </>
   );
 }

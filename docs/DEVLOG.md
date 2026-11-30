@@ -253,3 +253,19 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 
 ### Not verified yet
 - Visual check of the Educator page at device sizes.
+
+## 2026-12-01 (cont.): CSV export
+
+**Closes:** FR-56 (attempts export; evaluation CSVs were already produced by `npm run simulate`).
+
+### Done
+- `GET /export/attempts.csv`: the caller's own attempts, with real session ids and `learner` = `me`.
+- `GET /export/classes/:code/attempts.csv`: educator role and own class only (same check as the overview). Learners become `learner-N`, sessions `sN` per learner, labels reshuffled on every download. No ids, emails or names.
+- CSV writing follows RFC 4180 quoting and defuses spreadsheet formulas (`= + - @` prefixes get an apostrophe).
+- Client: "Download my answers (CSV)" on Profile, "Download class answers (CSV)" on the Class page. The learner-facing class-code hint now says teachers can download answers with names removed, since "never your individual answers" was no longer true.
+
+### Verified
+- Server: 22 files, 220 tests pass (7 unit tests for quoting, formula defusing and labelling; 4 integration tests: own-data only, learner 403, anonymised class file with no ids or emails, other-class 403). `tsc -b` and `vite build` pass.
+
+### Known limit
+- Pseudonymous rows in a small class can still be re-identified by someone who knows when each learner practised. Acceptable for an FYP class; mention it under PDPA/NFR-06 in the report.

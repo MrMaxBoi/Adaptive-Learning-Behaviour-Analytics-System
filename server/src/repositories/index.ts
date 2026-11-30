@@ -66,6 +66,9 @@ export const sessions = {
       { $sort: { startedAt: -1 } },
       { $group: { _id: '$userId', stage: { $first: '$stage' } } },
     ]),
+  /** Strategy, focus and stage for a set of sessions (CSV export, FR-56). */
+  byIdsForExport: (ids: unknown[]) =>
+    SessionModel.find({ _id: { $in: ids } }, { strategy: 1, focusSkillId: 1, stage: 1 }).lean(),
   finish: (id: string, summary: unknown, endedAt: Date) =>
     SessionModel.findByIdAndUpdate(id, { summary, endedAt }, { new: true }).lean(),
 };
@@ -80,6 +83,17 @@ export const attempts = {
       { userId: { $in: userIds }, answeredAt: { $gte: since } },
       { userId: 1, correct: 1, answeredAt: 1, _id: 0 },
     ).lean(),
+  /** Every attempt by a set of learners, oldest first (CSV export, FR-56). */
+  forUsersExport: (userIds: string[]) =>
+    AttemptModel.find(
+      { userId: { $in: userIds } },
+      {
+        userId: 1, sessionId: 1, questionId: 1, skillId: 1, conceptId: 1, selected: 1,
+        correct: 1, responseTimeMs: 1, quality: 1, reason: 1, answeredAt: 1, _id: 0,
+      },
+    )
+      .sort({ answeredAt: 1 })
+      .lean(),
 };
 
 export const memories = {

@@ -62,6 +62,30 @@ async function request<T>(
   return body as T;
 }
 
+/**
+ * Fetch a CSV with the session token and hand it to the browser as a file.
+ * A plain <a href> can't carry the Authorization header, hence the blob.
+ */
+async function downloadCsv(getToken: GetToken, path: string): Promise<void> {
+  const token = await getToken();
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const res = await fetch(`${BASE}/api/v1${path}`, { headers });
+  if (!res.ok) {
+    const body = await res.json().catch(() => undefined);
+    throw new ApiRequestError(body?.error?.code ?? 'unknown', body?.error?.message ?? res.statusText, res.status);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv';
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function makeApi(getToken: GetToken) {
   return {
     getMe: () => request<MeResponse>(getToken, '/me'),
@@ -110,6 +134,10 @@ export function makeApi(getToken: GetToken) {
         getToken,
         `/educator/classes/${encodeURIComponent(classCode)}/overview`,
       ),
+
+    downloadMyAttempts: () => downloadCsv(getToken, '/export/attempts.csv'),
+    downloadClassAttempts: (classCode: string) =>
+      downloadCsv(getToken, `/export/classes/${encodeURIComponent(classCode)}/attempts.csv`),
   };
 }
 

@@ -3,6 +3,7 @@ import type { ClassStage } from '@fyp/shared';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '../api/hooks.js';
 import { MetricCard } from '../components/MetricCard.js';
+import { DownloadCsvButton } from '../components/DownloadCsvButton.js';
 import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
 
 const STAGE_LABEL: Record<ClassStage, string> = {
@@ -64,6 +65,11 @@ export function EducatorPage() {
             </div>
           </div>
           <p className="field-hint">Share the code <strong>{o.classCode}</strong> with learners. They join from their Profile page.</p>
+          <DownloadCsvButton
+            label="Download class answers (CSV)"
+            download={() => api.downloadClassAttempts(o.classCode)}
+          />
+          <p className="field-hint">Learners appear as learner-1, learner-2… The labels are reshuffled on every download.</p>
         </section>
 
         <MetricCard title="Class accuracy by week" sentence="Share of all answers in the class that were correct, per week." className="class-accuracy">

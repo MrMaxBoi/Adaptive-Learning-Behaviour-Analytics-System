@@ -516,9 +516,12 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 | GET | /dashboard/projection | retention projection | FR-53 |
 | GET | /dashboard/insight | AI summary | FR-55 |
 | GET | /educator/classes/:code/overview | class view (educator only) | FR-54 |
-| GET | /export/attempts.csv | data export | FR-56 |
+| GET | /export/attempts.csv | the caller's own attempts as CSV | FR-56 |
+| GET | /export/classes/:code/attempts.csv | class attempts as CSV, anonymised (educator only, own class) | FR-56 |
 
 Errors use a single shape: `{ error: { code, message } }`.
+
+**CSV export notes (FR-56).** Columns: `answered_at, learner, session, strategy, focus_skill_id, stage, skill_id, concept_id, question_id, selected, correct, response_time_ms, quality, reason`. In the class export, learners are `learner-N` and sessions `sN` per learner; labels are dealt in a new random order on every download, and no user id, email, name or Clerk id is written. Cells starting with `= + - @` get a leading apostrophe so spreadsheets do not run them as formulas. Evaluation results are exported separately by `npm run simulate` (§8).
 
 ---
 

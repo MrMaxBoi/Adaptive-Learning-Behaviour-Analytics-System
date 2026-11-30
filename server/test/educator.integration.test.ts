@@ -11,7 +11,7 @@ import { createApp } from '../src/app.js';
 import { loadEnv, resetEnvCache } from '../src/config.js';
 import { loadContentFiles } from '../src/db/seed.js';
 import { generateDemoClass } from '../src/db/demo.js';
-import { QuestionModel, SessionModel, SkillModel, UserModel } from '../src/db/models/index.js';
+import { AttemptModel, QuestionModel, SessionModel, SkillModel, UserModel } from '../src/db/models/index.js';
 
 /**
  * Educator view (FR-54, NFR-05) and the demo-data generator, end to end
@@ -100,6 +100,46 @@ describe('demo data + educator overview', () => {
   it("forbids an educator from reading another class", async () => {
     as('clerk_teacher');
     const res = await request(app).get('/api/v1/educator/classes/OTHER/overview');
+    expect(res.status).toBe(403);
+  });
+
+  it("exports a learner's own attempts only (FR-56)", async () => {
+    as('clerk_real');
+    const real = await UserModel.findOne({ clerkUserId: 'clerk_real' }).lean();
+    const res = await request(app).get('/api/v1/export/attempts.csv');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/csv/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="my-attempts-/);
+    const lines = res.text.trimEnd().split('\r\n');
+    expect(lines[0]).toMatch(/^answered_at,learner,session,/);
+    expect(lines.length - 1).toBe(await AttemptModel.countDocuments({ userId: real!._id }));
+    expect(lines.slice(1).every((l) => l.split(',')[1] === 'me')).toBe(true);
+    for (const id of demoIds) expect(res.text).not.toContain(id);
+  });
+
+  it('forbids learners from the class export', async () => {
+    as('clerk_learner');
+    const res = await request(app).get('/api/v1/export/classes/DEMO/attempts.csv');
+    expect(res.status).toBe(403);
+  });
+
+  it('exports the educator\'s class with anonymous labels', async () => {
+    as('clerk_teacher');
+    const res = await request(app).get('/api/v1/export/classes/demo/attempts.csv');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/filename="class-DEMO-attempts-/);
+    const rows = res.text.trimEnd().split('\r\n').slice(1).map((l) => l.split(','));
+    expect(rows.length).toBe(await AttemptModel.countDocuments({ userId: { $in: demoIds } }));
+    const labels = new Set(rows.map((r) => r[1]));
+    expect([...labels].every((l) => /^learner-[1-4]$/.test(l!))).toBe(true);
+    expect(rows.every((r) => /^s\d+$/.test(r[2]!))).toBe(true);
+    for (const id of demoIds) expect(res.text).not.toContain(id);
+    expect(res.text).not.toMatch(/@demo\.invalid|demo_|[0-9a-f]{24}/);
+  });
+
+  it('forbids an educator exporting another class', async () => {
+    as('clerk_teacher');
+    const res = await request(app).get('/api/v1/export/classes/OTHER/attempts.csv');
     expect(res.status).toBe(403);
   });
 
