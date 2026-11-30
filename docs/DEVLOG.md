@@ -156,3 +156,29 @@ The seed script (`server/src/db/seed.ts`) already auto-discovers every `content/
 
 ### Still pending (unchanged)
 Client `npm install` + full build + the full/integration test run, once host memory frees. Those remain the Week 3 closeout.
+
+## 2026-11-30 — Week 4: evaluation harness + auth fix (Objective 6)
+
+**Closes:** FR-60/61 and SPEC §8 (the simulation evaluation). Also commits the JIT-provisioning auth fix from the end-to-end bring-up.
+
+### Simulation harness (`server/src/simulation/`)
+Builds the §8 experiment as a pure, in-process harness that calls the engine directly — no DB, no HTTP — so it is fast and fully deterministic (NFR-09).
+- `learner.ts` — the synthetic learner (hidden true learn rate, per-concept true forgetting half-life that grows with spaced review, slip/guess noise, log-normal response times). Its parameters are **not** the engine's BKT/SM-2 values — that separation is what avoids circularity (§8.1).
+- `runner.ts` — runs one learner through one strategy for 30 sessions + the 7-day delayed post-test, mirroring the practice service's SM-2 + BKT updates in memory. Returns the five §8.2 metrics.
+- `stats.ts` — mean, SD, paired t-test (two-tailed p via regularized incomplete beta), Cohen's d, Wilcoxon signed-rank fallback. All from scratch, unit-tested against reference values.
+- `report.ts` — runs all learners under both strategies (paired), aggregates, writes `summary`/`per-learner`/`recall-curve` CSVs + a text table.
+- `cli.ts` — `npm run simulate --workspace server` (add `-- --sensitivity` for the §8.3 sweep). Writes to `docs/results/`.
+- `simulation.test.ts` — 14 tests: reproducibility (same seed → identical output), metric-range invariants, paired-design shape, and the statistics against hand/reference values.
+
+### Headline result (100 learners, normal forgetters, N=10)
+Post-test recall **adaptive 0.138 vs static 0.0002** (paired t, p≈9e-55, Cohen's d=3.26). Only adaptive durably masters skills (0.33 vs 0). Adaptive wins post-test recall in **every** §8.3 sensitivity condition (session sizes 5/20, fast/slow forgetters). Static has higher coverage and lower "wasted repetition" — both expected trade-offs of focusing, documented in `docs/results/README.md`.
+
+Absolute recall is low by design (aggressive forgetting over 30 days), which understates rather than inflates adaptive's advantage — the conservative direction.
+
+### Auth fix (JIT provisioning)
+`server/src/middleware/auth.ts`: the Clerk resolver now fetches the authoritative email/name from the Clerk Backend API (session claims as a fast path) and provisions a schema-valid user even when claims are empty — fixing the `email/displayName required` crash seen on first Google sign-in.
+
+### Verification
+- `vitest simulation.test.ts`: 14 passing.
+- `tsc -b shared server`: clean.
+- Full simulation + sensitivity sweep run; outputs in `docs/results/`.

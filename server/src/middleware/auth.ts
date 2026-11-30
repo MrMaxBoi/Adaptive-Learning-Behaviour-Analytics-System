@@ -35,7 +35,9 @@ export interface ClerkIdentity {
   displayName: string;
 }
 
-export type ClerkResolver = (req: Request) => ClerkIdentity | null;
+export type ClerkResolver = (
+  req: Request,
+) => ClerkIdentity | null | Promise<ClerkIdentity | null>;
 
 /**
  * Resolve the Clerk subject into our `users` record, creating it on first
@@ -45,7 +47,7 @@ export type ClerkResolver = (req: Request) => ClerkIdentity | null;
 export function requireAuth(resolve: ClerkResolver) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const identity = resolve(req);
+      const identity = await resolve(req);
       if (!identity) {
         res.status(401).json({
           error: { code: 'unauthenticated', message: 'Sign in required.' },
@@ -55,10 +57,19 @@ export function requireAuth(resolve: ClerkResolver) {
 
       let user = await usersRepo.findByClerkId(identity.clerkUserId);
       if (!user) {
+        // Clerk is the source of truth for identity, but a session may reach us
+        // before email/name claims are available. Fall back to deterministic,
+        // schema-valid placeholders keyed on the Clerk id so provisioning never
+        // crashes on a `required` field; the profile is refreshed on later logins.
+        const email = identity.email
+          ? identity.email.toLowerCase()
+          : `${identity.clerkUserId}@users.noreply.clerk`;
+        const displayName =
+          identity.displayName || identity.email?.split('@')[0] || email.split('@')[0];
         const created = await usersRepo.create({
           clerkUserId: identity.clerkUserId,
-          email: identity.email.toLowerCase(),
-          displayName: identity.displayName || identity.email.split('@')[0],
+          email,
+          displayName,
           role: 'learner',
           classCode: null,
           dailyGoal: null,
@@ -94,21 +105,45 @@ export function requireRole(role: Role) {
 }
 
 /**
- * Production Clerk resolver: reads the verified auth off the request that
- * `clerkMiddleware()` populated. Imported lazily so test and simulation code
+ * Production Clerk resolver. A default Clerk session token carries only the
+ * subject (`userId`); it does NOT include email or name unless you add custom
+ * claims in the Clerk dashboard. So we take the verified `userId` from the
+ * session and fetch the authoritative profile from Clerk's Backend API, with
+ * any session claims used only as a fast-path fallback.
+ *
+ * Imported lazily (dynamic `@clerk/express` import) so test and simulation code
  * can use server modules without `@clerk/express` configured.
  */
-export function clerkResolver(req: Request): ClerkIdentity | null {
-  // `getAuth` is attached by clerkMiddleware(); claims carry email/name when
-  // the Clerk instance is configured to include them.
-  const auth = (req as unknown as { auth?: { userId?: string; sessionClaims?: Record<string, unknown> } }).auth;
+export async function clerkResolver(req: Request): Promise<ClerkIdentity | null> {
+  const { getAuth, clerkClient } = await import('@clerk/express');
+  const auth = getAuth(req);
   const userId = auth?.userId;
   if (!userId) return null;
-  const claims = auth?.sessionClaims ?? {};
-  const email = (claims.email as string) ?? (claims.primary_email_address as string) ?? '';
-  const displayName =
+
+  // Fast path: custom session claims, if the instance is configured to add them.
+  const claims = (auth?.sessionClaims ?? {}) as Record<string, unknown>;
+  let email = (claims.email as string) ?? (claims.primary_email_address as string) ?? '';
+  let displayName =
     (claims.name as string) ??
-    [claims.first_name, claims.last_name].filter(Boolean).join(' ') ??
-    '';
+    [claims.first_name, claims.last_name].filter(Boolean).join(' ').trim();
+
+  // Authoritative path: fetch the full user from Clerk's Backend API.
+  if (!email || !displayName) {
+    try {
+      const u = await clerkClient.users.getUser(userId);
+      const primary =
+        u.emailAddresses.find((e) => e.id === u.primaryEmailAddressId) ??
+        u.emailAddresses[0];
+      email = email || primary?.emailAddress || '';
+      displayName =
+        displayName ||
+        [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
+        (u.username ?? '');
+    } catch {
+      // Network/API hiccup: fall through with whatever claims gave us. The
+      // provisioning step derives a schema-valid placeholder from the userId.
+    }
+  }
+
   return { clerkUserId: userId, email, displayName };
 }
