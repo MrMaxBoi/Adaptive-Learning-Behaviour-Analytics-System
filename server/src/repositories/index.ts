@@ -5,6 +5,7 @@ import type {
   SkillState,
   SkillStatus,
 } from '@fyp/shared';
+import { Types } from 'mongoose';
 import { masteryStatus } from '../engine/index.js';
 import {
   AttemptModel,
@@ -30,6 +31,9 @@ export const users = {
   create: (doc: Record<string, unknown>) => UserModel.create(doc),
   updateProfile: (id: string, patch: Record<string, unknown>) =>
     UserModel.findByIdAndUpdate(id, patch, { new: true }).lean(),
+  /** Learners (not educators) sharing a class code (FR-54). */
+  learnersInClass: (classCode: string) =>
+    UserModel.find({ classCode, role: 'learner' }, { _id: 1 }).lean(),
   /** Idempotent: record that the learner finished or skipped a topic intro. */
   markUncovered: (id: string, skillId: string) =>
     UserModel.findByIdAndUpdate(
@@ -55,6 +59,13 @@ export const sessions = {
   byId: (id: string) => SessionModel.findById(id).lean(),
   listForUser: (userId: string, limit = 50) =>
     SessionModel.find({ userId }).sort({ startedAt: -1 }).limit(limit).lean(),
+  /** The stage of each learner's most recent session. */
+  latestStages: (userIds: string[]) =>
+    SessionModel.aggregate<{ _id: unknown; stage: string }>([
+      { $match: { userId: { $in: userIds.map((id) => new Types.ObjectId(id)) } } },
+      { $sort: { startedAt: -1 } },
+      { $group: { _id: '$userId', stage: { $first: '$stage' } } },
+    ]),
   finish: (id: string, summary: unknown, endedAt: Date) =>
     SessionModel.findByIdAndUpdate(id, { summary, endedAt }, { new: true }).lean(),
 };
@@ -63,6 +74,12 @@ export const attempts = {
   create: (doc: Record<string, unknown>) => AttemptModel.create(doc),
   countForUser: (userId: string) => AttemptModel.countDocuments({ userId }),
   listForUser: (userId: string) => AttemptModel.find({ userId }).sort({ answeredAt: 1 }).lean(),
+  /** Only the fields the class view needs, for a set of learners since a date. */
+  forUsersSince: (userIds: string[], since: Date) =>
+    AttemptModel.find(
+      { userId: { $in: userIds }, answeredAt: { $gte: since } },
+      { userId: 1, correct: 1, answeredAt: 1, _id: 0 },
+    ).lean(),
 };
 
 export const memories = {
@@ -79,6 +96,11 @@ export const memories = {
 
 export const coverage = {
   forUser: (userId: string) => CoverageModel.find({ userId }).lean(),
+  forUsers: (userIds: string[]) =>
+    CoverageModel.find(
+      { userId: { $in: userIds } },
+      { userId: 1, skillId: 1, pMastery: 1, status: 1, attempts: 1, _id: 0 },
+    ).lean(),
   bySkill: (userId: string, skillId: string) =>
     CoverageModel.findOne({ userId, skillId }).lean(),
   upsert: (userId: string, skillId: string, patch: Record<string, unknown>) =>

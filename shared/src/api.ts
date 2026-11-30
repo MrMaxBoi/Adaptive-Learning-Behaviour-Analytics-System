@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role, SelectionReason, SkillIntro, SkillStatus, StrategyName } from './domain.js';
+import { Role, SelectionReason, SkillIntro, SkillStatus, Stage, StrategyName } from './domain.js';
 
 /**
  * API request/response contracts, derived from SPEC.md §9. Shared so the
@@ -258,3 +258,30 @@ export const ProjectionResponse = z.object({
   ),
 });
 export type ProjectionResponse = z.infer<typeof ProjectionResponse>;
+
+/** GET /educator/classes/:code/overview (FR-54, §7.3). Aggregates only. */
+export const ClassStage = z.enum([...Stage.options, 'not_started']);
+export type ClassStage = z.infer<typeof ClassStage>;
+
+export const EducatorOverviewResponse = z.object({
+  classCode: z.string(),
+  learnerCount: z.number().int().nonnegative(),
+  /** Learners with at least one answer in the last 7 days. */
+  activeThisWeek: z.number().int().nonnegative(),
+  sentence: z.string(),
+  /** Class accuracy per week (week-start date, whole percent); weeks with no answers are omitted. */
+  accuracyTrend: z.array(SeriesPoint),
+  /** Up to 5 skills the most learners are weak at. */
+  weakSkills: z.array(
+    z.object({
+      skillId: z.string(),
+      skillName: z.string(),
+      learnersWeak: z.number().int().nonnegative(),
+      learnersStarted: z.number().int().nonnegative(),
+      avgMasteryPercent: z.number().min(0).max(100),
+    }),
+  ),
+  /** Learners per stage, from the stage of each learner's latest session. */
+  stages: z.array(z.object({ stage: ClassStage, learners: z.number().int().nonnegative() })),
+});
+export type EducatorOverviewResponse = z.infer<typeof EducatorOverviewResponse>;

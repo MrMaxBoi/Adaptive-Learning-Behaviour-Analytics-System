@@ -893,3 +893,23 @@ button:disabled { opacity: 0.55; cursor: default; }
 @media (hover: none) {
   .metric:hover, button:hover:not(:disabled) { transform: none; }
 }
+
+/* Educator class view (FR-54) */
+.educator { display: grid; gap: var(--gap); }
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 6px 0 10px; }
+.stat-row > div { display: flex; flex-direction: column; }
+.stat-label { color: var(--muted); font-size: 13px; }
+.hbar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hbar-label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 4px; }
+.hbar-list .progress-bar { margin-bottom: 0; }
+.progress-bar > span.weak-fill { background: var(--no); }
+.privacy-note { text-align: center; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .tier-class .class-weak, .tier-class .class-stages { grid-column: span 6; }
+}
+@media (min-width: 1024px) {
+  .tier-class .class-stats { grid-column: span 5; }
+  .tier-class .class-accuracy { grid-column: span 7; }
+  .tier-class .class-weak { grid-column: span 7; }
+  .tier-class .class-stages { grid-column: span 5; }
+}

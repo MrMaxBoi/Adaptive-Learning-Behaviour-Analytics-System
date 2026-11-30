@@ -235,3 +235,21 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 ### Deferred
 - Mastery over time per topic (needs per-session coverage snapshots).
 - Demo-data seed.
+
+## 2026-12-01 (cont.): verification, educator view, demo data
+
+**Closes:** FR-54 (educator dashboard), FR-02 (role assignment), NFR-05 for educator routes. Verifies the previous three batches.
+
+### Done
+- **Verification of the last three commits:** integration suite extended with the dashboard summary, next-up, projection and insight routes (checked against the shared Zod contracts), class-code join/leave, and a brand-new learner's empty dashboard. Full server suite and `vite build` pass.
+- **Educator view (§7.3):** `GET /educator/classes/:code/overview` returns class totals only: learner count, active this week, weekly class accuracy (Monday-start weeks, last 8 weeks), the 5 skills the most learners are weak at (ties to the lower class average), and learners per stage (stage of each learner's latest session; no session = not started). A plain-language class sentence follows NFR-07.
+- **Access control:** the route needs the educator role, and the educator can only read the class in their own `classCode`. `PATCH /me` now refuses a class-code change from an educator, otherwise an educator could point their account at any class.
+- **Admin script:** `npm run make-educator --workspace server -- <email> <CLASSCODE>` (or `--learner` to demote). The account must have signed in once.
+- **Demo data:** `npm run seed:demo --workspace server -- [--class DEMO] [--learners 8] [--days 21] [--seed 42] [--learner email]`. Synthetic learners from the §8.1 model practise day by day through the real practice service with a back-dated clock, so stored records are what the app would write. Each new topic starts with its lesson, which teaches each item with the learner's learn rate (demo only; the §8 simulation is unchanged). Re-running replaces only `demo_` accounts. Atlas seeded: 8 learners, 122 sessions, 1,220 answers.
+- **Client:** Class tab for educators (top bar and phone tab bar), Educator page (at a glance, weekly accuracy chart, hardest topics, stages), read-only class code on an educator's profile.
+
+### Verified
+- Server: 20 files, 203 tests pass (8 new educator tests: 3 unit, 5 integration including the demo generator, NFR-05 role and class checks, no learner ids or emails in the response). `tsc -b` and `vite build` pass.
+
+### Not verified yet
+- Visual check of the Educator page at device sizes.

@@ -12,6 +12,8 @@
     "start": "node --env-file=.env dist/src/index.js",
     "dev": "tsc -b --watch & node --watch --env-file=.env dist/src/index.js",
     "seed": "tsc -b && node --env-file=.env dist/src/db/seed.js",
+    "seed:demo": "tsc -b && node --env-file=.env dist/src/db/seed-demo.js",
+    "make-educator": "tsc -b && node --env-file=.env dist/src/db/make-educator.js",
     "simulate": "tsc -b && node dist/src/simulation/cli.js"
   },
   "dependencies": {

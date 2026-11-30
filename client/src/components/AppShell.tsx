@@ -1,19 +1,27 @@
 import { UserButton } from '@clerk/clerk-react';
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useApi } from '../api/hooks.js';
 
 const LINKS = [
   { to: '/', label: 'Dashboard', icon: '◧', end: true },
   { to: '/practice', label: 'Practice', icon: '✎', end: false },
   { to: '/profile', label: 'Profile', icon: '☺', end: false },
 ];
+const EDUCATOR_LINK = { to: '/educator', label: 'Class', icon: '▦', end: false };
 
 /**
  * App frame. Tablets and desktops get a sticky top bar with pill links; phones
  * get a compact top bar plus a bottom tab bar within thumb reach (CSS decides
- * which nav is visible, so there is one source of links).
+ * which nav is visible, so there is one source of links). Educators get an
+ * extra Class link; the server enforces the role either way (NFR-05).
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const api = useApi();
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
+  const links = me.data?.role === 'educator' ? [...LINKS, EDUCATOR_LINK] : LINKS;
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -22,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="brand-short">AL</span>
         </div>
         <nav className="nav nav-top" aria-label="Main">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
               {l.label}
             </NavLink>
@@ -33,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="content">{children}</main>
       <nav className="tabbar" aria-label="Main">
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
             <span className="tab-icon" aria-hidden>
               {l.icon}

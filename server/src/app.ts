@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { meRouter } from './routes/me.routes.js';
 import { practiceRouter } from './routes/practice.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
+import { educatorRouter } from './routes/educator.routes.js';
 
 /**
  * Build the Express app (§9). The Clerk resolver is injectable so integration
@@ -55,6 +56,7 @@ export function createApp(opts: AppOptions): Express {
   api.use('/me', meRouter());
   api.use('/practice', practiceRouter(env));
   api.use('/dashboard', dashboardRouter(env));
+  api.use('/educator', educatorRouter());
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

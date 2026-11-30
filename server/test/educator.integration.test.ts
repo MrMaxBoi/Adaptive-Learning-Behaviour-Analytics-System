@@ -1,0 +1,113 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Express } from 'express';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { EducatorOverviewResponse } from '@fyp/shared';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ClerkIdentity } from '../src/middleware/auth.js';
+import { createApp } from '../src/app.js';
+import { loadEnv, resetEnvCache } from '../src/config.js';
+import { loadContentFiles } from '../src/db/seed.js';
+import { generateDemoClass } from '../src/db/demo.js';
+import { QuestionModel, SessionModel, SkillModel, UserModel } from '../src/db/models/index.js';
+
+/**
+ * Educator view (FR-54, NFR-05) and the demo-data generator, end to end
+ * against an in-memory MongoDB.
+ */
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+let mongo: MongoMemoryServer;
+let app: Express;
+let identity: ClerkIdentity;
+const env = () => loadEnv({ MONGODB_URI: mongo.getUri() });
+
+const as = (clerkUserId: string) => {
+  identity = { clerkUserId, email: `${clerkUserId}@example.com`, displayName: clerkUserId };
+};
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  resetEnvCache();
+  app = createApp({ env: env(), resolve: () => identity });
+  const { skills, questions } = await loadContentFiles(resolve(__dirname, '../../content'));
+  await SkillModel.insertMany(skills);
+  await QuestionModel.insertMany(questions);
+}, 60_000);
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+
+describe('demo data + educator overview', () => {
+  let demoIds: string[] = [];
+
+  it('generates demo learners through the real practice service', async () => {
+    // A real account that also receives history and must survive re-runs.
+    as('clerk_real');
+    await request(app).get('/api/v1/me');
+    const real = await UserModel.findOne({ clerkUserId: 'clerk_real' }).lean();
+
+    const r = await generateDemoClass({
+      env: env(), classCode: 'demo', learners: 4, days: 7, seed: 7, extraUserIds: [String(real!._id)],
+    });
+    expect(r.learnerIds).toHaveLength(4);
+    expect(r.sessions).toBeGreaterThanOrEqual(5); // every account practises on day one
+    expect(r.answers).toBe(r.sessions * 10);
+    demoIds = r.learnerIds;
+
+    const realSessions = await SessionModel.countDocuments({ userId: real!._id });
+    expect(realSessions).toBeGreaterThan(0);
+
+    // Re-running replaces the demo learners and leaves the real account alone.
+    const again = await generateDemoClass({ env: env(), classCode: 'DEMO', learners: 4, days: 7, seed: 7 });
+    expect(await UserModel.countDocuments({ classCode: 'DEMO' })).toBe(4);
+    expect(again.learnerIds.some((id) => demoIds.includes(id))).toBe(false);
+    expect(await SessionModel.countDocuments({ userId: { $in: demoIds } })).toBe(0);
+    expect(await SessionModel.countDocuments({ userId: real!._id })).toBe(realSessions);
+    demoIds = again.learnerIds;
+  }, 60_000);
+
+  it('forbids learners (NFR-05)', async () => {
+    as('clerk_learner');
+    const res = await request(app).get('/api/v1/educator/classes/DEMO/overview');
+    expect(res.status).toBe(403);
+  });
+
+  it('gives the class educator aggregates only', async () => {
+    as('clerk_teacher');
+    await request(app).get('/api/v1/me');
+    await UserModel.updateOne({ clerkUserId: 'clerk_teacher' }, { role: 'educator', classCode: 'DEMO' });
+
+    const res = await request(app).get('/api/v1/educator/classes/demo/overview');
+    expect(res.status).toBe(200);
+    const body = EducatorOverviewResponse.parse(res.body);
+    expect(body.learnerCount).toBe(4); // the educator is not counted
+    expect(body.stages.reduce((s, x) => s + x.learners, 0)).toBe(4);
+    expect(body.accuracyTrend.length).toBeGreaterThan(0);
+    expect(body.activeThisWeek).toBeGreaterThan(0);
+    expect(body.weakSkills.length).toBeLessThanOrEqual(5);
+    // No learner identifiers leave the server.
+    const raw = JSON.stringify(res.body);
+    for (const id of demoIds) expect(raw).not.toContain(id);
+    expect(raw).not.toContain('@demo.invalid');
+  });
+
+  it("forbids an educator from reading another class", async () => {
+    as('clerk_teacher');
+    const res = await request(app).get('/api/v1/educator/classes/OTHER/overview');
+    expect(res.status).toBe(403);
+  });
+
+  it('stops an educator changing their own class code', async () => {
+    as('clerk_teacher');
+    const res = await request(app).patch('/api/v1/me').send({ classCode: 'OTHER' });
+    expect(res.status).toBe(403);
+    const me = await request(app).get('/api/v1/me');
+    expect(me.body.classCode).toBe('DEMO');
+  });
+});

@@ -1,6 +1,7 @@
 import type {
   CreateSessionResponse,
   DashboardSummaryResponse,
+  EducatorOverviewResponse,
   FinishSessionResponse,
   InsightResponse,
   IntroResponse,
@@ -103,6 +104,12 @@ export function makeApi(getToken: GetToken) {
     getNextUp: () => request<NextUpResponse>(getToken, '/dashboard/next-up'),
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
     getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
+
+    getClassOverview: (classCode: string) =>
+      request<EducatorOverviewResponse>(
+        getToken,
+        `/educator/classes/${encodeURIComponent(classCode)}/overview`,
+      ),
   };
 }
 

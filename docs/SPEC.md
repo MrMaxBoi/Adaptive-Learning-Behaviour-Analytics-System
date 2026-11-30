@@ -462,6 +462,12 @@ Learner-facing text never shows raw probabilities, ease factors or stage names.
 ### 7.3 Educator dashboard
 For learners sharing the educator's `classCode`: class accuracy trend, the 5 most common weak skills, and the number of learners per stage.
 
+**Implementation notes (v0.4):**
+- Educators are created by an admin script (`make-educator`); learners cannot change their own role, and an educator cannot change their own class code from the profile page.
+- Accuracy is grouped by Monday-start week over the last 8 weeks. A skill counts as weak for a learner when its status is `weak`; ties go to the lower class average mastery. A learner's stage is the stage of their latest session.
+- The response holds class totals only; no learner id, name or email is returned.
+- A demo seed (`seed:demo`) creates a class of synthetic learners who practise through the real service, for demonstration only. It is not part of the §8 evaluation.
+
 ---
 
 ## 8. Evaluation design (Objective 6)

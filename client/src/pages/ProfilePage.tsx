@@ -30,6 +30,7 @@ export function ProfilePage() {
   if (me.isLoading) return <p className="muted">Loading your profile…</p>;
   if (me.isError || !me.data) return <p className="error">Could not load your profile.</p>;
 
+  const isEducator = me.data.role === 'educator';
   const codeValid = /^[A-Za-z0-9-]*$/.test(classCode.trim());
 
   async function save(e: React.FormEvent) {
@@ -41,7 +42,7 @@ export function ProfilePage() {
       await api.updateMe({
         displayName: name.trim() || undefined,
         ...(goal !== '' ? { dailyGoal: goal } : {}),
-        classCode: classCode.trim() || null,
+        ...(isEducator ? {} : { classCode: classCode.trim() || null }),
       });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['me'] }),
@@ -101,11 +102,14 @@ export function ProfilePage() {
           autoCapitalize="characters"
           onChange={(e) => setClassCode(e.target.value)}
           aria-invalid={!codeValid}
+          readOnly={isEducator}
         />
         <span className={codeValid ? 'field-hint' : 'field-hint error-text'}>
-          {codeValid
-            ? 'Your teacher sees only class totals, never your individual answers. Clear it to leave.'
-            : 'Use letters, numbers and dashes only.'}
+          {isEducator
+            ? 'This is the class you teach. Share it with your learners. Only an admin can change it.'
+            : codeValid
+              ? 'Your teacher sees only class totals, never your individual answers. Clear it to leave.'
+              : 'Use letters, numbers and dashes only.'}
         </span>
       </label>
 

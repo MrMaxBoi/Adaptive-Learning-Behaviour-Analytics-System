@@ -2,6 +2,7 @@ import { SignedIn, SignedOut, RedirectToSignIn } from '@clerk/clerk-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell.js';
 import { DashboardPage } from './pages/DashboardPage.js';
+import { EducatorPage } from './pages/EducatorPage.js';
 import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SignInPage } from './pages/SignInPage.js';
@@ -25,6 +26,7 @@ export function App() {
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/practice" element={<PracticePage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/educator" element={<EducatorPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </AppShell>
