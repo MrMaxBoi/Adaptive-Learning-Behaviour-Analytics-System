@@ -6,6 +6,7 @@ import type {
   NextUpResponse,
   StrategyName,
   SubmitAnswerResponse,
+  TopicsResponse,
   UpdateProfileRequest,
 } from '@fyp/shared';
 
@@ -62,11 +63,15 @@ export function makeApi(getToken: GetToken) {
     updateMe: (patch: UpdateProfileRequest) =>
       request<MeResponse>(getToken, '/me', { method: 'PATCH', body: JSON.stringify(patch) }),
 
-    createSession: (strategy?: StrategyName) =>
+    createSession: (strategy?: StrategyName, focusSkillId?: string | null) =>
       request<CreateSessionResponse>(getToken, '/practice/sessions', {
         method: 'POST',
-        body: JSON.stringify(strategy ? { strategy } : {}),
+        body: JSON.stringify({
+          ...(strategy ? { strategy } : {}),
+          ...(focusSkillId ? { focusSkillId } : {}),
+        }),
       }),
+    getTopics: () => request<TopicsResponse>(getToken, '/practice/topics'),
     submitAnswer: (
       sessionId: string,
       questionId: string,

@@ -120,6 +120,35 @@ describe('practice flow', () => {
     expect(finish.body.answered).toBe(1);
   });
 
+  it('lists topics for the focus picker', async () => {
+    const res = await request(app).get('/api/v1/practice/topics');
+    expect(res.status).toBe(200);
+    expect(res.body.topics).toHaveLength(15);
+    expect(res.body.topics[0].skillId).toBe('hira-vowels');
+    const vocab = res.body.topics.find((t: { skillId: string }) => t.skillId === 'n5-food');
+    expect(vocab.recommendedLater).toBe(true);
+    expect(vocab.questionCount).toBe(20);
+  });
+
+  it('builds a focused session from only the chosen skill', async () => {
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive', focusSkillId: 'n5-food' });
+    expect(create.status).toBe(201);
+    expect(create.body.focusSkillId).toBe('n5-food');
+    expect(create.body.questions.length).toBe(10);
+    expect(
+      create.body.questions.every((q: { skillId: string }) => q.skillId === 'n5-food'),
+    ).toBe(true);
+  });
+
+  it('rejects an unknown focus skill with 404', async () => {
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ focusSkillId: 'no-such-skill' });
+    expect(create.status).toBe(404);
+  });
+
   it('never returns more than the session size', async () => {
     const create = await request(app)
       .post('/api/v1/practice/sessions')

@@ -22,6 +22,7 @@ export {
   poolQuotas,
 } from './strategies/adaptive.js';
 export { buildStaticSession, staticStrategy } from './strategies/static.js';
+export { buildFocusedSession, scopeToSkill } from './strategies/focus.js';
 export {
   buildPools,
   POOL_SHARES,

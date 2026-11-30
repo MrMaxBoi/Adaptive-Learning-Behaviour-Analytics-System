@@ -10,7 +10,7 @@ export function SignInPage() {
     <div className="centered">
       <div className="signin-card">
         <h1>Adaptive Learning</h1>
-        <p className="muted">Sign in to start practising.</p>
+        <p className="muted">Spaced practice that adapts to you. Sign in to begin.</p>
         <SignIn routing="path" path="/sign-in" signUpUrl="/sign-in" afterSignInUrl="/" />
       </div>
     </div>

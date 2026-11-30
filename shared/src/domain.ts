@@ -156,6 +156,8 @@ export const PracticeSession = z.object({
   _id: z.string(),
   userId: z.string(),
   strategy: StrategyName,
+  /** Topic focus (learner-chosen skill); null for a full session. */
+  focusSkillId: z.string().nullable().default(null),
   stage: Stage,
   plan: z.array(SessionPlanItem),
   startedAt: z.coerce.date(),

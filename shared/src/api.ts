@@ -35,6 +35,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 /** POST /practice/sessions (FR-40..43). */
 export const CreateSessionRequest = z.object({
   strategy: StrategyName.optional(), // defaults to 'adaptive'
+  /** Topic focus: restrict the session to one skill. Omit for a full session. */
+  focusSkillId: z.string().min(1).max(64).optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequest>;
 
@@ -54,9 +56,31 @@ export type PublicQuestion = z.infer<typeof PublicQuestion>;
 export const CreateSessionResponse = z.object({
   sessionId: z.string(),
   strategy: StrategyName,
+  /** The focused skill, or null for a full session. */
+  focusSkillId: z.string().nullable(),
   questions: z.array(PublicQuestion),
 });
 export type CreateSessionResponse = z.infer<typeof CreateSessionResponse>;
+
+/** GET /practice/topics: the units a learner can choose to focus on. */
+export const TopicOption = z.object({
+  skillId: z.string(),
+  name: z.string(),
+  topic: z.string(),
+  level: z.number().int(),
+  status: SkillStatus,
+  /** Mastery estimate as a whole percent, or null if never practised. */
+  masteryPercent: z.number().int().min(0).max(100).nullable(),
+  questionCount: z.number().int().nonnegative(),
+  /** Concepts in this skill currently due for review. */
+  dueCount: z.number().int().nonnegative(),
+  /** True when prerequisites aren't mastered yet; still selectable. */
+  recommendedLater: z.boolean(),
+});
+export type TopicOption = z.infer<typeof TopicOption>;
+
+export const TopicsResponse = z.object({ topics: z.array(TopicOption) });
+export type TopicsResponse = z.infer<typeof TopicsResponse>;
 
 /** POST /practice/sessions/:id/answers (FR-10..30). */
 export const SubmitAnswerRequest = z.object({

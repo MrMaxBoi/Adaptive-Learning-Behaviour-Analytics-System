@@ -19,30 +19,43 @@ interface PracticeState {
   index: number;
   questionShownAt: number | null;
   lastResult: AnswerResult | null;
+  /** The option the learner picked for the current question (for highlighting). */
+  selectedOption: string | null;
   answeredCount: number;
+  correctCount: number;
 
   startSession: (sessionId: string, questions: PublicQuestion[]) => void;
   markShown: () => void;
-  recordResult: (result: AnswerResult) => void;
+  recordResult: (result: AnswerResult, selectedOption: string) => void;
   next: () => void;
   reset: () => void;
 }
 
-export const usePractice = create<PracticeState>((set) => ({
+const EMPTY = {
   sessionId: null,
-  questions: [],
+  questions: [] as PublicQuestion[],
   index: 0,
   questionShownAt: null,
   lastResult: null,
+  selectedOption: null,
   answeredCount: 0,
+  correctCount: 0,
+};
+
+export const usePractice = create<PracticeState>((set) => ({
+  ...EMPTY,
 
   startSession: (sessionId, questions) =>
-    set({ sessionId, questions, index: 0, questionShownAt: null, lastResult: null, answeredCount: 0 }),
+    set({ ...EMPTY, sessionId, questions }),
   markShown: () => set({ questionShownAt: Date.now() }),
-  recordResult: (result) =>
-    set((s) => ({ lastResult: result, answeredCount: s.answeredCount + 1 })),
+  recordResult: (result, selectedOption) =>
+    set((s) => ({
+      lastResult: result,
+      selectedOption,
+      answeredCount: s.answeredCount + 1,
+      correctCount: s.correctCount + (result.correct ? 1 : 0),
+    })),
   next: () =>
-    set((s) => ({ index: s.index + 1, lastResult: null, questionShownAt: null })),
-  reset: () =>
-    set({ sessionId: null, questions: [], index: 0, questionShownAt: null, lastResult: null, answeredCount: 0 }),
+    set((s) => ({ index: s.index + 1, lastResult: null, selectedOption: null, questionShownAt: null })),
+  reset: () => set({ ...EMPTY }),
 }));

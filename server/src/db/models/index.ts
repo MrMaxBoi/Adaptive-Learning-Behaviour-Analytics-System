@@ -67,6 +67,8 @@ const sessionSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     strategy: { type: String, enum: ['adaptive', 'static'], required: true },
+    /** Topic focus: the skill this session was restricted to, or null. */
+    focusSkillId: { type: String, default: null },
     stage: { type: String, required: true },
     plan: [
       {

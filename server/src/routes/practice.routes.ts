@@ -5,6 +5,7 @@ import { validateBody } from '../middleware/validate.js';
 import {
   createSession,
   finishSession,
+  listTopics,
   submitAnswer,
 } from '../services/practice.service.js';
 
@@ -20,8 +21,27 @@ export function practiceRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       const strategy = req.body.strategy ?? 'adaptive';
-      const result = await createSession(userId, strategy, env);
+      const focusSkillId = req.body.focusSkillId ?? null;
+      const now = new Date();
+      const result = await createSession(
+        userId,
+        strategy,
+        env,
+        now,
+        now.getTime() & 0xffffffff,
+        focusSkillId,
+      );
       res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /practice/topics  (topic focus picker)
+  r.get('/topics', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await listTopics(userId));
     } catch (err) {
       next(err);
     }

@@ -4,10 +4,15 @@ import type {
   Question,
   StrategyName,
   SubmitAnswerResponse,
+  TopicsResponse,
 } from '@fyp/shared';
 import { DEFAULT_BKT } from '@fyp/shared';
 import {
   adaptiveStrategy,
+  availableSkillIds,
+  buildFocusedSession,
+  dueConceptIds,
+  scopeToSkill,
   determineStage,
   gradeAnswer,
   masteryStatus,
@@ -53,6 +58,7 @@ export async function createSession(
   env: Env,
   now: Date = new Date(),
   seed: number = now.getTime() & 0xffffffff,
+  focusSkillId: string | null = null,
 ): Promise<CreateSessionResponse> {
   const [snapshot, bankDocs] = await Promise.all([
     buildSnapshot(userId),
@@ -60,16 +66,25 @@ export async function createSession(
   ]);
   const bank = bankDocs as unknown as Question[];
 
+  if (focusSkillId && !bank.some((q) => q.skillId === focusSkillId)) {
+    throw new NotFoundError('topic not found');
+  }
+
   const strat = strategy === 'static' ? staticStrategy : adaptiveStrategy;
-  const plan = strat.buildSession(snapshot, bank, now, env.SESSION_SIZE, seed);
+  const plan = focusSkillId
+    ? buildFocusedSession(strat, snapshot, bank, now, env.SESSION_SIZE, seed, focusSkillId)
+    : strat.buildSession(snapshot, bank, now, env.SESSION_SIZE, seed);
 
   // Stage is recorded on the session (§4.4). The adaptive strategy computes it
-  // internally; recompute it here for the stored record (cheap, pure).
-  const stage = determineStage(snapshot, now.getTime(), env.SESSION_SIZE);
+  // internally; recompute it here for the stored record (cheap, pure). For a
+  // focused session the stage is computed on the scoped snapshot.
+  const stageInput = focusSkillId ? scopeToSkill(snapshot, bank, focusSkillId).snapshot : snapshot;
+  const stage = determineStage(stageInput, now.getTime(), env.SESSION_SIZE);
 
   const session = await sessionsRepo.create({
     userId,
     strategy,
+    focusSkillId,
     stage,
     plan,
     startedAt: now,
@@ -93,8 +108,59 @@ export async function createSession(
   return {
     sessionId: String(session._id),
     strategy,
+    focusSkillId,
     questions: questions as CreateSessionResponse['questions'],
   };
+}
+
+/**
+ * GET /practice/topics. The units a learner can focus on, with their current
+ * mastery and how many concepts are due, so the picker can show progress.
+ * Locked skills (prerequisites not mastered) are still listed and selectable,
+ * flagged `recommendedLater` so the UI can nudge without blocking.
+ */
+export async function listTopics(
+  userId: string,
+  now: Date = new Date(),
+): Promise<TopicsResponse> {
+  const [snapshot, skillDocs, bankDocs] = await Promise.all([
+    buildSnapshot(userId),
+    skillsRepo.all(),
+    questionsRepo.all(),
+  ]);
+  const bank = bankDocs as unknown as Question[];
+  const available = availableSkillIds(snapshot);
+  const due = new Set(dueConceptIds(snapshot, now.getTime()));
+  const stateById = new Map(snapshot.skills.map((s) => [s.skillId, s]));
+
+  const topics = skillDocs
+    .map((s) => {
+      const qs = bank.filter((q) => q.skillId === s._id);
+      const concepts = new Set(qs.map((q) => q.conceptId));
+      const state = stateById.get(s._id);
+      return {
+        skillId: s._id,
+        name: s.name,
+        topic: s.topic,
+        level: s.level,
+        status: state?.status ?? 'not_started',
+        masteryPercent:
+          state && state.attempts > 0 && state.pMastery !== null
+            ? Math.round(state.pMastery * 100)
+            : null,
+        questionCount: qs.length,
+        dueCount: [...concepts].filter((c) => due.has(c)).length,
+        recommendedLater: !available.has(s._id),
+        prereqCount: (s.prerequisites ?? []).length,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.level - b.level || a.prereqCount - b.prereqCount || a.name.localeCompare(b.name),
+    )
+    .map(({ prereqCount: _p, ...t }) => t);
+
+  return { topics };
 }
 
 /**
