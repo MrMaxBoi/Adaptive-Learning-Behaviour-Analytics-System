@@ -1,4 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ContentFile, DEFAULT_BKT, type BktParams } from '@fyp/shared';
@@ -15,7 +16,24 @@ import { QuestionModel, SkillModel } from './models/index.js';
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const CONTENT_DIR = resolve(__dirname, '../../../content');
+
+/**
+ * Resolve the repo-root `content/` dir independently of run mode (TS from
+ * `src/`, or compiled JS from `dist/src/`). Walk up until a `content/` folder
+ * is found; allow an explicit `CONTENT_DIR` env override for deployments.
+ */
+function resolveContentDir(): string {
+  if (process.env.CONTENT_DIR) return resolve(process.env.CONTENT_DIR);
+  let dir = __dirname;
+  for (let i = 0; i < 6; i++) {
+    const candidate = join(dir, 'content');
+    if (existsSync(candidate)) return candidate;
+    dir = dirname(dir);
+  }
+  throw new Error('Could not locate the content/ directory from ' + __dirname);
+}
+
+const CONTENT_DIR = resolveContentDir();
 
 export async function loadContentFiles(dir: string): Promise<{
   skills: Array<{ _id: string; name: string; topic: string; level: number; prerequisites: string[]; bkt: BktParams }>;
