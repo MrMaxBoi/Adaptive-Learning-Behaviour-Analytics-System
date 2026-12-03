@@ -1,7 +1,8 @@
 import type { AnswerGrade, MemoryBadge, MemoryItem, MemoryPageResponse, Stage } from '@fyp/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CardHead } from './MetricCard.js';
+import { Modal } from './Modal.js';
 
 /**
  * Memory page building blocks. One badge set is used everywhere on the page
@@ -185,55 +186,42 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
 export function ItemSheet({ item, onClose }: { item: MemoryItem; onClose: () => void }) {
   const navigate = useNavigate();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   const last = item.history[item.history.length - 1];
   const next =
     item.dueInDays === null ? '—' : item.dueInDays < 0 ? `Overdue ${days(-item.dueInDays)}` : item.dueInDays === 0 ? 'Today' : day(item.dueAt!);
   return (
-    <div className="mem-sheet-backdrop" onClick={onClose}>
-      <div className="mem-sheet" role="dialog" aria-modal="true" aria-labelledby="mem-sheet-title" onClick={(e) => e.stopPropagation()}>
-        <div className="mem-sheet-head">
-          <div>
-            <span id="mem-sheet-title" className="mem-sheet-jp">{nameOf(item)}</span>
-            {item.display && <span className="mem-sheet-reading">{item.label}</span>}
-            <div className="muted mem-sheet-topic">{item.skillName}</div>
-          </div>
-          <button ref={closeRef} type="button" className="info-btn open" aria-label="Close" onClick={onClose}>
-            ×
-          </button>
-        </div>
-        <Badge item={item} />
-        <div className="mem-stats">
-          <div><span>Memory now</span><b>{item.recall}%</b><small>estimate</small></div>
-          <div><span>Next review</span><b>{next}</b><small>every {days(item.gapDays)}</small></div>
-          <div><span>Right</span><b>{item.correct} of {item.attempts}</b><small>all your answers</small></div>
-          <div><span>Usual speed</span><b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b><small>{last ? GRADE[last.grade].label + ' last time' : ''}</small></div>
-        </div>
-        <h4 className="mem-sheet-h">History</h4>
-        <HistorySteps item={item} />
-        <p className="mem-why"><strong>Why it's here:</strong> {item.why}</p>
-        <div className="mem-sheet-actions">
-          <button className="primary" onClick={() => navigate(`/practice?focus=${item.skillId}`)}>
-            Practise {item.skillName} →
-          </button>
-          <button
-            className="link-btn"
-            onClick={() => {
-              onClose();
-              document.getElementById('how-engine')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-          >
-            How is this worked out? ↓
-          </button>
-        </div>
+    <Modal onClose={onClose} labelledBy="mem-sheet-title" className="mem-sheet">
+      <div className="mem-sheet-head">
+        <span id="mem-sheet-title" className="mem-sheet-jp">{nameOf(item)}</span>
+        {item.display && <span className="mem-sheet-reading">{item.label}</span>}
+        <div className="muted mem-sheet-topic">{item.skillName}</div>
       </div>
-    </div>
+      <Badge item={item} />
+      <div className="mem-stats">
+        <div><span>Memory now</span><b>{item.recall}%</b><small>estimate</small></div>
+        <div><span>Next review</span><b>{next}</b><small>every {days(item.gapDays)}</small></div>
+        <div><span>Right</span><b>{item.correct} of {item.attempts}</b><small>all your answers</small></div>
+        <div><span>Usual speed</span><b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b><small>{last ? GRADE[last.grade].label + ' last time' : ''}</small></div>
+      </div>
+      <h4 className="mem-sheet-h">History</h4>
+      <HistorySteps item={item} />
+      <p className="mem-why"><strong>Why it's here:</strong> {item.why}</p>
+      <div className="mem-sheet-actions">
+        <button className="primary" onClick={() => navigate(`/practice?focus=${item.skillId}`)}>
+          Practise {item.skillName} →
+        </button>
+        <button
+          className="link-btn"
+          onClick={() => {
+            onClose();
+            // After the pop-up has closed and the page can scroll again.
+            setTimeout(() => document.getElementById('how-engine')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+          }}
+        >
+          How is this worked out? ↓
+        </button>
+      </div>
+    </Modal>
   );
 }
 
