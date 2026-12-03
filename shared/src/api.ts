@@ -201,6 +201,20 @@ export const DashboardSummaryResponse = z.object({
       }),
     ),
   ),
+  /**
+   * Mastery over time per topic: the last mastery value (0-100) on each day
+   * the topic was practised, over the last 28 days. Topics are ordered by
+   * most recently practised. Built from each topic's stored mastery history.
+   */
+  masteryOverTime: Metric(
+    z.array(
+      z.object({
+        skillId: z.string(),
+        skillName: z.string(),
+        points: z.array(SeriesPoint),
+      }),
+    ),
+  ),
   /** Headline numbers with comparisons, for the "Today" tier. */
   highlights: z.object({
     streakDays: z.number().int().nonnegative(),

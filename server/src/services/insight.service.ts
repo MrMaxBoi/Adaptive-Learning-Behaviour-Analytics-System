@@ -64,6 +64,25 @@ export function historySentence(sessionCount: number): string {
   return `You've completed ${sessionCount} practice ${plural(sessionCount, 'session')}.`;
 }
 
+/**
+ * Mastery-over-time sentence: names the topic that grew most across the
+ * window (first vs last practised day), in plain words (NFR-07).
+ */
+export function masteryOverTimeSentence(
+  lines: Array<{ skillName: string; points: Array<{ value: number }> }>,
+): string {
+  if (lines.length === 0) return 'Practise a few sessions to see how each topic grows over time.';
+  let best: { name: string; gain: number } | null = null;
+  for (const l of lines) {
+    if (l.points.length < 2) continue;
+    const gain = l.points.at(-1)!.value - l.points[0]!.value;
+    if (!best || gain > best.gain) best = { name: l.skillName, gain };
+  }
+  if (!best) return 'Come back on another day to see how your topics change over time.';
+  if (best.gain <= 0) return 'Your topics have held steady lately. A short review session can push them up again.';
+  return `${bold(best.name)} has grown the most, up ${best.gain} points over the last four weeks.`;
+}
+
 /** Forward-projection sentence (FR-53): days until a concept is likely forgotten. */
 export function projectionSentence(concept: string, days: number): string {
   return `If you don't review ${bold(concept)}, you'll likely forget it in about ${days} ${plural(days, 'day')}.`;

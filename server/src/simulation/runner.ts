@@ -237,7 +237,7 @@ export function runLearner(
   }
 
   const totalAnswered = state.totalQuestions;
-  const questionsToMastery = skillsMastered > 0 ? totalAnswered / skillsMastered : 0;
+  const questionsToMastery = skillsMastered > 0 ? totalAnswered / skillsMastered : null;
   const wastedRepetition = totalAnswered > 0 ? state.wastedQuestions / totalAnswered : 0;
   const coverage = state.seenConcepts.size / bank.conceptIds.length;
 
@@ -246,6 +246,7 @@ export function runLearner(
     strategy: strategyName,
     postTestRecall,
     skillsMastered,
+    masteredAny: skillsMastered > 0 ? 1 : 0,
     questionsToMastery,
     wastedRepetition,
     coverage,

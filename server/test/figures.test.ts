@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { metricsTableMd, niceMax, parseCsv, quartiles, recallCurveSvg, stars } from '../src/simulation/figures.js';
+import { masteryTableMd, metricsTableMd, niceMax, parseCsv, quartiles, recallCurveSvg, stars } from '../src/simulation/figures.js';
 
 describe('report figures (§8.3)', () => {
   it('parses CSV rows by header', () => {
@@ -39,5 +39,19 @@ describe('report figures (§8.3)', () => {
     );
     expect(md).toContain('< 10^-16');
     expect(md).toContain('1.0 × 10^-40');
+  });
+});
+
+describe('masteryTableMd', () => {
+  it('shows n/a instead of 0 when no learner reached mastery', () => {
+    const md = masteryTableMd(
+      [
+        { strategy: 'adaptive', learners: '100', learnersMastered: '18', shareMastered: '0.18', meanQuestionsToMastery: '291.7' },
+        { strategy: 'static', learners: '100', learnersMastered: '0', shareMastered: '0', meanQuestionsToMastery: '' },
+      ],
+      'T',
+    );
+    expect(md).toContain('| adaptive | 18 of 100 | 291.7 |');
+    expect(md).toContain('| static | 0 of 100 | n/a (none reached mastery) |');
   });
 });

@@ -133,6 +133,7 @@ describe('demo data + educator overview', () => {
     const labels = new Set(rows.map((r) => r[1]));
     expect([...labels].every((l) => /^learner-[1-4]$/.test(l!))).toBe(true);
     expect(rows.every((r) => /^s\d+$/.test(r[2]!))).toBe(true);
+    expect(rows.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r[0]!))).toBe(true);
     for (const id of demoIds) expect(res.text).not.toContain(id);
     expect(res.text).not.toMatch(/@demo\.invalid|demo_|[0-9a-f]{24}/);
   });

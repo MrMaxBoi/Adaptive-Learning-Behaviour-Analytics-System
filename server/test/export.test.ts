@@ -59,6 +59,7 @@ describe('buildAttemptsCsv', () => {
     expect(rows[0]).toEqual([...CSV_COLUMNS]);
     expect(rows).toHaveLength(3);
     expect(rows[1]![1]).toBe('me');
+    expect(rows[1]![0]).toBe('2026-11-01T09:00:00.000Z');
     expect(rows[1]![2]).toBe('S1');
     expect(rows[2]![4]).toBe('n5-food');
   });
@@ -75,6 +76,8 @@ describe('buildAttemptsCsv', () => {
       'learner-2/s1', 'learner-1/s1', 'learner-2/s2', 'learner-2/s2',
     ]);
     expect(rows[1]![3]).toBe('static');
+    // Date only, no time of day, in the class file.
+    expect(rows.every((r) => r[0] === '2026-11-01')).toBe(true);
   });
 
   it('writes only the header when there are no attempts', () => {

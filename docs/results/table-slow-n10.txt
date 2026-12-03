@@ -4,6 +4,10 @@ Metric                         Adaptive     Static       Diff      p (t)   Cohen
 ------------------------------------------------------------------------------------
 Post-test recall (primary)       0.1905     0.0154     0.1751   1.01e-69       4.724
 Skills mastered                  0.8700     0.0000     0.8700   5.10e-14       0.878
-Questions to mastery              142.3     0.0000      142.3   1.84e-17       1.035
+Mastered 1+ skill (share)        0.5800     0.0000     0.5800   2.34e-20       1.169
 Wasted repetition                0.2056     0.0881     0.1175   8.28e-50       2.872
 Coverage                         0.3195     1.0000    -0.6805  8.51e-121     -15.802
+
+Questions to mastery (only learners who mastered 1+ skill):
+  adaptive  58/100 learners, 245.3 questions per skill
+  static    0/100 learners, n/a (none reached mastery)

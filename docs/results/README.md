@@ -35,11 +35,13 @@ The static strategy (`SPEC §5.7`) models conventional fixed-sequence study: que
 |---|---|---|---|---|
 | **Post-test recall** (primary) | 0.136 | 0.0002 | 5e-59 | 3.64 |
 | Skills mastered | 0.22 | 0.00 | 2e-5 | 0.46 |
-| Questions to mastery | 52.5 | — (none) | 8e-6 | 0.47 |
+| Mastered 1+ skill (share of learners) | 0.19 | 0.00 | 5e-6 | 0.48 |
 | Wasted repetition | 0.173 | 0.087 | 2e-45 | 2.56 |
 | Coverage | 0.287 | 1.000 | 1e-125 | -17.7 |
 
 Results above are from the run after the reinforcement-ordering fix (see "Revision" below).
+
+**Questions to mastery** is reported only over learners who mastered at least one skill, so it is not a paired test: adaptive 276.3 questions per mastered skill (19 of 100 learners); static n/a (0 of 100 reached mastery). See `mastery-*.csv` and Table 2 in `figures/tables.md`.
 
 **Interpretation.**
 - **Durable retention is the whole point, and adaptive wins decisively.** Seven simulated days after the last session, adaptive learners still recall about 14% of concepts to criterion; static learners retain essentially none, because the fixed sequence never re-anchors a concept's forgetting curve. The absolute numbers are low by design (aggressive forgetting over just 30 days), which is the *conservative* direction — it understates adaptive's advantage rather than inflating it.
@@ -80,4 +82,4 @@ SVG inserts directly into Word (Insert > Pictures) and LaTeX (`\includesvg`), an
 
 A Wilcoxon p-value shown as `< 10^-16` means the normal approximation underflowed to zero; report it as p < 10^-16, not p = 0.
 
-**Caveat on "questions to mastery":** a learner who never masters a skill contributes 0 to the mean. Static learners never master one, so their mean is 0, which reads as "instant mastery". In the report, describe this metric only for learners who mastered at least one skill, or report the share of learners who reached mastery instead.
+**Revision (questions to mastery):** earlier runs counted a learner who never mastered a skill as 0 questions, so static showed 0 ("instant mastery") and adaptive showed 52.5 (276.3 averaged with 81 zeros). The per-learner value is now empty when nothing was mastered, the paired comparison uses the share of learners who mastered at least one skill, and questions to mastery is reported only for those learners. No other number changed.

@@ -20,6 +20,7 @@ import {
 } from '../repositories/index.js';
 import {
   accuracySentence,
+  masteryOverTimeSentence,
   historySentence,
   masterySentence,
   nextUpSentence,
@@ -166,9 +167,18 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
   });
 
   const highlights = buildHighlights(attemptDocs, now);
+  const masteryLines = buildMasteryOverTime(
+    covDocs as Array<{ skillId: string; history?: Array<{ at: Date; pMastery: number }> }>,
+    new Map(skillDocs.map((s) => [s._id, s.name])),
+    now,
+  );
 
   return {
     highlights,
+    masteryOverTime: {
+      sentence: masteryOverTimeSentence(masteryLines),
+      data: masteryLines,
+    },
     overallAccuracy: {
       sentence: accuracySentence(accuracyPercent, accDirection),
       data: { percent: Math.round(accuracyPercent), trend: accTrend },
@@ -436,6 +446,41 @@ function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
+}
+
+/**
+ * Mastery over time (pure): for each topic, the last stored mastery value on
+ * each UTC day within the window, as a percentage. Topics with no history in
+ * the window are left out; the rest are ordered by most recent practice.
+ */
+export function buildMasteryOverTime(
+  coverage: Array<{ skillId: string; history?: Array<{ at: Date; pMastery: number }> }>,
+  skillNames: Map<string, string>,
+  now: Date,
+  days = 28,
+): Array<{ skillId: string; skillName: string; points: SeriesPoint[] }> {
+  const from = now.getTime() - days * DAY_MS;
+  const lines: Array<{ skillId: string; skillName: string; points: SeriesPoint[]; last: number }> = [];
+  for (const c of coverage) {
+    const byDay = new Map<string, number>();
+    let last = 0;
+    for (const h of [...(c.history ?? [])].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+      const t = h.at.getTime();
+      if (t < from || t > now.getTime()) continue;
+      byDay.set(dayKey(h.at), Math.round(h.pMastery * 100));
+      last = Math.max(last, t);
+    }
+    if (!byDay.size) continue;
+    lines.push({
+      skillId: c.skillId,
+      skillName: skillNames.get(c.skillId) ?? c.skillId,
+      points: [...byDay.entries()].map(([date, value]) => ({ date, value })),
+      last,
+    });
+  }
+  return lines
+    .sort((a, b) => b.last - a.last)
+    .map(({ skillId, skillName, points }) => ({ skillId, skillName, points }));
 }
 
 /** Up/down/flat from the first vs. last point of a percentage series. */

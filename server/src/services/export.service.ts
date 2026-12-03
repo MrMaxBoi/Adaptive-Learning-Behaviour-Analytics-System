@@ -14,6 +14,7 @@ import { ForbiddenError } from './practice.service.js';
  *   `learner-N` labels and sessions as `sN` numbers per learner. Labels are
  *   dealt in a fresh random order on every export, so a label cannot be tied
  *   back to an account by sorting ids, and it is not stable between exports.
+ *   `answered_at` is the UTC date only, with no time of day.
  *   No user id, email, name or Clerk id is written (NFR-05, NFR-06).
  */
 
@@ -115,7 +116,9 @@ export function buildAttemptsCsv(
       session = sessionLabel.get(sid)!;
     }
     rows.push([
-      a.answeredAt,
+      // Class files get the date only: clock times could tell a teacher who
+      // practised when, and so who each label is.
+      opts.anonymise ? a.answeredAt.toISOString().slice(0, 10) : a.answeredAt,
       learner,
       session,
       s?.strategy ?? '',

@@ -61,8 +61,14 @@ export interface LearnerResult {
   postTestRecall: number;
   /** Number of skills reaching true mastery (all concepts known at post-test). */
   skillsMastered: number;
-  /** Mean questions needed per mastered skill (Infinity-safe: 0 if none). */
-  questionsToMastery: number;
+  /** 1 if the learner durably mastered at least one skill, else 0. */
+  masteredAny: number;
+  /**
+   * Questions answered per mastered skill, or null when nothing was mastered.
+   * Null (not 0) so a learner who never masters cannot read as instant mastery;
+   * it is reported only over learners who reached mastery.
+   */
+  questionsToMastery: number | null;
   /** Fraction of questions spent on concepts already known strongly. */
   wastedRepetition: number;
   /** Fraction of the bank's concepts seen at least once. */

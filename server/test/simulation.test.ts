@@ -78,7 +78,9 @@ describe('harness invariants', () => {
       expect(r.wastedRepetition).toBeGreaterThanOrEqual(0);
       expect(r.wastedRepetition).toBeLessThanOrEqual(1);
       expect(r.skillsMastered).toBeGreaterThanOrEqual(0);
-      expect(Number.isFinite(r.questionsToMastery)).toBe(true);
+      expect([0, 1]).toContain(r.masteredAny);
+      if (r.skillsMastered === 0) expect(r.questionsToMastery).toBeNull();
+      else expect(r.questionsToMastery).toBeGreaterThan(0);
       expect(r.recallByDay.length).toBe(SMALL.sessions);
     }
   });

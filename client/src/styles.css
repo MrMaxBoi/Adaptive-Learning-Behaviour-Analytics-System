@@ -602,6 +602,8 @@ button:disabled { opacity: 0.55; cursor: default; }
   .tier-progress .journey-card { grid-column: 1 / span 7; grid-row: span 2; }
   .tier-progress .projection-card { grid-column: 8 / span 5; }
   .tier-progress .accuracy-card { grid-column: 8 / span 5; }
+  .tier-progress .retention-card { grid-column: span 5; }
+  .tier-progress .mastery-time-card { grid-column: span 7; }
   .tier-details { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
   .tier-details > * { grid-column: auto; }
 }

@@ -29,6 +29,7 @@ function summary(partial: Partial<{ answered: number; days: number }> = {}): Das
     accuracy: 70,
   }));
   return {
+    masteryOverTime: { sentence: '', data: [] },
     highlights: {
       streakDays: days,
       questionsThisWeek: answered * days,

@@ -6,7 +6,7 @@ import type {
   TopicOption,
 } from '@fyp/shared';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CartesianGrid,
@@ -75,6 +75,7 @@ export function DashboardPage() {
         {projection.data && <Projection data={projection.data} height={chartH + 40} phone={phone} />}
         <OverallAccuracy data={d.overallAccuracy} h={d.highlights} height={chartH} />
         <RetentionTrend data={d.retentionTrend} height={chartH} />
+        <MasteryOverTime data={d.masteryOverTime} height={chartH + 20} />
       </section>
 
       {/* ---------------- Tier 3: Details ---------------- */}
@@ -463,6 +464,89 @@ function RetentionTrend({ data, height }: { data: DashboardSummaryResponse['rete
   );
 }
 
+/** Okabe-Ito colours: colour-blind safe and readable on light and dark. */
+const LINE_COLOURS = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00'];
+const MAX_LINES = LINE_COLOURS.length;
+
+function MasteryOverTime({ data, height }: { data: DashboardSummaryResponse['masteryOverTime']; height: number }) {
+  const topics = data.data;
+  // Most recently practised topics first; show up to 4 by default.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const shown = picked ?? topics.slice(0, 4).map((t) => t.skillId);
+
+  const rows = useMemo(() => {
+    const byDate = new Map<string, Record<string, number | string>>();
+    for (const t of topics) {
+      if (!shown.includes(t.skillId)) continue;
+      for (const p of t.points) {
+        const row = byDate.get(p.date) ?? { date: p.date };
+        row[t.skillId] = p.value;
+        byDate.set(p.date, row);
+      }
+    }
+    return [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }, [topics, shown]);
+
+  const toggle = (id: string) => {
+    const next = shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id].slice(-MAX_LINES);
+    setPicked(next);
+  };
+  const colourOf = (id: string) => LINE_COLOURS[Math.max(0, shown.indexOf(id)) % MAX_LINES];
+
+  return (
+    <MetricCard title="Mastery over time" sentence={data.sentence} className="mastery-time-card">
+      {rows.length > 1 ? (
+        <ResponsiveContainer width="100%" height={height}>
+          <LineChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} />
+            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} />
+            <Tooltip />
+            {topics
+              .filter((t) => shown.includes(t.skillId))
+              .map((t) => (
+                <Line
+                  key={t.skillId}
+                  type="monotone"
+                  dataKey={t.skillId}
+                  name={t.skillName}
+                  stroke={colourOf(t.skillId)}
+                  strokeWidth={2}
+                  dot={{ r: 2 }}
+                  connectNulls
+                />
+              ))}
+          </LineChart>
+        </ResponsiveContainer>
+      ) : (
+        <p className="empty-hint">
+          {topics.length ? 'Practise on another day to see your topics grow.' : 'Practise a topic to start its line.'}
+        </p>
+      )}
+      {topics.length > 0 && (
+        <div className="chip-row" role="group" aria-label="Topics to show">
+          {topics.map((t) => {
+            const on = shown.includes(t.skillId);
+            return (
+              <button
+                key={t.skillId}
+                type="button"
+                className={on ? 'chip selected' : 'chip'}
+                aria-pressed={on}
+                onClick={() => toggle(t.skillId)}
+              >
+                {on && <span className="chip-dot" style={{ background: colourOf(t.skillId) }} />}
+                {t.skillName}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {topics.length > MAX_LINES && <p className="field-hint">Up to {MAX_LINES} topics at a time.</p>}
+    </MetricCard>
+  );
+}
+
 /* ============================== Tier 3 ============================== */
 
 function WeakConcepts({ data }: { data: DashboardSummaryResponse['weakConcepts'] }) {
@@ -604,7 +688,7 @@ function LearningHistory({
               <li key={s.sessionId}>
                 <span className="h-date">{new Date(s.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                 <span className="h-what">
-                  {s.focusSkillId ? name.get(s.focusSkillId) ?? s.focusSkillId : s.strategy === 'static' ? 'Standard set' : 'Mixed'}
+                  {s.focusSkillId ? name.get(s.focusSkillId) ?? s.focusSkillId : s.strategy === 'static' ? 'Baseline set' : 'Mixed'}
                 </span>
                 <span className="h-n">{s.answered} Q</span>
                 <span className="h-acc">{s.accuracy}%</span>

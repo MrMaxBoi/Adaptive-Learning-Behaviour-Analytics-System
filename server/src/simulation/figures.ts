@@ -188,7 +188,7 @@ export function sensitivitySvg(conditions: Condition[], metric: string, yLabel: 
 const METRIC_NAMES: Record<string, string> = {
   postTestRecall: 'Post-test recall (primary)',
   skillsMastered: 'Skills mastered',
-  questionsToMastery: 'Questions to mastery',
+  masteredAny: 'Mastered 1+ skill (share)',
   wastedRepetition: 'Wasted repetition',
   coverage: 'Coverage',
 };
@@ -209,6 +209,24 @@ export function metricsTableMd(summary: Row[], caption: string): string {
     lines.push(
       `| ${METRIC_NAMES[r.metric!] ?? r.metric} | ${fmt(Number(r.meanAdaptive), 3)} | ${fmt(Number(r.meanStatic), 3)} | ${fmt(Number(r.meanDiff), 3)} | ${sci(Number(r.pValueT))} | ${sci(Number(r.wilcoxonP))} | ${fmt(Number(r.cohensD))} |`,
     );
+  }
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * Questions to mastery, over learners who mastered at least one skill. Not a
+ * paired test: a learner who never masters has no value, so the groups differ.
+ */
+export function masteryTableMd(rows: Row[], caption: string): string {
+  const lines = [
+    `**${caption}**`,
+    '',
+    '| Strategy | Learners who mastered 1+ skill | Mean questions per mastered skill |',
+    '|---|---:|---:|',
+  ];
+  for (const r of rows) {
+    const q = r.meanQuestionsToMastery ? fmt(Number(r.meanQuestionsToMastery), 1) : 'n/a (none reached mastery)';
+    lines.push(`| ${r.strategy} | ${r.learnersMastered} of ${r.learners} | ${q} |`);
   }
   return lines.join('\n') + '\n';
 }
@@ -251,6 +269,7 @@ async function main(): Promise<void> {
   for (const c of conditions.filter((x) => x.key !== 'normal-n10')) {
     md += '\n' + metricsTableMd(c.summary, `Sensitivity: ${c.label}`);
   }
+  md += '\n' + masteryTableMd(await read('mastery-normal-n10.csv'), 'Table 2. Questions to mastery, base run (only learners who mastered at least one skill)');
   files.push(['tables.md', md]);
 
   for (const [name, content] of files) await writeFile(join(out, name), content);

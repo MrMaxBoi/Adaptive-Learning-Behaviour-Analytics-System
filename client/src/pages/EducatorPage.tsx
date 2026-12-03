@@ -69,7 +69,7 @@ export function EducatorPage() {
             label="Download class answers (CSV)"
             download={() => api.downloadClassAttempts(o.classCode)}
           />
-          <p className="field-hint">Learners appear as learner-1, learner-2… The labels are reshuffled on every download.</p>
+          <p className="field-hint">Learners appear as learner-1, learner-2… with dates but no times. The labels are reshuffled on every download.</p>
         </section>
 
         <MetricCard title="Class accuracy by week" sentence="Share of all answers in the class that were correct, per week." className="class-accuracy">

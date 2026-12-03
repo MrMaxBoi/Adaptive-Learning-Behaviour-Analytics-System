@@ -269,3 +269,17 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 
 ### Known limit
 - Pseudonymous rows in a small class can still be re-identified by someone who knows when each learner practised. Acceptable for an FYP class; mention it under PDPA/NFR-06 in the report.
+
+## 2026-12-03: Baseline hidden, questions-to-mastery fix, class CSV dates only, mastery over time
+
+### Done
+- **"Standard set" hidden from learners.** The static baseline button on Practice only shows when `VITE_SHOW_BASELINE=true` (research use), and is relabelled "Baseline set (research)". The API still accepts `strategy: 'static'` for the evaluation. Past static sessions show as "Baseline set" in history.
+- **Questions to mastery (Objective 6).** A learner with no mastered skill now has no value instead of 0. The paired test uses a new metric, "Mastered 1+ skill" (share of learners); questions to mastery is descriptive over masterers only: adaptive 276.3 questions per skill (19/100 learners), static n/a (0/100). Old 52.5 was 276.3 averaged with 81 zeros. Results, `mastery-*.csv`, tables and figures regenerated; no other number changed.
+- **Class CSV: dates only.** `answered_at` in the educator export is the UTC date with no time, which closes the timestamp re-identification gap noted on 2026-12-01. The learner's own export keeps full timestamps.
+- **Mastery over time (dashboard).** `masteryOverTime` in the summary: per topic, the last mastery value of each day over 28 days, built from each coverage record's stored `history`, so no new snapshots were needed. The card shows up to 6 lines (4 by default, most recently practised first) with toggle chips and colour-blind-safe colours.
+
+### Verified
+- `tsc -b` passes; `vite build` passes.
+- Unit: mastery-over-time (5 new), highlights, ai-insight, insight, export, figures, simulation (63 tests).
+- Integration: api + educator suites, 27 tests, including the summary schema with the new field.
+- Not seen in a browser yet.

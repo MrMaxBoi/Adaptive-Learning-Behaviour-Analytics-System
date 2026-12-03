@@ -1,0 +1,3 @@
+strategy,learners,learnersMastered,shareMastered,meanQuestionsToMastery
+adaptive,100,31,0.310000,473.010753
+static,100,0,0.000000,

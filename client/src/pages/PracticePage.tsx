@@ -8,6 +8,13 @@ import { TopicPicker } from '../components/TopicPicker.js';
 import { usePractice } from '../store/practice.js';
 
 /**
+ * The static baseline (§8) stays in the API for the evaluation, but real
+ * learners don't see it unless VITE_SHOW_BASELINE=true, so their data is not
+ * mixed with baseline sessions.
+ */
+const SHOW_BASELINE = import.meta.env.VITE_SHOW_BASELINE === 'true';
+
+/**
  * Practice screen (FR-10, FR-11, FR-12). Flow:
  *  1. Start a session (server plans the questions).
  *  2. Render each question; stamp render time for response-time measurement.
@@ -230,13 +237,16 @@ export function PracticePage() {
                   ? `Start ${focusName}`
                   : 'Start a smart session'}
           </button>
-          <button
-            className="ghost"
-            disabled={loading || (!focus && uncoveredCount === 0)}
-            onClick={() => void start('static')}
-          >
-            {focusName ? 'Standard set for this topic' : 'Start a standard set'}
-          </button>
+          {SHOW_BASELINE && (
+            <button
+              className="ghost"
+              disabled={loading || (!focus && uncoveredCount === 0)}
+              onClick={() => void start('static')}
+              title="Research baseline: a fixed sequence, not chosen for you"
+            >
+              {focusName ? 'Baseline set for this topic (research)' : 'Start a baseline set (research)'}
+            </button>
+          )}
           {focusTopic?.uncovered && focusTopic.hasIntro && (
             <button
               className="link-btn"

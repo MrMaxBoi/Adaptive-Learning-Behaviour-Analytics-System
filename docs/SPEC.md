@@ -483,7 +483,8 @@ For learners sharing the educator's `classCode`: class accuracy trend, the 5 mos
 |---|---|
 | Post-test recall | % of concepts recalled on the delayed post-test (primary) |
 | Skills mastered | number of skills reaching true mastery |
-| Questions to mastery | mean questions needed per mastered skill |
+| Mastered 1+ skill | share of learners who durably mastered at least one skill (paired comparison) |
+| Questions to mastery | mean questions per mastered skill, over learners who mastered at least one skill only (descriptive; not paired, since a learner with no mastery has no value) |
 | Wasted repetition | % of questions on concepts the learner already knew strongly |
 | Coverage | % of the bank's concepts seen at least once |
 
