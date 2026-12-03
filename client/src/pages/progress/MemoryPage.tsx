@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { PillarLayout } from '../../components/PillarLayout.js';
-import { ItemTable, NextUp, Projection, RetentionTrend, RevisionProgress } from '../../components/metrics.js';
+import { ItemTable, Projection, RetentionTrend, RevisionProgress } from '../../components/metrics.js';
 import { MetricCard } from '../../components/MetricCard.js';
 import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { useItems, useNextUp, useProjection, useSummary } from './queries.js';
+import { useItems, useProjection, useSummary } from './queries.js';
 
 /** Memory pillar: what's fading, when it comes back, and every item's strength. */
 export function MemoryPage() {
@@ -12,7 +12,7 @@ export function MemoryPage() {
   const summary = useSummary();
   const projection = useProjection();
   const items = useItems();
-  const nextUp = useNextUp();
+
 
   if (summary.isLoading) return <p className="muted">Loading…</p>;
   if (!summary.data) return <p className="error">Could not load your memory page.</p>;
@@ -68,7 +68,6 @@ export function MemoryPage() {
       {projection.data && <Projection data={projection.data} height={phone ? 200 : 260} phone={phone} />}
       <RevisionProgress data={d.revisionProgress} />
       <RetentionTrend data={d.retentionTrend} height={phone ? 160 : 200} />
-      {nextUp.data && <NextUp data={nextUp.data} />}
       <MetricCard
         title="Every item you've seen"
         sentence={seen.length ? `Weakest first. **${seen.length}** items so far.` : 'Items appear here after your first session.'}

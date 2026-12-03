@@ -18,7 +18,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MetricCard } from './MetricCard.js';
+import { CardHead, MetricCard } from './MetricCard.js';
+import { CARD_INFO } from './cardInfo.js';
 
 /**
  * Metric cards shared by the dashboard and the pillar pages. Each card takes
@@ -533,7 +534,7 @@ export function HardestItems({ items, limit = 8 }: { items: ItemDetail[]; limit?
 export function WeekCard({ h }: { h: DashboardSummaryResponse['highlights'] }) {
   return (
     <section className="metric week-card">
-      <h3>This week</h3>
+      <CardHead title="This week" info={CARD_INFO['This week']} />
       <div className="week-stats">
         <div className="stat">
           <span className="n">
