@@ -1,6 +1,7 @@
 import type { AnswerGrade, MemoryBadge, MemoryItem, MemoryPageResponse, Stage } from '@fyp/shared';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CARD_INFO } from './cardInfo.js';
 import { CardHead } from './MetricCard.js';
 import { Modal } from './Modal.js';
 
@@ -102,22 +103,7 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
   const LIMIT = 8;
   return (
     <section className="metric span-all mem-items">
-      <CardHead
-        title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`}
-        info={
-          <>
-            <p>Every character and word you've practised, sorted by what it needs from you.</p>
-            <p>
-              <strong>Needs you now</strong>: due today, overdue, or missed in 2 of your last 3 tries.{' '}
-              <strong>Coming up</strong>: due within a week. <strong>Holding strong</strong>: not due for over a week.
-            </p>
-            <p>
-              The bar is the app's <strong>memory estimate</strong>: how likely you are to still know the item right now. It
-              is worked out from when you last saw it (see "How the app decides" below). Tap any item to see its full history.
-            </p>
-          </>
-        }
-      />
+      <CardHead title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`} info={CARD_INFO['Your items']} />
       <BadgeLegend />
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g.key);
@@ -184,7 +170,7 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
 }
 
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
-export function ItemSheet({ item, onClose }: { item: MemoryItem; onClose: () => void }) {
+export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onClose: () => void; onExplain: () => void }) {
   const navigate = useNavigate();
   const last = item.history[item.history.length - 1];
   const next =
@@ -210,15 +196,8 @@ export function ItemSheet({ item, onClose }: { item: MemoryItem; onClose: () => 
         <button className="primary" onClick={() => navigate(`/practice?focus=${item.skillId}`)}>
           Practise {item.skillName} →
         </button>
-        <button
-          className="link-btn"
-          onClick={() => {
-            onClose();
-            // After the pop-up has closed and the page can scroll again.
-            setTimeout(() => document.getElementById('how-engine')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-          }}
-        >
-          How is this worked out? ↓
+        <button className="link-btn" onClick={onExplain}>
+          How is this worked out?
         </button>
       </div>
     </Modal>
@@ -259,37 +238,47 @@ function TenDots({ correct, total, colour }: { correct: number; total: number; c
   );
 }
 
-/** "How the app decides what you see": the engine's five rules, with one of your items worked through. */
-export function EngineSteps({ data, onOpen }: { data: MemoryPageResponse; onOpen: (id: string) => void }) {
+type Timing = MemoryPageResponse['timing'];
+const pct = (x: { correct: number; reviews: number }) => (x.reviews ? Math.round((x.correct / x.reviews) * 100) : 0);
+const reviewsToGo = (t: Timing) => Math.max(0, t.minReviews - t.onTime.reviews) + Math.max(0, t.minReviews - t.late.reviews);
+
+function timingLine(t: Timing): string {
+  if (t.status === 'working')
+    return `Waiting too long cost you answers (${pct(t.onTime)}% right on time vs ${pct(t.late)}% late), just as step 3 says. That's why the app asks you to come back when items are due.`;
+  if (t.status === 'unclear') return `No clear difference yet (${pct(t.onTime)}% vs ${pct(t.late)}%). This can change as you do more reviews.`;
+  if (t.late.reviews === 0 && t.onTime.reviews > 0) return "You've never come back late, so there's nothing to compare yet.";
+  return `Too early to tell: this needs at least ${t.minReviews} reviews in each row (${reviewsToGo(t)} more to go).`;
+}
+
+/** Short live line for the tile: the result of step 5. */
+function tileLine(t: Timing): { cls: string; text: string } {
+  if (t.status === 'working') return { cls: 'st-good', text: 'Coming back on time is working for you' };
+  if (t.status === 'unclear') return { cls: 'st-watch', text: 'No clear difference between on time and late yet' };
+  if (t.late.reviews === 0 && t.onTime.reviews > 0) return { cls: 'st-new', text: "You've always come back on time" };
+  return { cls: 'st-new', text: `Too early to tell: ${reviewsToGo(t)} more reviews needed` };
+}
+
+interface EngineStep {
+  icon: string;
+  title: string;
+  short: string;
+  body: ReactNode;
+}
+
+/** The engine's five rules as steps, each worked through with one of your items. */
+function buildSteps(data: MemoryPageResponse): EngineStep[] {
   const ex = data.items.find((i) => i.conceptId === data.exampleId) ?? null;
   const last = ex?.history[ex.history.length - 1];
   const { rules, session, timing } = data;
   const sinceDays = last ? (Date.now() - new Date(last.at).getTime()) / 86_400_000 : 0;
-  const pct = (x: { correct: number; reviews: number }) => (x.reviews ? Math.round((x.correct / x.reviews) * 100) : 0);
-
-  return (
-    <section className="metric span-all engine" id="how-engine">
-      <CardHead
-        title="How the app decides what you see"
-        info={
-          <p>
-            These are the actual rules the app runs after every answer, in order. The examples use your own item
-            {ex ? ` ${nameOf(ex)}` : ''} so you can check each step yourself. Only step 3 is an estimate; everything else is
-            counted from what you did.
-          </p>
-        }
-      />
-      {ex && (
-        <p className="engine-lead">
-          Example item:{' '}
-          <button type="button" className="tl-item" onClick={() => onOpen(ex.conceptId)}>
-            {nameOf(ex)} {ex.display && <span className="muted">{ex.label}</span>}
-          </button>
-        </p>
-      )}
-      <ol className="engine-steps">
-        <li>
-          <h4>It grades every answer</h4>
+  const mix = SHARE_ROWS.filter((r) => session.shares[r.key] > 0);
+  return [
+    {
+      icon: '🎯',
+      title: 'It grades every answer',
+      short: 'Grading',
+      body: (
+        <>
           <p>Each answer gets a grade from whether you were right and how quickly you answered.</p>
           <p className="engine-badges">
             <span className="mem-badge st-act">✖ wrong</span>
@@ -299,56 +288,88 @@ export function EngineSteps({ data, onOpen }: { data: MemoryPageResponse; onOpen
           </p>
           {ex && last && (
             <p className="engine-ex">
-              {nameOf(ex)} on {day(last.at)}: {last.correct ? 'right' : 'wrong'} in {secs(last.responseTimeMs)} →{' '}
+              <b>{nameOf(ex)}</b> on {day(last.at)}: {last.correct ? 'right' : 'wrong'} in {secs(last.responseTimeMs)} →{' '}
               <b>{GRADE[last.grade].icon} {GRADE[last.grade].label}</b>
             </p>
           )}
-        </li>
-        <li>
-          <h4>It picks the next gap</h4>
+        </>
+      ),
+    },
+    {
+      icon: '📏',
+      title: 'It picks the next gap',
+      short: 'Next gap',
+      body: (
+        <>
           <p>
             A wrong answer resets the gap to 1 day. Right answers in a row make it longer: 1 day, then 6 days, then the last
-            gap × your <b>ease</b> for that item. Ease starts at {rules.initialEase}. A wrong or slow answer lowers it (never
-            below {rules.minEase}); a fast one raises it.
+            gap × your <b>ease</b> for that item.
+          </p>
+          <p>
+            Ease starts at {rules.initialEase}. A wrong or slow answer lowers it (never below {rules.minEase}); a fast one
+            raises it.
           </p>
           <code className="engine-formula">next gap = last gap × ease</code>
           {ex && <p className="engine-ex">{gapExample(ex)}</p>}
-        </li>
-        <li>
-          <h4>It estimates how much you still remember</h4>
+        </>
+      ),
+    },
+    {
+      icon: '📉',
+      title: 'It estimates how much you still remember',
+      short: 'Memory estimate',
+      body: (
+        <>
           <p>Memory fades every day you don't see an item. Each time one full gap passes, the estimate halves.</p>
           <code className="engine-formula">memory = ½ ^ (days since last seen ÷ gap)</code>
           {ex && last && (
             <p className="engine-ex">
-              {nameOf(ex)}: {sinceDays.toFixed(1)} days into a {days(ex.gapDays)} gap → ½^({sinceDays.toFixed(1)} ÷ {ex.gapDays}) ≈{' '}
-              <b>{ex.recall}%</b>.
+              <b>{nameOf(ex)}</b>: {sinceDays.toFixed(1)} days into a {days(ex.gapDays)} gap → ½^({sinceDays.toFixed(1)} ÷{' '}
+              {ex.gapDays}) ≈ <b>{ex.recall}%</b>.
               {ex.dueAt && <> On {day(ex.dueAt)} a full gap has passed, the estimate reaches 50%, and it becomes ⏰ due.</>}
             </p>
           )}
-        </li>
-        <li>
-          <h4>It builds your next session from that</h4>
+          <p className="muted">This is the only step that's an estimate. Step 5 checks it against your real answers.</p>
+        </>
+      ),
+    },
+    {
+      icon: '🧩',
+      title: 'It builds your next session from that',
+      short: 'Session mix',
+      body: (
+        <>
           <p>
             You're at <b>{STAGE_NAME[session.stage]}</b>, so your next {session.size} questions come from:
           </p>
-          <div className="engine-mix" role="img" aria-label={SHARE_ROWS.map((r) => `${Math.round(session.shares[r.key] * 100)}% ${r.label}`).join(', ')}>
-            {SHARE_ROWS.filter((r) => session.shares[r.key] > 0).map((r) => (
+          <div className="engine-mix" role="img" aria-label={mix.map((r) => `${Math.round(session.shares[r.key] * 100)}% ${r.label}`).join(', ')}>
+            {mix.map((r) => (
               <span key={r.key} style={{ flexGrow: session.shares[r.key], background: r.colour }}>
-                {Math.round(session.shares[r.key] * 100)}% {r.label}
+                {Math.round(session.shares[r.key] * 100)}%
               </span>
             ))}
           </div>
+          <ul className="engine-mix-legend">
+            {mix.map((r) => (
+              <li key={r.key}>
+                <span className="chip-dot" style={{ background: r.colour }} /> {Math.round(session.shares[r.key] * 100)}% {r.label}
+              </li>
+            ))}
+          </ul>
           <p className="engine-ex">
             Due now: {session.dueNow.length ? session.dueNow.join(', ') : 'nothing'} (lowest memory first)
             {session.weakTopics.length > 0 && <> · Weak topics: {session.weakTopics.join(', ')}</>}
           </p>
-        </li>
-        <li>
-          <h4>It checks whether coming back on time works</h4>
-          <p>
-            Step 3 says the longer you wait past the due date, the more you forget. Your own reviews show whether that's
-            true for you:
-          </p>
+        </>
+      ),
+    },
+    {
+      icon: '🔍',
+      title: 'It checks whether coming back on time works',
+      short: 'The check',
+      body: (
+        <>
+          <p>Step 3 says the longer you wait past the due date, the more you forget. Your own reviews show whether that's true for you:</p>
           <div className="engine-check">
             <div>
               <span>⏰ Came back when due <small>(within a day)</small></span>
@@ -361,102 +382,222 @@ export function EngineSteps({ data, onOpen }: { data: MemoryPageResponse; onOpen
               <b>{timing.late.reviews ? `${timing.late.correct} of ${timing.late.reviews} right` : 'none yet'}</b>
             </div>
           </div>
-          <p className={`engine-ex engine-verdict v-${timing.status}`}>
-            {timing.status === 'working' &&
-              <>Waiting too long cost you answers ({pct(timing.onTime)}% right on time vs {pct(timing.late)}% late), just as step 3 says. That's why the app asks you to come back when items are due.</>}
-            {timing.status === 'unclear' &&
-              <>No clear difference yet ({pct(timing.onTime)}% vs {pct(timing.late)}%). This can change as you do more reviews.</>}
-            {timing.status === 'too_early' &&
-              (timing.late.reviews === 0 && timing.onTime.reviews > 0
-                ? <>You've never come back late, so there's nothing to compare yet.</>
-                : <>Too early to tell: this needs at least {timing.minReviews} reviews in each row.</>)}
+          <p className={`engine-ex engine-verdict v-${timing.status}`}>{timingLine(timing)}</p>
+        </>
+      ),
+    },
+  ];
+}
+
+/** Compact tile on the page; opens the step-by-step pop-up. */
+export function EngineTile({ data, onOpen }: { data: MemoryPageResponse; onOpen: (step: number) => void }) {
+  const ex = data.items.find((i) => i.conceptId === data.exampleId) ?? null;
+  const line = tileLine(data.timing);
+  return (
+    <section className="metric span-all engine-tile">
+      <CardHead title="How the app decides what you see" info={CARD_INFO['How the app decides what you see']} />
+      <div className="engine-tile-body">
+        <span className="engine-tile-icon" aria-hidden="true">⚙️</span>
+        <div>
+          <p className="engine-tile-sub">
+            5 steps{ex && <>, explained with your own item <b>{nameOf(ex)}</b></>}
           </p>
-        </li>
-      </ol>
+          <p className="engine-tile-live">
+            <span className={`mem-badge ${line.cls}`}>Step 5</span> {line.text}
+          </p>
+        </div>
+      </div>
+      <button className="primary" onClick={() => onOpen(0)}>
+        See how it works →
+      </button>
     </section>
   );
 }
 
-type Filter = 'all' | MemoryItem['group'];
+/** Pop-up that walks through the five steps: swipe, the arrow keys, the dots or the buttons. */
+export function EngineStepper({ data, start, onClose }: { data: MemoryPageResponse; start: number; onClose: () => void }) {
+  const steps = useMemo(() => buildSteps(data), [data]);
+  const [i, setI] = useState(Math.min(Math.max(start, 0), steps.length - 1));
+  const touchX = useRef<number | null>(null);
+  const go = useCallback((d: number) => setI((k) => Math.min(Math.max(k + d, 0), steps.length - 1)), [steps.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go]);
+  const step = steps[i]!;
+  return (
+    <Modal onClose={onClose} labelledBy="engine-step-title" className="engine-modal">
+      <div
+        className="engine-stepper"
+        onTouchStart={(e) => (touchX.current = e.touches[0]!.clientX)}
+        onTouchEnd={(e) => {
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0]!.clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+        }}
+      >
+        <p className="muted engine-count" aria-live="polite">
+          Step {i + 1} of {steps.length}
+        </p>
+        <div className="engine-progress" aria-hidden="true">
+          {steps.map((_, k) => (
+            <span key={k} className={k <= i ? 'on' : ''} />
+          ))}
+        </div>
+        <div key={i} className="engine-step-body">
+          <span className="engine-step-icon" aria-hidden="true">{step.icon}</span>
+          <h3 id="engine-step-title">{step.title}</h3>
+          {step.body}
+        </div>
+        <div className="engine-nav">
+          <button type="button" className="ghost" disabled={i === 0} onClick={() => go(-1)}>
+            ← {i > 0 ? steps[i - 1]!.short : 'Back'}
+          </button>
+          <span className="engine-dots">
+            {steps.map((s, k) => (
+              <button
+                key={k}
+                type="button"
+                aria-current={k === i ? 'step' : undefined}
+                aria-label={`Step ${k + 1}: ${s.title}`}
+                className={k === i ? 'on' : ''}
+                onClick={() => setI(k)}
+              />
+            ))}
+          </span>
+          {i < steps.length - 1 ? (
+            <button type="button" className="primary" onClick={() => go(1)}>
+              {steps[i + 1]!.short} →
+            </button>
+          ) : (
+            <button type="button" className="primary" onClick={onClose}>
+              Done
+            </button>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
-/** Details: every item in a sortable table. Rows open the pop-up. */
+type Filter = 'all' | MemoryItem['group'];
+type Sort = 'weakest' | 'due' | 'missed';
+
+const SORTS: Array<[Sort, string]> = [
+  ['weakest', 'Weakest'],
+  ['due', 'Due first'],
+  ['missed', 'Most missed'],
+];
+const SORT_HINT: Record<Sort, string> = {
+  weakest: 'Lowest memory estimate first',
+  due: 'Items you need to review soonest first',
+  missed: 'Most wrong answers first',
+};
+const ROW_LIMIT = 10;
+
+/** Details: every item in a table. Starts on "Needs you now", 10 rows, with filter and sort chips. */
 export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (id: string) => void }) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [sortBy, setSortBy] = useState<'recall' | 'next' | 'right'>('recall');
+  const hasNow = items.some((i) => i.group === 'now');
+  const [filter, setFilter] = useState<Filter>(hasNow ? 'now' : 'all');
+  const [sortBy, setSortBy] = useState<Sort>('weakest');
+  const [showAll, setShowAll] = useState(false);
   const rows = useMemo(() => {
     const list = items.filter((i) => filter === 'all' || i.group === filter);
-    const key = (i: MemoryItem) =>
-      sortBy === 'recall' ? i.recall : sortBy === 'next' ? (i.dueInDays ?? 999) : i.attempts ? i.correct / i.attempts : 0;
-    return [...list].sort((a, b) => key(a) - key(b));
+    const key = (i: MemoryItem): [number, number] =>
+      sortBy === 'weakest'
+        ? [i.recall, 0]
+        : sortBy === 'due'
+          ? [i.dueInDays ?? 999, i.recall]
+          : [-(i.attempts - i.correct), i.recall];
+    return [...list].sort((a, b) => {
+      const [a1, a2] = key(a);
+      const [b1, b2] = key(b);
+      return a1 - b1 || a2 - b2;
+    });
   }, [items, filter, sortBy]);
-  const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['now', 'Needs you now'], ['soon', 'Coming up'], ['strong', 'Holding strong']];
+  const shown = showAll ? rows : rows.slice(0, ROW_LIMIT);
+  const count = (f: Filter) => items.filter((i) => f === 'all' || i.group === f).length;
+  const FILTERS: Array<[Filter, string]> = [['now', 'Needs you now'], ['soon', 'Coming up'], ['strong', 'Holding strong'], ['all', 'All']];
   return (
     <section className="metric span-all">
-      <CardHead
-        title="Every item"
-        info={<p>Gap is how long the app waits before asking again. Ease is how fast that gap grows for this item (step 2 above).</p>}
-      />
-      <div className="chip-row mem-filters" role="group" aria-label="Filter items">
+      <CardHead title="Every item" info={CARD_INFO['Every item']} />
+      <div className="chip-row mem-filters" role="group" aria-label="Show">
         {FILTERS.map(([f, label]) => (
-          <button key={f} type="button" className={filter === f ? 'chip selected' : 'chip'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+          <button
+            key={f}
+            type="button"
+            className={filter === f ? 'chip selected' : 'chip'}
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+              setShowAll(false);
+            }}
+          >
+            {label} <span className="muted">{count(f)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="chip-row mem-filters" role="group" aria-label="Sort">
+        <span className="muted mem-sort-label">Sort:</span>
+        {SORTS.map(([s, label]) => (
+          <button key={s} type="button" className={sortBy === s ? 'chip selected' : 'chip'} aria-pressed={sortBy === s} title={SORT_HINT[s]} onClick={() => setSortBy(s)}>
             {label}
           </button>
         ))}
-        <label className="muted mem-sort">
-          Sort by{' '}
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
-            <option value="recall">memory, lowest first</option>
-            <option value="next">next review, soonest first</option>
-            <option value="right">right answers, lowest first</option>
-          </select>
-        </label>
       </div>
-      <div className="mem-table-wrap">
-        <table className="mem-table">
-          <thead>
-            <tr><th>Item</th><th>Status</th><th>Memory</th><th>Gap</th><th>Next</th><th>Right</th><th>Ease</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((i) => (
-              <tr key={i.conceptId} onClick={() => onOpen(i.conceptId)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(i.conceptId)}>
-                <td><b>{nameOf(i)}</b> {i.display && <span className="muted">{i.label}</span>}</td>
-                <td><Badge item={i} /></td>
-                <td>{i.recall}%</td>
-                <td>{days(i.gapDays)}</td>
-                <td>{i.dueInDays === null ? '—' : i.dueInDays <= 0 ? 'today' : day(i.dueAt!)}</td>
-                <td>{i.correct}/{i.attempts}</td>
-                <td>{i.ease.toFixed(2)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="muted mem-sort-hint">{SORT_HINT[sortBy]}.</p>
+      {rows.length === 0 ? (
+        <p className="muted">Nothing in this group.</p>
+      ) : (
+        <div className="mem-table-wrap">
+          <table className="mem-table">
+            <thead>
+              <tr><th>Item</th><th>Status</th><th>Memory</th><th>Gap</th><th>Next</th><th>Right</th><th>Ease</th></tr>
+            </thead>
+            <tbody>
+              {shown.map((i) => (
+                <tr key={i.conceptId} onClick={() => onOpen(i.conceptId)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(i.conceptId)}>
+                  <td><b>{nameOf(i)}</b> {i.display && <span className="muted">{i.label}</span>}</td>
+                  <td><Badge item={i} /></td>
+                  <td>{i.recall}%</td>
+                  <td>{days(i.gapDays)}</td>
+                  <td>{i.dueInDays === null ? '—' : i.dueInDays <= 0 ? 'today' : day(i.dueAt!)}</td>
+                  <td>{i.correct}/{i.attempts}</td>
+                  <td>{i.ease.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > ROW_LIMIT && (
+        <button type="button" className="link-btn mem-show-all" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      )}
     </section>
   );
 }
 
 /** Details: how close the memory estimate was to what actually happened. */
-export function EstimateCheck({ timing }: { timing: MemoryPageResponse['timing'] }) {
-  const row = (label: string, g: MemoryPageResponse['timing']['onTime']) =>
+export function EstimateCheck({ timing }: { timing: Timing }) {
+  const row = (label: string, g: Timing['onTime']) =>
     g.reviews ? (
       <tr>
         <td>{label}</td>
         <td>{g.expected}%</td>
-        <td>{Math.round((g.correct / g.reviews) * 100)}%</td>
+        <td>{pct(g)}%</td>
         <td>{g.reviews}</td>
       </tr>
     ) : null;
   return (
     <section className="metric">
-      <CardHead
-        title="Estimate vs what happened"
-        info={
-          <p>
-            The memory estimate (step 3) just before each review, compared with how often you actually got those reviews
-            right. If "you got" is higher than "app estimated", the estimate is cautious: you remember more than it assumes.
-          </p>
-        }
-      />
+      <CardHead title="Estimate vs what happened" info={CARD_INFO['Estimate vs what happened']} />
       {timing.onTime.reviews || timing.late.reviews ? (
         <table className="mem-table">
           <thead><tr><th>Reviews</th><th>App estimated</th><th>You got</th><th>Count</th></tr></thead>

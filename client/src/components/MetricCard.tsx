@@ -1,5 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
-import { CARD_INFO } from './cardInfo.js';
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { CARD_INFO, isInfoSpec, type InfoSpec } from './cardInfo.js';
+import { Modal } from './Modal.js';
 
 /**
  * One dashboard metric: a title, the plain-language sentence (FR-51), and a
@@ -17,7 +18,7 @@ export function MetricCard({
   title: string;
   sentence: string;
   className?: string;
-  info?: ReactNode;
+  info?: ReactNode | InfoSpec;
   children?: ReactNode;
 }) {
   return (
@@ -29,10 +30,38 @@ export function MetricCard({
   );
 }
 
-/** Card title with an optional ⓘ toggle; the explainer opens under the title. */
-export function CardHead({ title, info }: { title: string; info?: ReactNode }) {
+/** The ⓘ pop-up body: What it shows, How to read it (with an example), What to do. */
+export function InfoBody({ info }: { info: ReactNode | InfoSpec }) {
+  if (!isInfoSpec(info)) return <div className="info-sec info-plain">{info}</div>;
+  return (
+    <>
+      <div className="info-sec">
+        <span className="info-icon info-icon-shows" aria-hidden="true">👀</span>
+        <div><h4>What it shows</h4><div>{info.shows}</div></div>
+      </div>
+      <div className="info-sec">
+        <span className="info-icon info-icon-read" aria-hidden="true">📖</span>
+        <div>
+          <h4>How to read it</h4>
+          <div>{info.read}</div>
+          {info.example && <div className="info-example">{info.example}</div>}
+        </div>
+      </div>
+      {info.todo && (
+        <div className="info-sec">
+          <span className="info-icon info-icon-todo" aria-hidden="true">👉</span>
+          <div><h4>What to do</h4><div>{info.todo}</div></div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Card title with an optional ⓘ button that opens the explainer in a pop-up. */
+export function CardHead({ title, info }: { title: string; info?: ReactNode | InfoSpec }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
       <div className="card-head">
@@ -40,20 +69,20 @@ export function CardHead({ title, info }: { title: string; info?: ReactNode }) {
         {info && (
           <button
             type="button"
-            className={`info-btn ${open ? 'open' : ''}`}
-            aria-expanded={open}
-            aria-controls={id}
-            aria-label={open ? `Hide what "${title}" means` : `What does "${title}" mean?`}
-            onClick={() => setOpen((o) => !o)}
+            className="info-btn"
+            aria-haspopup="dialog"
+            aria-label={`What does "${title}" mean?`}
+            onClick={() => setOpen(true)}
           >
-            {open ? '×' : 'i'}
+            i
           </button>
         )}
       </div>
       {info && open && (
-        <div id={id} className="info-panel" role="note">
-          {info}
-        </div>
+        <Modal onClose={close} labelledBy={id} className="info-modal">
+          <h3 id={id} className="info-title">{title}</h3>
+          <InfoBody info={info} />
+        </Modal>
       )}
     </>
   );

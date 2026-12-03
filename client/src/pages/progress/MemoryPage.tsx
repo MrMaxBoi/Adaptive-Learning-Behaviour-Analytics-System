@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Projection } from '../../components/metrics.js';
-import { EngineSteps, EstimateCheck, ItemGroups, ItemSheet, MemoryTable } from '../../components/memory.js';
+import { EngineStepper, EngineTile, EstimateCheck, ItemGroups, ItemSheet, MemoryTable } from '../../components/memory.js';
 import { DetailsDrawer } from '../../components/verdict.js';
 import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useMemory, useProjection } from './queries.js';
@@ -23,8 +23,10 @@ export function MemoryPage() {
   const memory = useMemory();
   const projection = useProjection();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [engineStep, setEngineStep] = useState<number | null>(null);
   const open = useCallback((id: string) => setOpenId(id), []);
   const close = useCallback(() => setOpenId(null), []);
+  const closeEngine = useCallback(() => setEngineStep(null), []);
 
   if (memory.isLoading) return <p className="muted">Loading…</p>;
   if (!memory.data) return <p className="error">Could not load your memory page.</p>;
@@ -52,7 +54,7 @@ export function MemoryPage() {
       ) : (
         <section className="pillar-grid">
           <ItemGroups items={data.items} onOpen={open} />
-          <EngineSteps data={data} onOpen={open} />
+          <EngineTile data={data} onOpen={setEngineStep} />
         </section>
       )}
 
@@ -64,7 +66,18 @@ export function MemoryPage() {
         </DetailsDrawer>
       )}
 
-      {selected && <ItemSheet item={selected} onClose={close} />}
+      {selected && (
+        <ItemSheet
+          item={selected}
+          onClose={close}
+          onExplain={() => {
+            // Open the walkthrough at step 2 (the gap rule), which is what "why it's here" describes.
+            setOpenId(null);
+            setEngineStep(1);
+          }}
+        />
+      )}
+      {engineStep !== null && <EngineStepper data={data} start={engineStep} onClose={closeEngine} />}
     </div>
   );
 }
