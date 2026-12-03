@@ -5,9 +5,9 @@ import { createPortal } from 'react-dom';
  * Shared pop-up. Rendered into document.body through a portal, so it always
  * sits over the screen: an animated ancestor (the page's slide-in) would
  * otherwise trap a `position: fixed` child at the bottom of the page, under
- * the tab bar. Centred dialog on desktop, bottom sheet on phones. Esc, the
- * close button and a tap on the backdrop all close it; the page behind does
- * not scroll while it is open.
+ * the tab bar. Always a centred window with a margin on every side (phones
+ * included), over a darkened page. Esc, the close button and a tap on the
+ * backdrop all close it; the page behind does not scroll while it is open.
  */
 export function Modal({
   onClose,

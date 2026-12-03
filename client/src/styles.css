@@ -1261,6 +1261,8 @@ button:disabled { opacity: 0.55; cursor: default; }
   padding: 16px;
   background: color-mix(in srgb, #0f172a 55%, transparent);
   animation: fade-in 0.15s var(--ease);
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 .modal {
   position: relative;
@@ -1268,6 +1270,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   max-height: min(86vh, 760px);
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   display: grid;
   gap: 12px;
   justify-items: start;
@@ -1279,16 +1282,16 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .modal-close { position: absolute; top: 14px; right: 14px; }
 @media (max-width: 639px) {
-  .modal-backdrop { place-items: end stretch; padding: 0; }
+  /* Phones: still a centred window, with a margin on every side, so the page behind never scrolls under it. */
+  .modal-backdrop { padding: 16px max(16px, var(--safe-r)) calc(16px + var(--safe-b)) max(16px, var(--safe-l)); }
   .modal {
     width: 100%;
-    max-height: 88vh;
-    border-radius: var(--radius) var(--radius) 0 0;
-    padding-bottom: calc(var(--card-pad) + var(--safe-b));
-    animation: sheet-up 0.22s var(--ease);
+    max-height: calc(100dvh - 48px - var(--safe-b));
+    border-radius: var(--radius);
+    animation: modal-in 0.2s var(--ease);
   }
 }
-@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes modal-in { from { transform: scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .modal, .modal-backdrop { animation: none; } }
 .mem-sheet-head { width: 100%; padding-right: 40px; }
 .mem-sheet-jp { font-size: 40px; font-weight: 800; line-height: 1; margin-right: 8px; }
