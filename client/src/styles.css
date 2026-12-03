@@ -54,6 +54,7 @@
     --bg-accent: radial-gradient(1200px 600px at 80% -10%, #1a1f4a 0%, transparent 60%),
       radial-gradient(900px 500px at -10% 10%, #0d2b27 0%, transparent 55%);
     --surface: #121829;
+    --modal-surface: #182038;
     --surface-2: #0e1424;
     --text: #e8ecf6;
     --muted: #93a0bd;
@@ -1259,7 +1260,9 @@ button:disabled { opacity: 0.55; cursor: default; }
   display: grid;
   place-items: center;
   padding: 16px;
-  background: color-mix(in srgb, #0f172a 55%, transparent);
+  background: color-mix(in srgb, #020617 72%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   animation: fade-in 0.15s var(--ease);
   overscroll-behavior: contain;
   touch-action: none;
@@ -1276,9 +1279,11 @@ button:disabled { opacity: 0.55; cursor: default; }
   justify-items: start;
   padding: var(--card-pad);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* A clear edge in both themes: a primary-tinted border, a slightly raised surface, a deep shadow. */
+  border: 1.5px solid color-mix(in srgb, var(--primary) 45%, var(--border-strong));
+  background: var(--modal-surface, var(--surface));
   color: var(--text);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 28px 70px -20px rgba(0, 0, 0, 0.8);
 }
 .modal-close { position: absolute; top: 14px; right: 14px; }
 @media (max-width: 639px) {
