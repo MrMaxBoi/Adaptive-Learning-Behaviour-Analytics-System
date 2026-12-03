@@ -1,30 +1,25 @@
-import { useNavigate } from 'react-router-dom';
 import { PillarLayout } from '../../components/PillarLayout.js';
 import { MasteryOverTime, TopicJourney } from '../../components/metrics.js';
+import { TopicStrip } from '../../components/verdict.js';
 import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { useSummary, useTopics } from './queries.js';
+import { useSummary, useTopics, useVerdicts } from './queries.js';
 
-/** Topics pillar: the course map, and how each topic is growing. */
+/** Topics pillar. Verdict: mastered of opened, with your pace. Main: the course map. */
 export function TopicsPage() {
-  const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
+  const verdicts = useVerdicts();
   const summary = useSummary();
   const topics = useTopics();
 
-  if (topics.isLoading || summary.isLoading) return <p className="muted">Loading…</p>;
-  if (!topics.data || !summary.data) return <p className="error">Could not load your topics.</p>;
+  if (verdicts.isLoading || topics.isLoading) return <p className="muted">Loading…</p>;
+  if (!verdicts.data || !topics.data) return <p className="error">Could not load your topics.</p>;
   const list = topics.data.topics;
-  const opened = list.filter((t) => t.uncovered);
-  const mastered = list.filter((t) => t.status === 'mastered').length;
-  const weakest = opened
-    .filter((t) => t.status !== 'mastered')
-    .sort((a, b) => (a.masteryPercent ?? 0) - (b.masteryPercent ?? 0))[0];
-  const nextLesson = list.find((t) => !t.uncovered && t.hasIntro && !t.recommendedLater);
 
   return (
     <PillarLayout
       title="Topics"
-      lead={`You've opened **${opened.length} of ${list.length}** topics and mastered **${mastered}**.`}
+      verdict={verdicts.data.topics}
+      verdictVisual={<TopicStrip topics={list} />}
       explain={
         <>
           <p>
@@ -32,29 +27,10 @@ export function TopicsPage() {
             one-minute lesson, then practice.
           </p>
           <p>
-            <strong>Mastery</strong> is how sure the app is that you know a topic as a whole. It grows as you answer its
-            questions correctly, especially on different days.
+            <strong>Mastery</strong> is how sure the app is that you know a topic as a whole. The pace estimate assumes you
+            keep mastering topics at the rate you have so far.
           </p>
         </>
-      }
-      action={
-        weakest ? (
-          <>
-            <p className="muted">
-              <strong>{weakest.name}</strong> needs the most work right now.
-            </p>
-            <button className="primary" onClick={() => navigate(`/practice?focus=${weakest.skillId}`)}>
-              Practise {weakest.name} →
-            </button>
-          </>
-        ) : nextLesson ? (
-          <>
-            <p className="muted">Everything you've opened is mastered. Time for the next topic.</p>
-            <button className="primary" onClick={() => navigate(`/practice?focus=${nextLesson.skillId}`)}>
-              Learn {nextLesson.name} →
-            </button>
-          </>
-        ) : undefined
       }
       how={
         <>
@@ -67,11 +43,12 @@ export function TopicsPage() {
             is Developing. A topic is marked "Recommended later" until the topics it builds on are mastered, but you
             can still open it.
           </p>
+          <p>Pace: topics mastered so far divided by days since your first answer, applied to the topics left in the current group.</p>
         </>
       }
+      details={summary.data && <MasteryOverTime data={summary.data.masteryOverTime} height={phone ? 180 : 240} />}
     >
       <TopicJourney topics={list} hint="Tap a topic to see every item in it." />
-      <MasteryOverTime data={summary.data.masteryOverTime} height={phone ? 180 : 240} />
     </PillarLayout>
   );
 }

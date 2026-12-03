@@ -331,13 +331,14 @@ export function buildItems(
 ): ItemDetail[] {
   const nowMs = now.getTime();
   const memBy = new Map(mems.map((m) => [m.conceptId, m]));
-  const stats = new Map<string, { n: number; c: number; rts: number[]; last: number }>();
+  const stats = new Map<string, { n: number; c: number; rts: number[]; last: number; first: number }>();
   for (const a of attempts) {
-    const s = stats.get(a.conceptId) ?? { n: 0, c: 0, rts: [], last: 0 };
+    const s = stats.get(a.conceptId) ?? { n: 0, c: 0, rts: [], last: 0, first: Infinity };
     s.n += 1;
     if (a.correct) s.c += 1;
     s.rts.push(a.responseTimeMs);
     s.last = Math.max(s.last, a.answeredAt.getTime());
+    s.first = Math.min(s.first, a.answeredAt.getTime());
     stats.set(a.conceptId, s);
   }
   return bank.map((b) => {
@@ -346,6 +347,15 @@ export function buildItems(
     const last = m?.lastReviewedAt ? m.lastReviewedAt.getTime() : null;
     const r = m && last !== null ? retention(m.intervalDays, last, nowMs) : null;
     const lastSeen = last ?? (s?.last || null);
+    let fadesInDays: number | null = null;
+    if (m && last !== null) {
+      for (let d = 0; d <= 14; d++) {
+        if (retention(m.intervalDays, last, nowMs + d * DAY_MS) < RETENTION_FADING) {
+          fadesInDays = d;
+          break;
+        }
+      }
+    }
     return {
       conceptId: b.conceptId,
       label: b.label,
@@ -355,6 +365,8 @@ export function buildItems(
       recall: r === null ? null : Math.round(r * 100),
       band: r === null ? null : retentionBand(r),
       lastSeenAt: lastSeen ? new Date(lastSeen).toISOString() : null,
+      firstSeenAt: s && Number.isFinite(s.first) ? new Date(s.first).toISOString() : null,
+      fadesInDays,
       dueInDays: m?.dueAt ? Math.floor((m.dueAt.getTime() - nowMs) / DAY_MS) : null,
       attempts: s?.n ?? 0,
       correct: s?.c ?? 0,

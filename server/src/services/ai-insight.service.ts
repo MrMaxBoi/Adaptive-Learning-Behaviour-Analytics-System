@@ -34,6 +34,8 @@ export interface InsightInput {
   responseTrend: 'faster' | 'slower' | 'flat';
   dueToday: number;
   overdue: number;
+  /** Pillar verdicts that need attention (headline + meaning), if any. */
+  needsAttention?: string[];
 }
 
 const DAY_MS = 86_400_000;
@@ -120,6 +122,7 @@ const SYSTEM_PROMPT = [
   'Write 2 or 3 short sentences, each under 25 words, in plain English.',
   'Use only the facts in the JSON. Do not invent numbers or topics.',
   'The learner already sees their numbers on the page, so do not restate them. Interpret instead: say what the facts mean for them and what to do next.',
+  'If "needsAttention" is present, those are the areas the page has flagged: pick the most important one and explain why it matters, in your own words.',
   'Give one concrete next step, naming a topic or item from the JSON. Be encouraging but honest.',
   'Never mention probabilities, algorithms, models, scores out of 1, or technical terms.',
   'Reply with the sentences only: no greeting, no list markers, no quotes.',
@@ -211,12 +214,14 @@ export async function getInsight(
   env: Env,
   now = new Date(),
   fetchImpl: FetchLike = fetch,
+  /** Pillar verdicts that need attention, as plain sentences (optional). */
+  focus: string[] = [],
 ): Promise<InsightResponse> {
   const key = cacheKey(userId, now);
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const input = buildInsightInput(summary, now);
+  const input: InsightInput = { ...buildInsightInput(summary, now), ...(focus.length ? { needsAttention: focus.slice(0, 4) } : {}) };
   let result: InsightResponse = {
     sentences: templateInsight(input),
     source: 'template',

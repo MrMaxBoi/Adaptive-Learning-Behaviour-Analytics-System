@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Env } from '../config.js';
 import { getInsight } from '../services/ai-insight.service.js';
 import { getItems, getNextUp, getProjection, getSummary } from '../services/dashboard.service.js';
+import { getVerdicts } from '../services/verdict.service.js';
 
 /**
  * Learner dashboard API (§9, FR-50..52). Read-only. `requireAuth` ran earlier
@@ -12,12 +13,27 @@ export function dashboardRouter(env: Env): Router {
   const r = Router();
 
   // GET /dashboard/insight  (§6). Separate from /summary so the main
-  // dashboard never waits on the LLM (NFR-02, NFR-03).
+  // dashboard never waits on the LLM (NFR-02, NFR-03). The coach also gets
+  // the pillar verdicts that need attention, so it can build on them.
   r.get('/insight', async (req, res, next) => {
     try {
       const { userId } = req.authContext!;
-      const summary = await getSummary(userId);
-      res.json(await getInsight(userId, summary, env));
+      const now = new Date();
+      const [summary, verdicts] = await Promise.all([getSummary(userId, now), getVerdicts(userId, now)]);
+      const focus = Object.values(verdicts)
+        .filter((v) => v.status === 'act' || v.status === 'watch')
+        .map((v) => `${v.headline}. ${v.meaning}`);
+      res.json(await getInsight(userId, summary, env, now, fetch, focus));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/verdicts  (pillar verdicts for the dashboard and pillar pages)
+  r.get('/verdicts', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getVerdicts(userId));
     } catch (err) {
       next(err);
     }

@@ -288,6 +288,10 @@ export const ItemDetail = z.object({
   recall: z.number().min(0).max(100).nullable(),
   band: z.enum(['strong', 'fading', 'at_risk']).nullable(),
   lastSeenAt: z.string().nullable(),
+  /** First answer on this item, or null if never answered. */
+  firstSeenAt: z.string().nullable(),
+  /** Whole days until recall drops below 50% (0 = already), or null if beyond 14 days / never reviewed. */
+  fadesInDays: z.number().int().nonnegative().nullable(),
   /** Whole days until the next review; negative means overdue. */
   dueInDays: z.number().int().nullable(),
   attempts: z.number().int().nonnegative(),
@@ -299,6 +303,70 @@ export type ItemDetail = z.infer<typeof ItemDetail>;
 
 export const ItemsResponse = z.object({ items: z.array(ItemDetail) });
 export type ItemsResponse = z.infer<typeof ItemsResponse>;
+
+/**
+ * GET /dashboard/verdicts: one verdict per pillar (Memory, Topics, Accuracy,
+ * Habits). Status words come from fixed thresholds (server-side), so the same
+ * data always gets the same word. Headlines and sentences are learner-safe
+ * (NFR-07); the client only renders them.
+ */
+export const VerdictStatus = z.enum(['good', 'watch', 'act', 'new']);
+export type VerdictStatus = z.infer<typeof VerdictStatus>;
+
+export const Verdict = z.object({
+  status: VerdictStatus,
+  headline: z.string(),
+  meaning: z.string(),
+  /** One reference point: vs last week, vs goal, vs studying once, or pace. */
+  comparison: z.string().nullable(),
+  action: z.object({ label: z.string(), to: z.string() }),
+  /** Plain-language rule behind the status word, for the ⓘ. */
+  rule: z.string(),
+});
+export type Verdict = z.infer<typeof Verdict>;
+
+const TimelineItem = z.object({ conceptId: z.string(), label: z.string(), skillId: z.string(), days: z.number().int().nullable() });
+
+export const VerdictsResponse = z.object({
+  memory: Verdict.extend({
+    health: z.object({
+      strong: z.number().int().nonnegative(),
+      fading: z.number().int().nonnegative(),
+      atRisk: z.number().int().nonnegative(),
+    }),
+    kept: z.number().int().nonnegative(),
+    seen: z.number().int().nonnegative(),
+    /** Estimate: items still remembered if each had been studied once with no reviews. */
+    studiedOnce: z.number().int().nonnegative().nullable(),
+    timeline: z.object({
+      now: z.array(TimelineItem),
+      week: z.array(TimelineItem),
+      safe: z.array(TimelineItem),
+    }),
+    learnedThisWeek: z.number().int().nonnegative(),
+    learnedLastWeek: z.number().int().nonnegative(),
+  }),
+  topics: Verdict.extend({
+    opened: z.number().int().nonnegative(),
+    mastered: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+    /** Estimated weeks to master the rest of the current group, or null. */
+    paceWeeks: z.number().nonnegative().nullable(),
+    paceGroup: z.string().nullable(),
+  }),
+  accuracy: Verdict.extend({
+    overall: z.number().min(0).max(100),
+    firstWeek: z.number().min(0).max(100).nullable(),
+    worst: z.object({ skillId: z.string(), name: z.string(), percent: z.number() }).nullable(),
+  }),
+  habits: Verdict.extend({
+    activeDays7: z.number().int().nonnegative(),
+    daysSinceLast: z.number().int().nonnegative().nullable(),
+    goal: z.number().int().nonnegative().nullable(),
+    doneToday: z.number().int().nonnegative(),
+  }),
+});
+export type VerdictsResponse = z.infer<typeof VerdictsResponse>;
 
 /** GET /educator/classes/:code/overview (FR-54, §7.3). Aggregates only. */
 export const ClassStage = z.enum([...Stage.options, 'not_started']);

@@ -12,6 +12,7 @@ import {
   DashboardSummaryResponse,
   InsightResponse,
   ItemsResponse,
+  VerdictsResponse,
   NextUpResponse,
   ProjectionResponse,
 } from '@fyp/shared';
@@ -286,6 +287,16 @@ describe('dashboard', () => {
       expect(i.correct).toBeLessThanOrEqual(i.attempts);
     }
     for (const i of body.items.filter((x) => !x.seen)) expect(i.recall).toBeNull();
+  });
+
+  it('returns a verdict for each pillar (dashboard + pillar pages)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/verdicts');
+    expect(res.status).toBe(200);
+    const body = VerdictsResponse.parse(res.body);
+    // Alice has practised by now, so no pillar is still "new".
+    expect(body.accuracy.status).not.toBe('new');
+    expect(body.memory.seen).toBeGreaterThan(0);
+    for (const v of Object.values(body)) expect(v.action.to.startsWith('/')).toBe(true);
   });
 
   it('falls back to the template insight without an API key (§6)', async () => {

@@ -29,3 +29,7 @@ export function useMe() {
   const api = useApi();
   return useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
 }
+export function useVerdicts() {
+  const api = useApi();
+  return useQuery({ queryKey: ['verdicts'], queryFn: () => api.getVerdicts() });
+}

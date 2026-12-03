@@ -48,6 +48,7 @@ export function ProfilePage() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['me'] }),
         qc.invalidateQueries({ queryKey: ['summary'] }),
+        qc.invalidateQueries({ queryKey: ['verdicts'] }),
       ]);
       setStatus({ kind: 'ok', text: 'Saved.' });
     } catch (err) {

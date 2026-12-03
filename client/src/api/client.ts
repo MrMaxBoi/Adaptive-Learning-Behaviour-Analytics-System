@@ -14,6 +14,7 @@ import type {
   SubmitAnswerResponse,
   TopicsResponse,
   UpdateProfileRequest,
+  VerdictsResponse,
 } from '@fyp/shared';
 
 /**
@@ -130,6 +131,7 @@ export function makeApi(getToken: GetToken) {
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
     getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
     getItems: () => request<ItemsResponse>(getToken, '/dashboard/items'),
+    getVerdicts: () => request<VerdictsResponse>(getToken, '/dashboard/verdicts'),
 
     getClassOverview: (classCode: string) =>
       request<EducatorOverviewResponse>(

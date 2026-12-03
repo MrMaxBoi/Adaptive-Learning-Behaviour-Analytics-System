@@ -516,6 +516,7 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 | GET | /dashboard/next-up | review list with reasons | FR-52 |
 | GET | /dashboard/projection | retention projection | FR-53 |
 | GET | /dashboard/items | every concept with the learner's recall, next review and answer stats (pillar pages) | FR-50 |
+| GET | /dashboard/verdicts | one verdict per pillar (status, headline, meaning, comparison, action, rule) | FR-51 |
 | GET | /dashboard/insight | AI summary | FR-55 |
 | GET | /educator/classes/:code/overview | class view (educator only) | FR-54 |
 | GET | /export/attempts.csv | the caller's own attempts as CSV | FR-56 |

@@ -172,6 +172,7 @@ export function PracticePage() {
         void queryClient.invalidateQueries({ queryKey: ['next-up'] });
         void queryClient.invalidateQueries({ queryKey: ['items'] });
         void queryClient.invalidateQueries({ queryKey: ['projection'] });
+        void queryClient.invalidateQueries({ queryKey: ['verdicts'] });
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not finish the session.');
       }

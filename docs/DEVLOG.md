@@ -306,3 +306,25 @@ User feedback: the dashboard was "all statistics", cluttered, and the numbers di
 - `tsc -b`, `vite build` pass.
 - Unit: items (3 new), highlights, mastery-over-time, ai-insight, insight (33 tests). Integration: api + educator (28 tests, 1 new for `/dashboard/items`).
 - Not seen in a browser yet.
+
+## 2026-12-03 (cont.): Verdict-first dashboard and pillars
+
+### Why
+User feedback on the pillar pages: still "just numbers"; the learner has to work out what they mean, and nothing is compared with anything (including traditional study).
+
+### Done
+- **Verdicts** (`server/src/services/verdict.service.ts`, `GET /dashboard/verdicts`): one per pillar with a status word (Good / Watch / Act / New) from fixed thresholds in `VERDICT_RULES`, a headline, what it means, one comparison, one action, and the rule in plain words for the ⓘ. `buildVerdicts` is pure.
+  - Memory: Act at 30%+ items at risk or 5+ overdue; Watch on any. Comparison: **studied once** estimate, i.e. the same retention rule with a single study on the day each item was first seen (1-day gap, no reviews), vs items actually held now. Labelled as an estimate in the UI.
+  - Topics: Act when an opened topic is still weak after 30 answers; Watch when any is weak. Comparison: pace (topics mastered per day so far, applied to the rest of the current group).
+  - Accuracy: topics with 5+ answers; Act under 50% right, Watch under 70%. Comparison: first week vs now (after 7 days), else this week vs last.
+  - Habits: Act after 2+ days off with reviews waiting; Watch if yesterday was skipped or fewer than 3 of the last 7 days. Comparison: daily goal.
+- **Items** gain `firstSeenAt` and `fadesInDays`.
+- **UI system** (`components/verdict.tsx`): `VerdictCard`, `StatusPill`, `HealthBar` (one block per item), `ForgettingTimeline` (slipping now / within a week / safe), `TopicStrip`, `DetailsDrawer`. `PillarLayout` is now verdict → main visuals → details (collapsed) → how (collapsed).
+- **Dashboard:** Today card (how many things need you, their headlines, one button following the most urgent verdict, goal progress) + coach + 4 verdict tiles (status, headline, mini visual, comparison).
+- **Pillar pages rebuilt:** Memory (health bar, timeline, new this week; forecast, revision, strength line and item table in details), Topics (strip, journey; mastery over time in details), Accuracy (by topic, hardest items; trend and response time in details), Habits (7-day strip, this week, calendar; sessions in details).
+- **Coach** receives Act/Watch verdicts as `needsAttention` and is told to explain the most important one.
+- "Kept this week vs last week" from the proposal became "New this week vs last week": past memory state isn't stored, so a fair last-week "kept" count isn't available.
+
+### Verified
+- `tsc -b`, `vite build` pass. Unit: verdicts (8 new, incl. NFR-07 wording check), items, ai-insight (22). Integration: api + educator (29, 1 new for `/dashboard/verdicts`).
+- Not seen in a browser yet.

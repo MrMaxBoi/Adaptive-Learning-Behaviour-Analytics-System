@@ -1,33 +1,40 @@
+import type { Verdict } from '@fyp/shared';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { renderBold } from './MetricCard.js';
+import { DetailsDrawer, VerdictCard } from './verdict.js';
 
 /**
- * Shared frame for a pillar page (Memory, Topics, Accuracy & speed, Habits,
- * and the per-topic page). Same order everywhere, so a learner knows where to
- * look: what this means, one thing to do, the numbers, then how it's worked
- * out (collapsed, plain language: NFR-07).
+ * Shared frame for every pillar page, top to bottom:
+ *  1. Verdict: status, headline, what it means, one comparison, one action.
+ *  2. Main: one or two simple visuals that back the verdict.
+ *  3. Details (collapsed): the full charts and tables.
+ *  4. How we work this out (collapsed): plain-language method (NFR-07).
+ * Pages without a verdict (the topic page) show a lead line and an intro.
  */
 export function PillarLayout({
   title,
-  lead,
+  verdict,
+  verdictVisual,
   explain,
+  lead,
   action,
   how,
+  details,
   back = { to: '/', label: 'Dashboard' },
   children,
 }: {
   title: string;
-  /** One-line headline, with **bold** spans. */
-  lead?: string;
-  /** "What this means": 1-3 short sentences. */
+  verdict?: Verdict;
+  verdictVisual?: ReactNode;
+  /** What this pillar measures; shown in the verdict's ⓘ (or as the intro). */
   explain: ReactNode;
-  /** The single next step. */
+  lead?: string;
   action?: ReactNode;
-  /** "How we work this out": plain-language method. */
   how: ReactNode;
+  details?: ReactNode;
   back?: { to: string; label: string };
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="dash pillar">
@@ -36,20 +43,28 @@ export function PillarLayout({
       </Link>
       <header className="dash-head">
         <h1>{title}</h1>
-        {lead && <p className="pillar-lead">{renderBold(lead)}</p>}
+        {!verdict && lead && <p className="pillar-lead">{renderBold(lead)}</p>}
       </header>
 
-      <section className="metric pillar-intro">
-        <div className="pillar-explain">
-          <h3>What this means</h3>
-          <div className="pillar-explain-body">{explain}</div>
-        </div>
-        {action && <div className="pillar-action">{action}</div>}
-      </section>
+      {verdict ? (
+        <VerdictCard verdict={verdict} explain={explain}>
+          {verdictVisual}
+        </VerdictCard>
+      ) : (
+        <section className="metric pillar-intro">
+          <div className="pillar-explain">
+            <h3>What this means</h3>
+            <div className="pillar-explain-body">{explain}</div>
+          </div>
+          {action && <div className="pillar-action">{action}</div>}
+        </section>
+      )}
 
-      <section className="pillar-grid">{children}</section>
+      {children && <section className="pillar-grid">{children}</section>}
 
-      <details className="metric pillar-how">
+      {details && <DetailsDrawer>{details}</DetailsDrawer>}
+
+      <details className="details-drawer pillar-how">
         <summary>How we work this out</summary>
         <div className="pillar-how-body">{how}</div>
       </details>
