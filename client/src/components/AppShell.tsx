@@ -1,7 +1,7 @@
 import { UserButton } from '@clerk/clerk-react';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 
 const LINKS = [
@@ -19,8 +19,12 @@ const EDUCATOR_LINK = { to: '/educator', label: 'Class', icon: '▦', end: false
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const api = useApi();
+  const { pathname } = useLocation();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
   const links = me.data?.role === 'educator' ? [...LINKS, EDUCATOR_LINK] : LINKS;
+  // Pillar pages live under the dashboard, so keep its tab lit there.
+  const cls = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    isActive || (to === '/' && pathname.startsWith('/progress')) ? 'active' : '';
 
   return (
     <div className="shell">
@@ -31,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav className="nav nav-top" aria-label="Main">
           {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavLink key={l.to} to={l.to} end={l.end} className={cls(l.to)}>
               {l.label}
             </NavLink>
           ))}
@@ -42,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="content">{children}</main>
       <nav className="tabbar" aria-label="Main">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+          <NavLink key={l.to} to={l.to} end={l.end} className={cls(l.to)}>
             <span className="tab-icon" aria-hidden>
               {l.icon}
             </span>

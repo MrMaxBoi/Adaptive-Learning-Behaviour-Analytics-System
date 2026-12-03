@@ -45,9 +45,11 @@ export function PracticePage() {
   /** Topic focus: null = all topics. `?focus=<skillId>` (from the dashboard) preselects one. */
   const [params, setParams] = useSearchParams();
   const [focus, setFocus] = useState<string | null>(() => params.get('focus'));
+  /** `?lesson=1` (from a topic page) replays that topic's lesson once. */
+  const [replayLesson, setReplayLesson] = useState(() => params.get('lesson') === '1');
   useEffect(() => {
     // Consume the param once so a later "All topics" choice isn't overridden.
-    if (params.has('focus')) setParams({}, { replace: true });
+    if (params.has('focus') || params.has('lesson')) setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -107,6 +109,14 @@ export function PracticePage() {
     }
   }
 
+  // Replay requested from a topic page: open the lesson once topics have loaded.
+  useEffect(() => {
+    if (!replayLesson || !focusTopic) return;
+    setReplayLesson(false);
+    if (focusTopic.hasIntro) void openLesson(focusTopic.skillId, 'adaptive');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replayLesson, focusTopic]);
+
   async function finishLesson() {
     if (!lesson) return;
     setLoading(true);
@@ -160,6 +170,8 @@ export function PracticePage() {
         void queryClient.invalidateQueries({ queryKey: ['topics'] });
         void queryClient.invalidateQueries({ queryKey: ['summary'] });
         void queryClient.invalidateQueries({ queryKey: ['next-up'] });
+        void queryClient.invalidateQueries({ queryKey: ['items'] });
+        void queryClient.invalidateQueries({ queryKey: ['projection'] });
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not finish the session.');
       }

@@ -6,6 +6,7 @@ import type {
   InsightResponse,
   IntroResponse,
   IntroSeenResponse,
+  ItemsResponse,
   MeResponse,
   NextUpResponse,
   ProjectionResponse,
@@ -128,6 +129,7 @@ export function makeApi(getToken: GetToken) {
     getNextUp: () => request<NextUpResponse>(getToken, '/dashboard/next-up'),
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
     getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
+    getItems: () => request<ItemsResponse>(getToken, '/dashboard/items'),
 
     getClassOverview: (classCode: string) =>
       request<EducatorOverviewResponse>(

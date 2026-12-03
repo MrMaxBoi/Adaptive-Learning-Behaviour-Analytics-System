@@ -283,3 +283,26 @@ Absolute recall is low by design (aggressive forgetting over 30 days), which und
 - Unit: mastery-over-time (5 new), highlights, ai-insight, insight, export, figures, simulation (63 tests).
 - Integration: api + educator suites, 27 tests, including the summary schema with the new field.
 - Not seen in a browser yet.
+
+## 2026-12-03 (cont.): Dashboard split into pillar pages
+
+### Why
+User feedback: the dashboard was "all statistics", cluttered, and the numbers didn't mean anything. Every card had equal weight and no explanation.
+
+### Done
+- **Dashboard slimmed to two questions:** what to do today (Up next, daily goal, this week, coach) and how am I doing (4 pillar tiles). Each tile has one sentence, one small visual and "See more".
+- **4 pillar pages** under `/progress/*`, all on one layout (`PillarLayout`): headline, "What this means", one action button, the numbers, and a collapsed "How we work this out" in plain language (NFR-07).
+  - **Memory:** forecast, revision counts, memory strength, what to review next, and a table of every seen item (memory %, band, last seen, next review, right/total) with At risk / Fading / Strong filters.
+  - **Topics:** topic journey (tiles now open the topic page) and mastery over time.
+  - **Accuracy & speed:** accuracy trend, response time, accuracy by topic, hardest items.
+  - **Habits:** this week, 8-week calendar, full session history.
+- **Topic page** `/progress/topics/:skillId`: status, mastery, answers right, items seen, the topic's mastery line, every item it teaches, plus "Practise" and "Replay the lesson" (`/practice?focus=<id>&lesson=1`).
+- **New route `GET /dashboard/items`** with a pure `buildItems` (recall via the engine's `retention`, so it matches the scheduler).
+- **Chart fixes:** memory strength no longer draws days before the learner's first answer, and only counts items already reviewed by each day; response time is one point per day (no repeated dates on the axis); short series show dots and use straight lines; mastery over time only draws once a topic has two days.
+- **Coach prompt** now tells the model not to restate numbers the page already shows, and to name a topic or item in its next step.
+- The Dashboard tab stays highlighted on pillar pages.
+
+### Verified
+- `tsc -b`, `vite build` pass.
+- Unit: items (3 new), highlights, mastery-over-time, ai-insight, insight (33 tests). Integration: api + educator (28 tests, 1 new for `/dashboard/items`).
+- Not seen in a browser yet.

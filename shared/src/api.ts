@@ -273,6 +273,33 @@ export const ProjectionResponse = z.object({
 });
 export type ProjectionResponse = z.infer<typeof ProjectionResponse>;
 
+/**
+ * GET /dashboard/items: one row per concept in the bank, for the Memory and
+ * Accuracy pillar pages and the per-topic page. Unseen concepts are included
+ * (with `seen: false`) so a topic page can list every item it teaches.
+ */
+export const ItemDetail = z.object({
+  conceptId: z.string(),
+  label: z.string(),
+  skillId: z.string(),
+  skillName: z.string(),
+  seen: z.boolean(),
+  /** Predicted recall right now, 0..100, or null if never reviewed. */
+  recall: z.number().min(0).max(100).nullable(),
+  band: z.enum(['strong', 'fading', 'at_risk']).nullable(),
+  lastSeenAt: z.string().nullable(),
+  /** Whole days until the next review; negative means overdue. */
+  dueInDays: z.number().int().nullable(),
+  attempts: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+  medianResponseMs: z.number().nonnegative().nullable(),
+});
+export type ItemDetail = z.infer<typeof ItemDetail>;
+
+export const ItemsResponse = z.object({ items: z.array(ItemDetail) });
+export type ItemsResponse = z.infer<typeof ItemsResponse>;
+
 /** GET /educator/classes/:code/overview (FR-54, §7.3). Aggregates only. */
 export const ClassStage = z.enum([...Stage.options, 'not_started']);
 export type ClassStage = z.infer<typeof ClassStage>;

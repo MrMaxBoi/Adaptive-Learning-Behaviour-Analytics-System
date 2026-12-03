@@ -1,5 +1,7 @@
 import type {
   DashboardSummaryResponse,
+  ItemDetail,
+  ItemsResponse,
   NextUpResponse,
   NextUpItem,
   MasteryBar,
@@ -110,7 +112,7 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
   });
 
   // ---- Retention trend (mean retention per day) ------------------------
-  const retTrend = retentionByDay(memDocs, nowMs, 14);
+  const retTrend = retentionByDay(memDocs, nowMs, 14, attemptDocs[0]?.answeredAt.getTime() ?? null);
   const retDirection = seriesDirection(retTrend);
 
   // ---- Weak concepts (lowest retention first) --------------------------
@@ -316,6 +318,73 @@ export async function getProjection(
 
 /* ------------------------------ helpers ------------------------------ */
 
+/**
+ * Per-item rows (pure). Recall uses the engine's `retention`, so the numbers
+ * match what the scheduler believes; attempt stats come from stored answers.
+ */
+export function buildItems(
+  bank: Array<{ conceptId: string; skillId: string; label: string }>,
+  skillNames: Map<string, string>,
+  mems: Array<{ conceptId: string; intervalDays: number; lastReviewedAt?: Date | null; dueAt?: Date | null }>,
+  attempts: Array<{ conceptId: string; correct: boolean; responseTimeMs: number; answeredAt: Date }>,
+  now: Date,
+): ItemDetail[] {
+  const nowMs = now.getTime();
+  const memBy = new Map(mems.map((m) => [m.conceptId, m]));
+  const stats = new Map<string, { n: number; c: number; rts: number[]; last: number }>();
+  for (const a of attempts) {
+    const s = stats.get(a.conceptId) ?? { n: 0, c: 0, rts: [], last: 0 };
+    s.n += 1;
+    if (a.correct) s.c += 1;
+    s.rts.push(a.responseTimeMs);
+    s.last = Math.max(s.last, a.answeredAt.getTime());
+    stats.set(a.conceptId, s);
+  }
+  return bank.map((b) => {
+    const m = memBy.get(b.conceptId);
+    const s = stats.get(b.conceptId);
+    const last = m?.lastReviewedAt ? m.lastReviewedAt.getTime() : null;
+    const r = m && last !== null ? retention(m.intervalDays, last, nowMs) : null;
+    const lastSeen = last ?? (s?.last || null);
+    return {
+      conceptId: b.conceptId,
+      label: b.label,
+      skillId: b.skillId,
+      skillName: skillNames.get(b.skillId) ?? b.skillId,
+      seen: Boolean(s?.n || last),
+      recall: r === null ? null : Math.round(r * 100),
+      band: r === null ? null : retentionBand(r),
+      lastSeenAt: lastSeen ? new Date(lastSeen).toISOString() : null,
+      dueInDays: m?.dueAt ? Math.floor((m.dueAt.getTime() - nowMs) / DAY_MS) : null,
+      attempts: s?.n ?? 0,
+      correct: s?.c ?? 0,
+      accuracy: s?.n ? Math.round((s.c / s.n) * 100) : null,
+      medianResponseMs: s?.rts.length ? Math.round(median(s.rts)) : null,
+    };
+  });
+}
+
+/** GET /dashboard/items: every concept in the bank with the learner's stats. */
+export async function getItems(userId: string, now = new Date()): Promise<ItemsResponse> {
+  const [qs, skillDocs, memDocs, attemptDocs] = await Promise.all([
+    questionsRepo.all(),
+    skillsRepo.all(),
+    memoriesRepo.forUser(userId),
+    attemptsRepo.listForUser(userId),
+  ]);
+  const order = new Map(skillDocs.map((s, i) => [s._id, i]));
+  const bank = new Map<string, { conceptId: string; skillId: string; label: string }>();
+  for (const q of qs) {
+    if (!bank.has(q.conceptId)) bank.set(q.conceptId, { conceptId: q.conceptId, skillId: q.skillId, label: q.answer || q.prompt });
+  }
+  const rows = [...bank.values()].sort(
+    (a, b) => (order.get(a.skillId) ?? 99) - (order.get(b.skillId) ?? 99),
+  );
+  return {
+    items: buildItems(rows, new Map(skillDocs.map((s) => [s._id, s.name])), memDocs, attemptDocs, now),
+  };
+}
+
 /** Local-time YYYY-MM-DD, so streaks and the calendar follow the learner's day. */
 function localDayKey(d: Date): string {
   const y = d.getFullYear();
@@ -410,12 +479,19 @@ function retentionByDay(
   mems: Array<{ intervalDays: number; lastReviewedAt?: Date | null }>,
   nowMs: number,
   days: number,
+  firstActiveMs: number | null = null,
 ): SeriesPoint[] {
   const out: SeriesPoint[] = [];
+  if (firstActiveMs === null) return out;
+  const firstDay = dayKey(new Date(firstActiveMs));
   for (let d = days - 1; d >= 0; d--) {
     const atMs = nowMs - d * DAY_MS;
+    // No points before the learner started.
+    if (dayKey(new Date(atMs)) < firstDay) continue;
+    // Only items already reviewed by that day count towards it.
     const vals = mems
-      .map((m) => retention(m.intervalDays, m.lastReviewedAt ? m.lastReviewedAt.getTime() : null, atMs))
+      .filter((m) => m.lastReviewedAt && m.lastReviewedAt.getTime() <= atMs)
+      .map((m) => retention(m.intervalDays, m.lastReviewedAt!.getTime(), atMs))
       .filter((r) => r > 0);
     if (!vals.length) continue;
     const mean = vals.reduce((s, r) => s + r, 0) / vals.length;
@@ -424,22 +500,26 @@ function retentionByDay(
   return out;
 }
 
+/**
+ * Median response time per day (one point per day, so the chart's axis never
+ * repeats a date when there were several sessions in one day).
+ */
 function medianResponsePerSession(
   sessions: Array<{ _id: unknown; startedAt: Date }>,
   attempts: Array<{ sessionId: unknown; responseTimeMs: number }>,
 ): SeriesPoint[] {
-  const bySession = new Map<string, number[]>();
+  const day = new Map(sessions.map((s) => [String(s._id), dayKey(s.startedAt)]));
+  const byDay = new Map<string, number[]>();
   for (const a of attempts) {
-    const key = String(a.sessionId);
-    const arr = bySession.get(key) ?? [];
+    const k = day.get(String(a.sessionId));
+    if (!k) continue;
+    const arr = byDay.get(k) ?? [];
     arr.push(a.responseTimeMs);
-    bySession.set(key, arr);
+    byDay.set(k, arr);
   }
-  return sessions
-    .map((s) => ({ s, arr: bySession.get(String(s._id)) ?? [] }))
-    .filter((x) => x.arr.length > 0)
-    .sort((a, b) => a.s.startedAt.getTime() - b.s.startedAt.getTime())
-    .map((x) => ({ date: dayKey(x.s.startedAt), value: Math.round(median(x.arr)) }));
+  return [...byDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, arr]) => ({ date, value: Math.round(median(arr)) }));
 }
 
 function median(xs: number[]): number {

@@ -11,6 +11,7 @@ import { QuestionModel, SkillModel } from '../src/db/models/index.js';
 import {
   DashboardSummaryResponse,
   InsightResponse,
+  ItemsResponse,
   NextUpResponse,
   ProjectionResponse,
 } from '@fyp/shared';
@@ -269,6 +270,22 @@ describe('dashboard', () => {
         expect(c.points[i]).toBeLessThanOrEqual(c.points[i - 1]!);
       }
     }
+  });
+
+  it('returns every concept in the bank with the learner stats (pillar pages)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/items');
+    expect(res.status).toBe(200);
+    const body = ItemsResponse.parse(res.body);
+    expect(body.items.length).toBeGreaterThan(0);
+    // Unique per concept, and at least one answered item by now.
+    expect(new Set(body.items.map((i) => i.conceptId)).size).toBe(body.items.length);
+    const answered = body.items.filter((i) => i.attempts > 0);
+    expect(answered.length).toBeGreaterThan(0);
+    for (const i of answered) {
+      expect(i.seen).toBe(true);
+      expect(i.correct).toBeLessThanOrEqual(i.attempts);
+    }
+    for (const i of body.items.filter((x) => !x.seen)) expect(i.recall).toBeNull();
   });
 
   it('falls back to the template insight without an API key (§6)', async () => {

@@ -1,44 +1,26 @@
-import type {
-  DashboardSummaryResponse,
-  InsightResponse,
-  NextUpResponse,
-  ProjectionResponse,
-  TopicOption,
-} from '@fyp/shared';
+import type { DashboardSummaryResponse, InsightResponse, TopicOption } from '@fyp/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useApi } from '../api/hooks.js';
-import { MetricCard, renderBold } from '../components/MetricCard.js';
-import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
+import { renderBold } from '../components/MetricCard.js';
+import { ActivityGrid, Delta, WeekCard } from '../components/metrics.js';
+import { useItems, useMe, useProjection, useSummary, useTopics } from './progress/queries.js';
 
 /**
- * Learner dashboard (§7.1, FR-50..53), in three tiers:
- *  1. Today: coach, one "start" action, daily goal, streak and this week.
- *  2. Progress: topic journey, where memory is heading, accuracy, retention.
- *  3. Details: the remaining proposal metrics, collapsed on phones.
- * Every number carries a comparison or a target, and topics link straight
- * into a focused practice session. The server computes all values and wording.
+ * Learner dashboard (§7.1, FR-50..53). Answers two questions only: what should
+ * I do today, and how am I doing? The Today row and the coach come first,
+ * then one tile per pillar (Memory, Topics, Accuracy & speed, Habits). Each
+ * tile carries one sentence and one small visual, and opens a pillar page
+ * that explains the numbers in depth.
  */
 export function DashboardPage() {
   const api = useApi();
-  const phone = useMediaQuery(PHONE);
-  const summary = useQuery({ queryKey: ['summary'], queryFn: () => api.getSummary() });
-  const nextUp = useQuery({ queryKey: ['next-up'], queryFn: () => api.getNextUp() });
-  const topics = useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
-  const projection = useQuery({ queryKey: ['projection'], queryFn: () => api.getProjection() });
+  const summary = useSummary();
+  const topics = useTopics();
+  const me = useMe();
+  const projection = useProjection();
+  const items = useItems();
   // Loaded separately so the metrics never wait on the AI (§6, NFR-02).
   const insight = useQuery({
     queryKey: ['insight'],
@@ -51,16 +33,24 @@ export function DashboardPage() {
   if (summary.isError || !summary.data) return <p className="error">Could not load your dashboard.</p>;
 
   const d = summary.data;
-  const chartH = phone ? 140 : 180;
+  const list = topics.data?.topics ?? [];
+  const bands = { at_risk: 0, fading: 0, strong: 0 };
+  for (const i of items.data?.items ?? []) if (i.band) bands[i.band] += 1;
+  const { dueToday, overdue } = d.revisionProgress.data;
+  const due = dueToday + overdue;
+  const lastRt = d.responseTime.data.at(-1);
 
   return (
     <div className="dash">
       <header className="dash-head">
-        <h1>{greeting()}{me.data ? `, ${me.data.displayName.split(' ')[0]}` : ''}</h1>
+        <h1>
+          {greeting()}
+          {me.data ? `, ${me.data.displayName.split(' ')[0]}` : ''}
+        </h1>
         <p className="muted">{todayLine(d)}</p>
       </header>
 
-      {/* ---------------- Tier 1: Today ---------------- */}
+      {/* ---------------- Today ---------------- */}
       <section className="tier tier-today" aria-label="Today">
         <StartCard summary={d} topics={topics.data?.topics} uncovered={topics.data?.uncoveredCount ?? 0} />
         <GoalRing done={d.revisionProgress.data.doneToday} goal={me.data?.dailyGoal ?? null} />
@@ -68,54 +58,64 @@ export function DashboardPage() {
         <InsightCard state={insight} />
       </section>
 
-      {/* ---------------- Tier 2: Progress ---------------- */}
+      {/* ---------------- Pillars ---------------- */}
       <h2 className="tier-title">Your progress</h2>
-      <section className="tier tier-progress" aria-label="Progress">
-        {topics.data && <TopicJourney topics={topics.data.topics} />}
-        {projection.data && <Projection data={projection.data} height={chartH + 40} phone={phone} />}
-        <OverallAccuracy data={d.overallAccuracy} h={d.highlights} height={chartH} />
-        <RetentionTrend data={d.retentionTrend} height={chartH} />
-        <MasteryOverTime data={d.masteryOverTime} height={chartH + 20} />
-      </section>
+      <section className="tier tier-pillars" aria-label="Progress">
+        <PillarTile
+          to="/progress/memory"
+          icon="🧠"
+          title="Memory"
+          sentence={projection.data?.sentence ?? d.revisionProgress.sentence}
+        >
+          <div className="tile-stats">
+            <TileStat n={due} label="due now" warn={due > 0} />
+            <TileStat n={bands.fading} label="fading" />
+            <TileStat n={bands.at_risk} label="at risk" warn={bands.at_risk > 0} />
+          </div>
+        </PillarTile>
 
-      {/* ---------------- Tier 3: Details ---------------- */}
-      <h2 className="tier-title">Details</h2>
-      <section className="tier tier-details" aria-label="Details">
-        <Collapsible title="Weak items" phone={phone}>
-          <WeakConcepts data={d.weakConcepts} />
-        </Collapsible>
-        {nextUp.data && (
-          <Collapsible title="What to review next" phone={phone}>
-            <NextUp data={nextUp.data} />
-          </Collapsible>
-        )}
-        <Collapsible title="Activity" phone={phone}>
-          <Activity h={d.highlights} />
-        </Collapsible>
-        <Collapsible title="Revision" phone={phone}>
-          <RevisionProgress data={d.revisionProgress} />
-        </Collapsible>
-        <Collapsible title="Response time" phone={phone}>
-          <ResponseTime data={d.responseTime} height={chartH - 20} />
-        </Collapsible>
-        <Collapsible title="Sessions" phone={phone}>
-          <LearningHistory data={d.learningHistory} topics={topics.data?.topics} />
-        </Collapsible>
+        <PillarTile
+          to="/progress/topics"
+          icon="🗺️"
+          title="Topics"
+          sentence={`You've opened **${list.filter((t) => t.uncovered).length} of ${list.length || 15}** topics and mastered **${list.filter((t) => t.status === 'mastered').length}**.`}
+        >
+          <TopicStrip topics={list} />
+        </PillarTile>
+
+        <PillarTile to="/progress/accuracy" icon="🎯" title="Accuracy & speed" sentence={d.overallAccuracy.sentence}>
+          <div className="tile-stats">
+            <div className="stat">
+              <span className="n">{d.overallAccuracy.data.percent}%</span>
+              <span className="l">right overall</span>
+              <Delta now={d.highlights.accuracyThisWeek} before={d.highlights.accuracyLastWeek} unit=" pts" />
+            </div>
+            <div className="stat">
+              <span className="n">{lastRt ? `${(lastRt.value / 1000).toFixed(1)}s` : '–'}</span>
+              <span className="l">typical answer</span>
+            </div>
+          </div>
+        </PillarTile>
+
+        <PillarTile
+          to="/progress/habits"
+          icon="📅"
+          title="Habits"
+          sentence={
+            d.highlights.streakDays > 0
+              ? `You're on a **${d.highlights.streakDays}-day** streak.`
+              : 'Practise today to start a streak.'
+          }
+        >
+          <ActivityGrid cells={d.highlights.activity.slice(-14)} className="calendar calendar-strip" />
+          <p className="muted tile-foot">Last 14 days</p>
+        </PillarTile>
       </section>
     </div>
   );
 }
 
 /* ============================== helpers ============================== */
-
-const STATUS_LABEL: Record<TopicOption['status'], string> = {
-  not_started: 'Not started',
-  weak: 'Needs work',
-  developing: 'Developing',
-  mastered: 'Mastered',
-};
-const GROUP_LABEL: Record<string, string> = { hiragana: 'Hiragana', vocabulary: 'N5 vocabulary' };
-const LINE_COLORS = ['var(--primary)', 'var(--accent)', 'var(--warn)', 'var(--ok)', 'var(--no)'];
 
 function greeting(now = new Date()): string {
   const h = now.getHours();
@@ -133,31 +133,6 @@ function todayLine(d: DashboardSummaryResponse): string {
   return 'A few minutes of practice today keeps it fresh.';
 }
 
-/** Signed change with an arrow, or null when there's nothing to compare. */
-function Delta({ now, before, unit = '' }: { now: number | null; before: number | null; unit?: string }) {
-  if (now === null || before === null) return null;
-  const diff = Math.round(now - before);
-  if (diff === 0) return <span className="delta flat">no change vs last week</span>;
-  const up = diff > 0;
-  return (
-    <span className={`delta ${up ? 'up' : 'down'}`}>
-      {up ? '▲' : '▼'} {Math.abs(diff)}
-      {unit} vs last week
-    </span>
-  );
-}
-
-/** On phones a <details> collapsed by default; elsewhere an always-open card. */
-function Collapsible({ title, phone, children }: { title: string; phone: boolean; children: ReactNode }) {
-  if (!phone) return <>{children}</>;
-  return (
-    <details className="metric collapsible">
-      <summary>{title}</summary>
-      <div className="collapsible-body">{children}</div>
-    </details>
-  );
-}
-
 function DashboardSkeleton() {
   return (
     <div className="dash" aria-busy="true" aria-label="Loading your dashboard">
@@ -170,7 +145,53 @@ function DashboardSkeleton() {
   );
 }
 
-/* ============================== Tier 1 ============================== */
+/** A whole-card link to a pillar page: one sentence, one small visual. */
+function PillarTile({
+  to,
+  icon,
+  title,
+  sentence,
+  children,
+}: {
+  to: string;
+  icon: string;
+  title: string;
+  sentence: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to} className="metric pillar-tile">
+      <h3>
+        <span aria-hidden>{icon}</span> {title}
+      </h3>
+      <p className="sentence">{renderBold(sentence)}</p>
+      <div className="tile-visual">{children}</div>
+      <span className="tile-more">See more →</span>
+    </Link>
+  );
+}
+
+function TileStat({ n, label, warn = false }: { n: number; label: string; warn?: boolean }) {
+  return (
+    <div className="stat">
+      <span className={`n ${warn ? 'n-warn' : ''}`}>{n}</span>
+      <span className="l">{label}</span>
+    </div>
+  );
+}
+
+/** One segment per topic, coloured by status; dashed when not opened. */
+function TopicStrip({ topics }: { topics: TopicOption[] }) {
+  return (
+    <div className="topic-strip" role="img" aria-label={`${topics.filter((t) => t.status === 'mastered').length} of ${topics.length} topics mastered`}>
+      {topics.map((t) => (
+        <span key={t.skillId} className={`seg status-${t.status} ${t.uncovered ? '' : 'unopened'}`} title={t.name} />
+      ))}
+    </div>
+  );
+}
+
+/* ============================== Today ============================== */
 
 function StartCard({
   summary,
@@ -227,7 +248,12 @@ function GoalRing({ done, goal }: { done: number; goal: number | null }) {
     <section className="metric goal-card">
       <h3>Daily goal</h3>
       <div className="goal-body">
-        <svg viewBox="0 0 100 100" className="goal-ring" role="img" aria-label={goal ? `${done} of ${goal} questions today` : `${done} questions today`}>
+        <svg
+          viewBox="0 0 100 100"
+          className="goal-ring"
+          role="img"
+          aria-label={goal ? `${done} of ${goal} questions today` : `${done} questions today`}
+        >
           <circle cx="50" cy="50" r={r} className="ring-bg" />
           <circle
             cx="50"
@@ -260,35 +286,8 @@ function GoalRing({ done, goal }: { done: number; goal: number | null }) {
   );
 }
 
-function WeekCard({ h }: { h: DashboardSummaryResponse['highlights'] }) {
-  return (
-    <section className="metric week-card">
-      <h3>This week</h3>
-      <div className="week-stats">
-        <div className="stat">
-          <span className="n">
-            {h.streakDays}
-            <span className="unit">{h.streakDays === 1 ? ' day' : ' days'}</span>
-          </span>
-          <span className="l">streak</span>
-        </div>
-        <div className="stat">
-          <span className="n">{h.questionsThisWeek}</span>
-          <span className="l">questions</span>
-          <Delta now={h.questionsThisWeek} before={h.questionsLastWeek} />
-        </div>
-        <div className="stat">
-          <span className="n">{h.accuracyThisWeek === null ? '–' : `${h.accuracyThisWeek}%`}</span>
-          <span className="l">accuracy</span>
-          <Delta now={h.accuracyThisWeek} before={h.accuracyLastWeek} unit=" pts" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function InsightCard({ state }: { state: { isLoading: boolean; data?: InsightResponse } }) {
-  // If the insight request fails entirely, show nothing: the cards carry their own sentences.
+  // If the insight request fails entirely, show nothing: the tiles carry their own sentences.
   if (!state.isLoading && !state.data) return null;
   return (
     <section className="metric insight-card" aria-live="polite">
@@ -310,398 +309,4 @@ function InsightCard({ state }: { state: { isLoading: boolean; data?: InsightRes
       )}
     </section>
   );
-}
-
-/* ============================== Tier 2 ============================== */
-
-function TopicJourney({ topics }: { topics: TopicOption[] }) {
-  const navigate = useNavigate();
-  const groups = new Map<string, TopicOption[]>();
-  for (const t of topics) groups.set(t.topic, [...(groups.get(t.topic) ?? []), t]);
-  const mastered = topics.filter((t) => t.status === 'mastered').length;
-  const uncovered = topics.filter((t) => t.uncovered).length;
-
-  return (
-    <MetricCard
-      title="Topic journey"
-      sentence={`You've opened **${uncovered} of ${topics.length}** topics and mastered **${mastered}**. Tap a topic to practise it.`}
-      className="journey-card"
-    >
-      {[...groups.entries()].map(([group, list]) => (
-        <div key={group} className="journey-group">
-          <h4 className="topic-group-title">{GROUP_LABEL[group] ?? group}</h4>
-          <ol className="journey">
-            {list.map((t) => (
-              <li key={t.skillId}>
-                <button
-                  className={`journey-step status-${t.status} ${t.uncovered ? '' : 'unopened'}`}
-                  onClick={() => navigate(`/practice?focus=${t.skillId}`)}
-                  title={`${t.name}: ${t.uncovered ? STATUS_LABEL[t.status] : 'New lesson'}`}
-                >
-                  <span className="journey-dot" aria-hidden>
-                    {t.status === 'mastered' ? '✓' : t.uncovered ? '' : '✨'}
-                  </span>
-                  <span className="journey-name">{t.name}</span>
-                  <span className="journey-meta">
-                    {t.uncovered ? STATUS_LABEL[t.status] : 'New lesson'}
-                    {t.dueCount > 0 && ` · ${t.dueCount} due`}
-                  </span>
-                  <span className="topic-bar" aria-hidden>
-                    <span style={{ width: `${t.masteryPercent ?? 0}%` }} />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ))}
-    </MetricCard>
-  );
-}
-
-function Projection({ data, height, phone }: { data: ProjectionResponse; height: number; phone: boolean }) {
-  const navigate = useNavigate();
-  const rows = data.days.map((day, i) => {
-    const row: Record<string, number | string> = { day: day === 0 ? 'Now' : `+${day}d` };
-    data.concepts.forEach((c, k) => (row[`c${k}`] = c.points[i]!));
-    return row;
-  });
-  return (
-    <MetricCard title="Where your memory is heading" sentence={data.sentence} className="projection-card">
-      {data.concepts.length > 0 && (
-        <>
-          <ResponsiveContainer width="100%" height={height}>
-            <LineChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="day" />
-              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} unit="%" />
-              <Tooltip />
-              <ReferenceLine y={50} strokeDasharray="4 4" stroke="var(--no)" label={phone ? undefined : { value: 'likely forgotten', position: 'insideBottomRight', fill: 'var(--muted)', fontSize: 11 }} />
-              {data.concepts.map((c, k) => (
-                <Line
-                  key={c.conceptId}
-                  type="monotone"
-                  dataKey={`c${k}`}
-                  name={c.label}
-                  stroke={LINE_COLORS[k % LINE_COLORS.length]}
-                  strokeWidth={2}
-                  dot={!phone}
-                  isAnimationActive={false}
-                />
-              ))}
-              {!phone && <Legend wrapperStyle={{ fontSize: 12 }} />}
-            </LineChart>
-          </ResponsiveContainer>
-          <div className="chip-row">
-            {data.concepts.map((c, k) => (
-              <button
-                key={c.conceptId}
-                className="chip"
-                disabled={!c.skillId}
-                onClick={() => c.skillId && navigate(`/practice?focus=${c.skillId}`)}
-              >
-                <span className="chip-dot" style={{ background: LINE_COLORS[k % LINE_COLORS.length] }} />
-                {c.label}
-                {c.forgetInDays !== null && <span className="muted"> · {c.forgetInDays === 0 ? 'now' : `${c.forgetInDays}d`}</span>}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </MetricCard>
-  );
-}
-
-function OverallAccuracy({
-  data,
-  h,
-  height,
-}: {
-  data: DashboardSummaryResponse['overallAccuracy'];
-  h: DashboardSummaryResponse['highlights'];
-  height: number;
-}) {
-  return (
-    <MetricCard title="Accuracy" sentence={data.sentence} className="accuracy-card">
-      <div className="big-row">
-        <span className="big-number">{data.data.percent}%</span>
-        <Delta now={h.accuracyThisWeek} before={h.accuracyLastWeek} unit=" pts" />
-      </div>
-      {data.data.trend.length > 1 ? (
-        <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={data.data.trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} />
-            <Tooltip />
-            <Line type="monotone" dataKey="value" name="Accuracy %" stroke="var(--primary)" strokeWidth={2} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="empty-hint">Practise on two different days to see your trend.</p>
-      )}
-    </MetricCard>
-  );
-}
-
-function RetentionTrend({ data, height }: { data: DashboardSummaryResponse['retentionTrend']; height: number }) {
-  return (
-    <MetricCard title="Memory strength" sentence={data.sentence} className="retention-card">
-      {data.data.length > 1 ? (
-        <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={data.data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} />
-            <Tooltip />
-            <Line type="monotone" dataKey="value" name="Memory %" stroke="var(--accent)" strokeWidth={2} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="empty-hint">This fills in as you review over a few days.</p>
-      )}
-    </MetricCard>
-  );
-}
-
-/** Okabe-Ito colours: colour-blind safe and readable on light and dark. */
-const LINE_COLOURS = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00'];
-const MAX_LINES = LINE_COLOURS.length;
-
-function MasteryOverTime({ data, height }: { data: DashboardSummaryResponse['masteryOverTime']; height: number }) {
-  const topics = data.data;
-  // Most recently practised topics first; show up to 4 by default.
-  const [picked, setPicked] = useState<string[] | null>(null);
-  const shown = picked ?? topics.slice(0, 4).map((t) => t.skillId);
-
-  const rows = useMemo(() => {
-    const byDate = new Map<string, Record<string, number | string>>();
-    for (const t of topics) {
-      if (!shown.includes(t.skillId)) continue;
-      for (const p of t.points) {
-        const row = byDate.get(p.date) ?? { date: p.date };
-        row[t.skillId] = p.value;
-        byDate.set(p.date, row);
-      }
-    }
-    return [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  }, [topics, shown]);
-
-  const toggle = (id: string) => {
-    const next = shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id].slice(-MAX_LINES);
-    setPicked(next);
-  };
-  const colourOf = (id: string) => LINE_COLOURS[Math.max(0, shown.indexOf(id)) % MAX_LINES];
-
-  return (
-    <MetricCard title="Mastery over time" sentence={data.sentence} className="mastery-time-card">
-      {rows.length > 1 ? (
-        <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} />
-            <Tooltip />
-            {topics
-              .filter((t) => shown.includes(t.skillId))
-              .map((t) => (
-                <Line
-                  key={t.skillId}
-                  type="monotone"
-                  dataKey={t.skillId}
-                  name={t.skillName}
-                  stroke={colourOf(t.skillId)}
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
-                  connectNulls
-                />
-              ))}
-          </LineChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="empty-hint">
-          {topics.length ? 'Practise on another day to see your topics grow.' : 'Practise a topic to start its line.'}
-        </p>
-      )}
-      {topics.length > 0 && (
-        <div className="chip-row" role="group" aria-label="Topics to show">
-          {topics.map((t) => {
-            const on = shown.includes(t.skillId);
-            return (
-              <button
-                key={t.skillId}
-                type="button"
-                className={on ? 'chip selected' : 'chip'}
-                aria-pressed={on}
-                onClick={() => toggle(t.skillId)}
-              >
-                {on && <span className="chip-dot" style={{ background: colourOf(t.skillId) }} />}
-                {t.skillName}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {topics.length > MAX_LINES && <p className="field-hint">Up to {MAX_LINES} topics at a time.</p>}
-    </MetricCard>
-  );
-}
-
-/* ============================== Tier 3 ============================== */
-
-function WeakConcepts({ data }: { data: DashboardSummaryResponse['weakConcepts'] }) {
-  const navigate = useNavigate();
-  return (
-    <MetricCard title="Weak items" sentence={data.sentence}>
-      {data.data.length > 0 ? (
-        <ul className="concept-list">
-          {data.data.map((w) => (
-            <li key={w.conceptId}>
-              <button
-                className={`concept-btn band-${w.band}`}
-                disabled={!w.skillId}
-                onClick={() => w.skillId && navigate(`/practice?focus=${w.skillId}`)}
-              >
-                <span>{w.label}</span>
-                <span className="concept-go" aria-hidden>
-                  Practise →
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty-hint">Nothing slipping right now.</p>
-      )}
-    </MetricCard>
-  );
-}
-
-function NextUp({ data }: { data: NextUpResponse }) {
-  return (
-    <MetricCard title="What to review next" sentence={data.sentence}>
-      <ul className="nextup-list">
-        {data.items.map((it) => (
-          <li key={`${it.reason}-${it.conceptId}`}>
-            <strong>{it.label}</strong>
-            <span className="muted"> · {it.reasonText.replace(/\*\*/g, '')}</span>
-          </li>
-        ))}
-      </ul>
-    </MetricCard>
-  );
-}
-
-/** 8-week activity calendar: columns are weeks, rows are days. */
-function Activity({ h }: { h: DashboardSummaryResponse['highlights'] }) {
-  const max = Math.max(1, ...h.activity.map((p) => p.value));
-  const level = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
-  const activeDays = h.activity.filter((p) => p.value > 0).length;
-  return (
-    <MetricCard
-      title="Activity"
-      sentence={`You practised on **${activeDays}** of the last ${h.activity.length} days.`}
-    >
-      <div className="calendar" role="img" aria-label={`Practised on ${activeDays} of the last ${h.activity.length} days`}>
-        {h.activity.map((p) => (
-          <span key={p.date} className={`cal-cell l${level(p.value)}`} title={`${p.date}: ${p.value} questions`} />
-        ))}
-      </div>
-      <div className="cal-legend muted">
-        Less
-        {[0, 1, 2, 3, 4].map((l) => (
-          <span key={l} className={`cal-cell l${l}`} />
-        ))}
-        More
-      </div>
-    </MetricCard>
-  );
-}
-
-function RevisionProgress({ data }: { data: DashboardSummaryResponse['revisionProgress'] }) {
-  const { dueToday, doneToday, overdue } = data.data;
-  return (
-    <MetricCard title="Revision" sentence={data.sentence}>
-      <div className="stat-row">
-        <div className="stat">
-          <span className="n">{doneToday}</span>
-          <span className="l">done today</span>
-        </div>
-        <div className="stat">
-          <span className="n">{dueToday}</span>
-          <span className="l">due today</span>
-        </div>
-        <div className="stat">
-          <span className={`n ${overdue > 0 ? 'n-warn' : ''}`}>{overdue}</span>
-          <span className="l">overdue</span>
-        </div>
-      </div>
-    </MetricCard>
-  );
-}
-
-function ResponseTime({ data, height }: { data: DashboardSummaryResponse['responseTime']; height: number }) {
-  const series = data.data.map((p) => ({ ...p, seconds: Math.round(p.value / 100) / 10 }));
-  return (
-    <MetricCard title="Response time" sentence={data.sentence}>
-      {series.length > 1 ? (
-        <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} />
-            <YAxis unit="s" />
-            <Tooltip />
-            <Line type="monotone" dataKey="seconds" name="Seconds per answer" stroke="var(--ok)" strokeWidth={2} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="empty-hint">Shows after your second session.</p>
-      )}
-    </MetricCard>
-  );
-}
-
-function LearningHistory({
-  data,
-  topics,
-}: {
-  data: DashboardSummaryResponse['learningHistory'];
-  topics: TopicOption[] | undefined;
-}) {
-  const name = new Map((topics ?? []).map((t) => [t.skillId, t.name]));
-  const focused = data.data.filter((s) => s.focusSkillId).length;
-  const mixed = data.data.length - focused;
-  return (
-    <MetricCard title="Sessions" sentence={data.sentence}>
-      {data.data.length > 0 && (
-        <>
-          <div className="mix-bar" role="img" aria-label={`${focused} focused, ${mixed} mixed sessions`}>
-            <span className="mix-focused" style={{ flex: focused || 0.0001 }} />
-            <span className="mix-mixed" style={{ flex: mixed || 0.0001 }} />
-          </div>
-          <p className="mix-legend muted">
-            <span className="chip-dot mix-focused" /> {focused} on one topic
-            <span className="chip-dot mix-mixed" /> {mixed} mixed
-          </p>
-          <ul className="history-list">
-            {data.data.slice(0, 8).map((s) => (
-              <li key={s.sessionId}>
-                <span className="h-date">{new Date(s.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                <span className="h-what">
-                  {s.focusSkillId ? name.get(s.focusSkillId) ?? s.focusSkillId : s.strategy === 'static' ? 'Baseline set' : 'Mixed'}
-                </span>
-                <span className="h-n">{s.answered} Q</span>
-                <span className="h-acc">{s.accuracy}%</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </MetricCard>
-  );
-}
-
-function shortDate(iso: string): string {
-  const [, m, d] = iso.split('-');
-  return m && d ? `${Number(d)}/${Number(m)}` : iso;
 }

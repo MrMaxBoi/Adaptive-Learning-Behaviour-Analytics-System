@@ -6,6 +6,11 @@ import { EducatorPage } from './pages/EducatorPage.js';
 import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SignInPage } from './pages/SignInPage.js';
+import { AccuracyPage } from './pages/progress/AccuracyPage.js';
+import { HabitsPage } from './pages/progress/HabitsPage.js';
+import { MemoryPage } from './pages/progress/MemoryPage.js';
+import { TopicDetailPage } from './pages/progress/TopicDetailPage.js';
+import { TopicsPage } from './pages/progress/TopicsPage.js';
 
 /**
  * Route table. Clerk's <SignedIn>/<SignedOut> gate the app: an unauthenticated
@@ -24,6 +29,11 @@ export function App() {
               <AppShell>
                 <Routes>
                   <Route path="/" element={<DashboardPage />} />
+                  <Route path="/progress/memory" element={<MemoryPage />} />
+                  <Route path="/progress/topics" element={<TopicsPage />} />
+                  <Route path="/progress/topics/:skillId" element={<TopicDetailPage />} />
+                  <Route path="/progress/accuracy" element={<AccuracyPage />} />
+                  <Route path="/progress/habits" element={<HabitsPage />} />
                   <Route path="/practice" element={<PracticePage />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/educator" element={<EducatorPage />} />
