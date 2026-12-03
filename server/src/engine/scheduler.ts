@@ -1,8 +1,8 @@
 import type { MemoryState } from '@fyp/shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const INITIAL_EASE = 2.5;
-const MIN_EASE = 1.3;
+export const INITIAL_EASE = 2.5;
+export const MIN_EASE = 1.3;
 
 /** A fresh concept the learner has never reviewed (§5.2). */
 export function newMemory(conceptId: string): MemoryState {

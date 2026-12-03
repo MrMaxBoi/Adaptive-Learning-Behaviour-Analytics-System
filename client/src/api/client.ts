@@ -7,6 +7,7 @@ import type {
   IntroResponse,
   IntroSeenResponse,
   ItemsResponse,
+  MemoryPageResponse,
   MeResponse,
   NextUpResponse,
   ProjectionResponse,
@@ -131,6 +132,7 @@ export function makeApi(getToken: GetToken) {
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
     getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
     getItems: () => request<ItemsResponse>(getToken, '/dashboard/items'),
+    getMemory: () => request<MemoryPageResponse>(getToken, '/dashboard/memory'),
     getVerdicts: () => request<VerdictsResponse>(getToken, '/dashboard/verdicts'),
 
     getClassOverview: (classCode: string) =>

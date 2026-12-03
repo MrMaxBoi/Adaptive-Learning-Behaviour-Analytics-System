@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Env } from '../config.js';
 import { getInsight } from '../services/ai-insight.service.js';
 import { getItems, getNextUp, getProjection, getSummary } from '../services/dashboard.service.js';
+import { getMemoryPage } from '../services/memory.service.js';
 import { getVerdicts } from '../services/verdict.service.js';
 
 /**
@@ -74,6 +75,16 @@ export function dashboardRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       res.json(await getItems(userId));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/memory  (Memory page: grouped items, history, engine walkthrough, timing check)
+  r.get('/memory', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getMemoryPage(userId));
     } catch (err) {
       next(err);
     }

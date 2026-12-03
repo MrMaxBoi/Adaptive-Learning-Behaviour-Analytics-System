@@ -33,3 +33,7 @@ export function useVerdicts() {
   const api = useApi();
   return useQuery({ queryKey: ['verdicts'], queryFn: () => api.getVerdicts() });
 }
+export function useMemory() {
+  const api = useApi();
+  return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory() });
+}

@@ -328,3 +328,29 @@ User feedback on the pillar pages: still "just numbers"; the learner has to work
 ### Verified
 - `tsc -b`, `vite build` pass. Unit: verdicts (8 new, incl. NFR-07 wording check), items, ai-insight (22). Integration: api + educator (29, 1 new for `/dashboard/verdicts`).
 - Not seen in a browser yet.
+
+## 2026-12-04: Memory page rebuilt (items first, then how the engine decides)
+
+### Why
+User review of the verdict-first Memory page: the top card ("coming back on time works") read as a vague claim, even to the author, and the page never showed how the engine actually works. The user wanted the weak items named, one consistent badge set, a per-item pop-up, and no separate "How we work this out" section when every card already has an ⓘ.
+
+### Done
+- **`GET /dashboard/memory`** (`server/src/services/memory.service.ts`, pure `buildMemoryPage`):
+  - Each item's answers are **replayed through `updateMemory`** from a fresh state, giving the grade, the gap and ease after every answer, and how the review sat against its due date (`first`, `early`, `on_time` within 1 day, `slightly_late` 1-2 days, `late` 2+ days). The integration test checks the replayed last gap equals the stored one.
+  - **Groups and badges:** Needs you now (✖ missed in 2 of the last 3 tries, or ⏰ due today/overdue), Coming up (📅 due within 7 days), Holding strong (✓). One plain "why" sentence per item.
+  - **On-time vs late check:** right answers on on-time vs late reviews, plus the mean memory estimate just before them. Status: `too_early` until 5 reviews in each group, `working` if on-time beats late by 10+ points, else `unclear`.
+  - **Session mix:** stage (via `buildSnapshot` + `determineStage`), `POOL_SHARES`, due-now items and weak topics.
+  - `INITIAL_EASE` and `MIN_EASE` are exported from the scheduler so the page shows the engine's real constants.
+- **Memory page** (`client/src/pages/progress/MemoryPage.tsx`, `client/src/components/memory.tsx`):
+  1. **Your items:** chips with the item in Japanese script, its reading, the badge, a memory bar and right/total; the Needs you now group carries the Review button.
+  2. **Item pop-up** on tap: memory now, next review, right x of y, usual speed, the answer history as dots with the gap the app chose between them, why it's there, Practise the topic, and a link to the engine card.
+  3. **How the app decides what you see:** the five rules in order (grade, next gap = last gap × ease, memory = ½^(days since ÷ gap), session mix, on-time vs late check), each worked through with one of the learner's own items.
+  4. **Details (collapsed):** sortable/filterable table of every item (memory, gap, next, right, ease), the forecast chart, and "Estimate vs what happened".
+  - Removed from this page: health bar, forgetting timeline, new this week, memory strength line, revision card, "studied once" box, and the "How we work this out" section (its content is in the ⓘ buttons and the engine card).
+
+### Known point for the report
+By the formula an item is at a 50% estimate on its due date, so on-time reviews are "expected" to be about half right. If real on-time results are much higher, the estimate is cautious. The Details card shows both numbers side by side; the report should say so rather than hide it.
+
+### Verified
+- `tsc -b`, `vite build` pass. Unit: memory-page (7 new: replay gaps/ease/timing for the き example, timing thresholds, grouping and order, on-time vs late status, session mix, NFR-07 wording, Japanese text extraction), scheduler, items. Integration: api (21, 1 new for `/dashboard/memory`).
+- Not seen in a browser yet.

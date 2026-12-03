@@ -1,6 +1,6 @@
 /** Engine core (SPEC.md §5): pure functions, no I/O, `now` always passed in. */
 export { gradeAnswer } from './grading.js';
-export { newMemory, updateMemory, DAY_MS } from './scheduler.js';
+export { newMemory, updateMemory, DAY_MS, INITIAL_EASE, MIN_EASE } from './scheduler.js';
 export {
   retention,
   projectRetention,

@@ -13,6 +13,7 @@ import {
   InsightResponse,
   ItemsResponse,
   VerdictsResponse,
+  MemoryPageResponse,
   NextUpResponse,
   ProjectionResponse,
 } from '@fyp/shared';
@@ -287,6 +288,20 @@ describe('dashboard', () => {
       expect(i.correct).toBeLessThanOrEqual(i.attempts);
     }
     for (const i of body.items.filter((x) => !x.seen)) expect(i.recall).toBeNull();
+  });
+
+  it('returns the Memory page: grouped items with replayed history (Memory pillar)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/memory');
+    expect(res.status).toBe(200);
+    const body = MemoryPageResponse.parse(res.body);
+    expect(body.items.length).toBeGreaterThan(0);
+    for (const i of body.items) {
+      expect(i.history.length).toBe(i.attempts);
+      expect(i.correct).toBeLessThanOrEqual(i.attempts);
+      // The last replayed gap is the gap the scheduler stored.
+      if (i.history.length) expect(i.history[i.history.length - 1]!.gapAfterDays).toBe(i.gapDays);
+    }
+    expect(body.exampleId).not.toBeNull();
   });
 
   it('returns a verdict for each pillar (dashboard + pillar pages)', async () => {

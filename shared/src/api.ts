@@ -305,6 +305,89 @@ export const ItemsResponse = z.object({ items: z.array(ItemDetail) });
 export type ItemsResponse = z.infer<typeof ItemsResponse>;
 
 /**
+ * GET /dashboard/memory: the Memory page. Every seen item grouped by what
+ * it needs, its full answer history replayed through the scheduler, a worked
+ * example of the engine's rules, the next session's mix, and the on-time vs
+ * late check measured from the learner's own reviews.
+ */
+export const AnswerGrade = z.enum(['wrong', 'slow', 'normal', 'fast']);
+export type AnswerGrade = z.infer<typeof AnswerGrade>;
+
+/** How a review sat against its due date: first sight, before, on time (<= 1 day after), a bit late (1-2 days), late (2+ days). */
+export const ReviewTiming = z.enum(['first', 'early', 'on_time', 'slightly_late', 'late']);
+export type ReviewTiming = z.infer<typeof ReviewTiming>;
+
+export const MemoryBadge = z.enum(['due', 'missed', 'soon', 'strong']);
+export type MemoryBadge = z.infer<typeof MemoryBadge>;
+
+export const MemoryHistoryStep = z.object({
+  at: z.string(),
+  correct: z.boolean(),
+  grade: AnswerGrade,
+  responseTimeMs: z.number().nonnegative(),
+  timing: ReviewTiming,
+  /** Gap the scheduler set after this answer, in days. */
+  gapAfterDays: z.number().nonnegative(),
+  /** Ease after this answer. */
+  ease: z.number(),
+});
+export type MemoryHistoryStep = z.infer<typeof MemoryHistoryStep>;
+
+export const MemoryItem = z.object({
+  conceptId: z.string(),
+  label: z.string(),
+  /** The item in Japanese script (e.g. "き", "ちち"), when the bank has it. */
+  display: z.string().nullable(),
+  skillId: z.string(),
+  skillName: z.string(),
+  group: z.enum(['now', 'soon', 'strong']),
+  badge: MemoryBadge,
+  /** Memory estimate right now, whole percent. */
+  recall: z.number().min(0).max(100),
+  gapDays: z.number().nonnegative(),
+  ease: z.number(),
+  dueAt: z.string().nullable(),
+  /** Whole days until due (0 = today, negative = overdue). */
+  dueInDays: z.number().int().nullable(),
+  attempts: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  medianResponseMs: z.number().nonnegative().nullable(),
+  /** Plain sentence: why the item is in its group. */
+  why: z.string(),
+  history: z.array(MemoryHistoryStep),
+});
+export type MemoryItem = z.infer<typeof MemoryItem>;
+
+const TimingGroup = z.object({
+  reviews: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  /** Mean memory estimate at the moment of those reviews, whole percent, or null. */
+  expected: z.number().min(0).max(100).nullable(),
+});
+
+export const MemoryPageResponse = z.object({
+  items: z.array(MemoryItem),
+  /** The item the engine walkthrough uses as its worked example, or null. */
+  exampleId: z.string().nullable(),
+  session: z.object({
+    stage: Stage,
+    shares: z.object({ review: z.number(), weak: z.number(), new: z.number(), reinforcement: z.number() }),
+    size: z.number().int().positive(),
+    dueNow: z.array(z.string()),
+    weakTopics: z.array(z.string()),
+  }),
+  timing: z.object({
+    status: z.enum(['working', 'unclear', 'too_early']),
+    onTime: TimingGroup,
+    late: TimingGroup,
+    /** Reviews needed in each group before a comparison is shown. */
+    minReviews: z.number().int().positive(),
+  }),
+  rules: z.object({ fastMs: z.number(), slowMs: z.number(), initialEase: z.number(), minEase: z.number() }),
+});
+export type MemoryPageResponse = z.infer<typeof MemoryPageResponse>;
+
+/**
  * GET /dashboard/verdicts: one verdict per pillar (Memory, Topics, Accuracy,
  * Habits). Status words come from fixed thresholds (server-side), so the same
  * data always gets the same word. Headlines and sentences are learner-safe
