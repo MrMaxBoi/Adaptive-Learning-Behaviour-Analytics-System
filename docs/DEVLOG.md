@@ -445,3 +445,17 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - **API:** `/dashboard/items` now returns `display` (the Japanese form) via `bankLabels`, so every item tile can show ちち + "father", including items not practised yet.
 
 **Verified:** server and client `tsc -b`; `items.test.ts` (3), `verdicts.test.ts` (8) and `api.integration.test.ts` (21) pass. Not run: the full suite and `vite build` (host memory low).
+
+## 2026-12-04: Topics feedback: one Practise button, no dotted strip, "?" becomes a legend
+
+**Why:** phone review. The header strip read as a dotted line and said nothing the count didn't (it was also all grey: segments were classed `mastered`, while the CSS expected `status-mastered`). The topic page had two buttons — Practise and a ▶ replay — and both landed on the practice picker. The "?" sheets were the same three generic paragraphs everywhere.
+
+**Done:**
+- Removed the 27-segment strip and the pace sentence under the Up next button.
+- **One Practise button.** The ▶ is gone; the topic page links to `/practice?focus=<id>&start=1`. The practice page auto-starts that topic — its lesson if it is new, a session if it is open — behind a "Getting your session ready…" card, so the picker no longer flashes or asks twice.
+- **Topics "?":** four badges from the learner's own wall (Mastered, Needs work / Developing, Not opened, N due) replace the prose.
+- **Topic "?":** the topic's own items as mini memory rings with readings, a `3 strong · 2 fading` count, and the topic's face in the modal title. The `?` ring is tinted by the topic's status.
+- The hero's `n of m seen` line is hidden when everything is seen and nothing is due; otherwise it stays (`2 of 10 seen · 2 due`).
+- No server change. The API still needs a restart from the previous entry for `/dashboard/items` to return `display`; until then the item tiles show the English label and the topic name.
+
+**Verified:** client `tsc -b` passes. Not run: full suite and `vite build` (host memory low).

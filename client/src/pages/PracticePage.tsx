@@ -50,6 +50,9 @@ export function PracticePage() {
   const [focus, setFocus] = useState<string | null>(() => params.get('focus'));
   /** `?lesson=1` (from a topic page) replays that topic's lesson once. */
   const [replayLesson, setReplayLesson] = useState(() => params.get('lesson') === '1');
+  /** `?start=1` (from a topic page): start that topic directly, without the picker. */
+  const [booting, setBooting] = useState(() => params.get('start') === '1');
+  const bootedRef = useRef(false);
   useEffect(() => {
     // Consume the param once so a later "All topics" choice isn't overridden.
     if (params.has('focus') || params.has('lesson')) setParams({}, { replace: true });
@@ -148,6 +151,19 @@ export function PracticePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayLesson, focusTopic]);
 
+  // Arriving from a topic page with "Practise": start that topic straight away
+  // (its lesson if it is new, a session if it is opened) instead of the picker.
+  useEffect(() => {
+    if (!booting || !topics.data || bootedRef.current) return;
+    if (!focusTopic) {
+      setBooting(false);
+      return;
+    }
+    bootedRef.current = true;
+    void start('adaptive').finally(() => setBooting(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booting, topics.data, focusTopic]);
+
   async function finishLesson() {
     if (!lesson) return;
     setLoading(true);
@@ -216,6 +232,15 @@ export function PracticePage() {
   }
 
   // ---- Render states --------------------------------------------------
+  if (booting && !lesson && !current) {
+    return (
+      <section className="card">
+        <h2>Getting your session ready…</h2>
+        <p className="muted">Picking the questions you need right now.</p>
+      </section>
+    );
+  }
+
   if (lesson) {
     return (
       <IntroLesson

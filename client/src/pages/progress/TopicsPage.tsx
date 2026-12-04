@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { TopicOption } from '@fyp/shared';
 import { InfoButton } from '../../components/MetricCard.js';
-import { GROUP_LABEL, MasteryOverTime } from '../../components/metrics.js';
-import { TopicBadge } from '../../components/topics.js';
+import { GROUP_LABEL, MasteryOverTime, STATUS_LABEL } from '../../components/metrics.js';
+import { TopicBadge, TopicLegend } from '../../components/topics.js';
 import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useSummary, useTopics, useVerdicts } from './queries.js';
 
@@ -31,6 +32,22 @@ export function TopicsPage() {
     list.find((t) => t.skillId === focusId) ?? list.find((t) => t.uncovered && t.dueCount > 0) ?? list.find((t) => !t.uncovered);
   const activeGroup = openGroup === undefined ? next?.topic ?? 'hiragana' : openGroup;
 
+  // Four real badges from this learner's wall, used as the "?" legend.
+  const legend: Array<{ topic: TopicOption; caption: string }> = [];
+  const mastered =
+    list.find((t) => t.status === 'mastered' && t.dueCount === 0) ?? list.find((t) => t.status === 'mastered');
+  if (mastered) legend.push({ topic: mastered, caption: 'Mastered' });
+  const weak = list.find((t) => t.status === 'weak') ?? list.find((t) => t.status === 'developing');
+  if (weak && !legend.some((e) => e.topic.skillId === weak.skillId)) {
+    legend.push({ topic: weak, caption: STATUS_LABEL[weak.status] });
+  }
+  const fresh = list.find((t) => !t.uncovered);
+  if (fresh && !legend.some((e) => e.topic.skillId === fresh.skillId)) {
+    legend.push({ topic: fresh, caption: 'Not opened' });
+  }
+  const due = list.find((t) => t.uncovered && t.dueCount > 0 && !legend.some((e) => e.topic.skillId === t.skillId));
+  if (due) legend.push({ topic: due, caption: `${due.dueCount} due` });
+
   return (
     <div className="dash pillar topics-page">
       <Link to="/" className="back-link">
@@ -41,14 +58,14 @@ export function TopicsPage() {
         <InfoButton
           title="Topics"
           info={{
-            shows: 'How far you are through the course, and what to pick up next.',
+            shows: 'How far you are through the course.',
             read: (
               <>
-                Each badge is one topic. The ring is <strong>mastery</strong>: full means mastered, a dashed edge means
-                not opened yet. A red dot means something in it is due.
+                <p>Each badge is one of your topics.</p>
+                <TopicLegend entries={legend} />
               </>
             ),
-            todo: 'Tap a badge to open its topic, or press the button to practise what is due.',
+            todo: 'Tap a badge to open it, or press Practise.',
           }}
         />
       </header>
@@ -57,11 +74,6 @@ export function TopicsPage() {
         <p className="topics-count">
           <b>{verdict.mastered}</b> of {verdict.total} mastered
         </p>
-        <div className="topics-strip" role="img" aria-label={`${verdict.mastered} of ${verdict.total} topics mastered`}>
-          {list.map((t) => (
-            <i key={t.skillId} className={`${t.status} ${t.uncovered ? '' : 'unopened'}`} title={t.name} />
-          ))}
-        </div>
       </section>
 
       <section className="upnext">
@@ -69,7 +81,6 @@ export function TopicsPage() {
         <button className="primary" onClick={() => navigate(verdict.action.to)}>
           {verdict.action.label}
         </button>
-        {verdict.comparison && <p className="upnext-note">{verdict.comparison}</p>}
       </section>
 
       <section className="topic-groups">

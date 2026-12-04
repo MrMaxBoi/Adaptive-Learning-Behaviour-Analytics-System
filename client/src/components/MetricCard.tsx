@@ -72,11 +72,16 @@ export function InfoButton({
   title,
   info,
   label,
+  icon,
+  className,
 }: {
   title: string;
   info: ReactNode | InfoSpec;
   /** Accessible label; defaults to "What does ... mean?". */
   label?: string;
+  /** Optional face shown in the pop-up title, so it is about this thing. */
+  icon?: ReactNode;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -85,7 +90,7 @@ export function InfoButton({
     <>
       <button
         type="button"
-        className="pill-btn"
+        className={`pill-btn ${className ?? ''}`}
         aria-haspopup="dialog"
         aria-label={label ?? `What does "${title}" mean?`}
         onClick={() => setOpen(true)}
@@ -94,7 +99,10 @@ export function InfoButton({
       </button>
       {open && (
         <Modal onClose={close} labelledBy={id} className="info-modal">
-          <h3 id={id} className="info-title">{title}</h3>
+          <h3 id={id} className={`info-title ${icon ? 'has-icon' : ''}`}>
+            {icon && <span className="info-title-icon" aria-hidden="true">{icon}</span>}
+            {title}
+          </h3>
           <InfoBody info={info} />
         </Modal>
       )}

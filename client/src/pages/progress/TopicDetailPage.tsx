@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { InfoButton } from '../../components/MetricCard.js';
 import { STATUS_LABEL } from '../../components/metrics.js';
 import { ItemSheet } from '../../components/memory.js';
-import { TopicMedal } from '../../components/topics.js';
+import { TopicItemLegend, TopicMedal } from '../../components/topics.js';
 import { useItems, useMemory, useTopics } from './queries.js';
 
 /**
@@ -29,8 +29,10 @@ export function TopicDetailPage() {
   const selected = openId ? memory.data?.items.find((i) => i.conceptId === openId) ?? null : null;
   const state = t.uncovered ? STATUS_LABEL[t.status] : 'New';
   const seenLine = items.isLoading
-    ? 'Loading items…'
-    : `${seen} of ${total} seen${t.dueCount > 0 ? ` · ${t.dueCount} due` : ''}`;
+    ? ''
+    : seen < total || t.dueCount > 0
+      ? `${seen} of ${total} seen${t.dueCount > 0 ? ` · ${t.dueCount} due` : ''}`
+      : '';
 
   return (
     <div className="dash pillar topic-page">
@@ -46,45 +48,34 @@ export function TopicDetailPage() {
             <span className={`topic-chip status-${t.status}`}>{state}</span>
             {t.masteryPercent !== null && <span className="topic-chip">{t.masteryPercent}%</span>}
           </div>
-          <p className="topic-hero-line">{seenLine}</p>
+          {seenLine && <p className="topic-hero-line">{seenLine}</p>}
         </div>
         <InfoButton
+          className={`topic-info status-${t.status}`}
+          icon={<TopicMedal topic={t} size="sm" />}
           title={t.name}
           info={{
-            shows: `Where you stand on ${t.name}, and every item it teaches.`,
+            shows: `Your mastery of ${t.name}, item by item.`,
             read: (
               <>
-                <strong>Mastery</strong> is how sure the app is that you know the topic. Under 50% needs work; from 95%
-                it is mastered. <strong>Seen</strong> counts the items you have answered at least once.
-                {t.recommendedLater && (
-                  <>
-                    {' '}
-                    This one is marked Recommended later because earlier topics aren&apos;t mastered yet. You can still
-                    practise it.
-                  </>
-                )}
+                <p>
+                  Each mini ring below is one item&apos;s memory; the big ring is the topic as a whole. Under 50% needs
+                  work, from 95% is mastered.
+                  {t.recommendedLater &&
+                    ' Recommended later means earlier topics aren’t mastered yet. You can still practise it.'}
+                </p>
+                {mine.length > 0 && <TopicItemLegend items={mine} />}
               </>
             ),
-            todo: 'Press Practise. The app chooses the items and the order, and explains each one as you go.',
+            todo: 'Press Practise. The app chooses the items and the order.',
           }}
         />
       </section>
 
       <div className="topic-actions">
-        <button className="primary" onClick={() => navigate(`/practice?focus=${t.skillId}`)}>
+        <button className="primary" onClick={() => navigate(`/practice?focus=${t.skillId}&start=1`)}>
           {t.uncovered ? 'Practise →' : 'Start the lesson →'}
         </button>
-        {t.uncovered && t.hasIntro && (
-          <button
-            type="button"
-            className="ghost topic-lesson"
-            aria-label="Replay the lesson"
-            title="Replay the lesson"
-            onClick={() => navigate(`/practice?focus=${t.skillId}&lesson=1`)}
-          >
-            ▶
-          </button>
-        )}
       </div>
 
       <section className="topic-items">
