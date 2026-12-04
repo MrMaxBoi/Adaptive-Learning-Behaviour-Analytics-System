@@ -370,3 +370,14 @@ By the formula an item is at a 50% estimate on its due date, so on-time reviews 
 **Known point for the report:** the race uses the app's own estimate, which the app plans with, so the app line sits near 100% by construction. The walkthrough says this and points to the simulation (learners whose memory does not follow the formula) as the real test. On the 6 local learners checked, the app kept 14 to 40 items by day 30 vs 1 to 13 on the fixed course, using 1.7 to 3.6 times as many reviews.
 
 **Verified:** `race.test.ts` (5) and `memory-page.test.ts` (7) pass; API integration tests (21) pass; client `tsc -b` and `vite build` pass.
+
+## 2026-12-04: Memory page tidy-up (table, page length, race rule, badges)
+
+- **Every item table:** columns are now Item, Status, Memory, Right (Gap, Next and Ease removed; the item pop-up still has gap and next review). Opens on All, weakest first. Sorts: Weakest, Most missed, By topic (with a topic row heading); "Due first" removed because with equal gaps it gives the same order as Weakest. Empty filters are hidden.
+- **Your items:** empty Coming up / Holding strong groups are hidden; both fold to one row of chips with "+N more". The badge key is one row with short labels; "Bar = memory now" lives in the card's "?".
+- **Race rule:** a missed item counts as remembered again only after its next right answer (`appOn` / `courseOn`), on both sides. The app line now ramps up over the first days instead of jumping on day 1 (local learner: 6, 6, 14 instead of 6, 14). New test in `race.test.ts`.
+- **✖ badge:** drawn with U+FE0E so iOS shows it in the badge colour, not as a grey emoji.
+
+Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, next-review calendar.
+
+**Verified:** `race.test.ts` (6) pass; client `tsc -b` and `vite build` pass.

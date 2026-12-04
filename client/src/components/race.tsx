@@ -26,7 +26,6 @@ export const EVAL_RESULT = {
   staticCoverage: 1,
 } as const;
 
-const REMEMBERED = 50;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const pctText = (x: number) => (x < 0.01 ? `${(x * 100).toFixed(2)}%` : `${(x * 100).toFixed(1)}%`);
 
@@ -84,14 +83,14 @@ export function RaceCard({ race, onOpen }: { race: MemoryRace; onOpen: () => voi
 }
 
 type RaceItem = MemoryRace['items'][number];
-const on = (vals: number[], d: number) => vals[d]! >= REMEMBERED;
+const on = (vals: boolean[], d: number) => vals[d]!;
 
 /** Kana tiles for one copy on one day: lit when still remembered. */
 function Tiles({ items, side, day }: { items: RaceItem[]; side: 'app' | 'course'; day: number }) {
   return (
     <span className="race-tiles">
       {items.map((i) => (
-        <span key={i.conceptId} className={on(i[side], day) ? 'race-tile on' : 'race-tile'} title={`${i.name}: ${i[side][day]}%`}>
+        <span key={i.conceptId} className={on(side === 'app' ? i.appOn : i.courseOn, day) ? 'race-tile on' : 'race-tile'} title={`${i.name}: ${i[side][day]}%`}>
           {i.name}
         </span>
       ))}
@@ -121,7 +120,7 @@ function pickExample(race: MemoryRace): RaceItem {
   let best = race.items[0]!;
   let bestDay = Infinity;
   for (const i of race.items) {
-    const d = i.course.findIndex((v, k) => v < REMEMBERED && on(i.app, k));
+    const d = i.courseOn.findIndex((v, k) => !v && on(i.appOn, k));
     if (d >= 0 && d < bestDay) [best, bestDay] = [i, d];
   }
   return best;
@@ -129,10 +128,10 @@ function pickExample(race: MemoryRace): RaceItem {
 
 /** One sentence for the slider: why an item is lit on one side and not the other. */
 function raceLine(race: MemoryRace, day: number): string {
-  const diff = race.items.find((i) => on(i.app, day) && !on(i.course, day));
+  const diff = race.items.find((i) => on(i.appOn, day) && !on(i.courseOn, day));
   if (!diff) return day === 0 ? 'Day 0: both copies remember the same items.' : `Day ${day}: no difference yet.`;
   let faded = -1;
-  for (let k = day; k > 0; k--) if (diff.course[k]! < REMEMBERED && diff.course[k - 1]! >= REMEMBERED) { faded = k; break; }
+  for (let k = day; k > 0; k--) if (!diff.courseOn[k] && diff.courseOn[k - 1]) { faded = k; break; }
   const nextCourse = diff.courseReviews.find((d) => d > day);
   const appBack = [...diff.appReviews].reverse().find((d) => d <= day);
   const parts = [
@@ -163,14 +162,14 @@ function RaceSlider({ race }: { race: MemoryRace }) {
 }
 
 /** 31 cells for one item: lit while remembered, a dot on days it came back. */
-function Strip({ vals, reviews, label }: { vals: number[]; reviews: number[]; label: string }) {
+function Strip({ vals, reviews, label }: { vals: boolean[]; reviews: number[]; label: string }) {
   const back = new Set(reviews);
   return (
     <div className="race-strip-row">
       <span className="race-strip-label">{label}</span>
       <span className="race-strip" role="img" aria-label={`${label}: came back on days ${reviews.join(', ') || 'none'}`}>
         {vals.map((v, d) => (
-          <span key={d} className={v >= REMEMBERED ? 'on' : ''}>{back.has(d) ? '●' : ''}</span>
+          <span key={d} className={v ? 'on' : ''}>{back.has(d) ? '●' : ''}</span>
         ))}
       </span>
     </div>
@@ -213,7 +212,7 @@ function buildRaceSteps(race: MemoryRace): Step[] {
             day for {race.days} days, your own usual amount. The only difference is <b>when each item comes back</b>.
           </p>
           <Lanes race={race} day={0} />
-          <p className="muted engine-note">Lit tiles are items you'd still likely remember (memory estimate 50% or more).</p>
+          <p className="muted engine-note">Lit tiles are items you'd still likely remember (memory estimate 50% or more). A missed item lights up again once it's answered right.</p>
         </>
       ),
     },
@@ -232,8 +231,8 @@ function buildRaceSteps(race: MemoryRace): Step[] {
           </p>
           <div className="race-strips">
             <p className="muted engine-note">{ex.name} over {race.days} days · ● came back · lit = remembered</p>
-            <Strip vals={ex.app} reviews={ex.appReviews} label="🧠 App" />
-            <Strip vals={ex.course} reviews={ex.courseReviews} label="📚 Course" />
+            <Strip vals={ex.appOn} reviews={ex.appReviews} label="🧠 App" />
+            <Strip vals={ex.courseOn} reviews={ex.courseReviews} label="📚 Course" />
           </div>
         </>
       ),

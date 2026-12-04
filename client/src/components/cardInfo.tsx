@@ -115,7 +115,7 @@ export const CARD_INFO: Record<string, InfoSpec> = {
     example: (
       <span className="info-example-row">
         <Pill cls="st-act">⏰ Due today</Pill>
-        <Pill cls="st-act">✖ Missed twice</Pill>
+        <Pill cls="st-act">{"\u2716\uFE0E"} Missed twice</Pill>
         <Pill cls="st-watch">📅 Due soon</Pill>
         <Pill cls="st-good">✓ Strong</Pill>
       </span>
@@ -124,7 +124,7 @@ export const CARD_INFO: Record<string, InfoSpec> = {
   },
   'Every item': {
     shows: 'Every item you\'ve practised in one table.',
-    read: 'Gap is how long the app waits before asking again. Ease is how fast that gap grows for this item (step 2 of "How it works").',
-    todo: 'Use the chips to filter and sort. Tap a row to open the item.',
+    read: 'Memory is the estimate for right now. Right is your correct answers out of all your answers for that item.',
+    todo: 'Weakest and Most missed show what to practise; By topic shows which row or set is weakest. Tap a row to open the item.',
   },
 };

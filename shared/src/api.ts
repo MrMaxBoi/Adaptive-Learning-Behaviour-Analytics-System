@@ -384,6 +384,9 @@ export const MemoryRace = z.object({
       /** Memory estimate (%) per day. */
       app: z.array(z.number()),
       course: z.array(z.number()),
+      /** Counted as remembered that day: estimate 50%+ and not waiting to be answered right after a miss. */
+      appOn: z.array(z.boolean()),
+      courseOn: z.array(z.boolean()),
       /** Days on which the item came back. */
       appReviews: z.array(z.number().int()),
       courseReviews: z.array(z.number().int()),

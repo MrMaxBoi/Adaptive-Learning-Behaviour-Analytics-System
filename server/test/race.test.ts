@@ -43,6 +43,17 @@ describe('buildRace', () => {
   it('is null with nothing to compare', () => {
     expect(buildRace({ items: [], courseOrder, totalAttempts: 0, perDay: 10, now })).toBeNull();
   });
+
+  it('counts a missed item again only after its next right answer', () => {
+    // Learned 5 days ago with a 1-day gap: overdue, so the day-0 review is a miss.
+    const r = buildRace({ items: [learned('a', 5)], courseOrder, totalAttempts: 100, perDay: 10, now })!;
+    const a = r.items[0]!;
+    expect(a.appReviews.slice(0, 2)).toEqual([0, 1]);
+    // Day 1: the estimate is back at 50% but it hasn't been answered right yet.
+    expect(a.app[1]).toBe(50);
+    expect(a.appOn.slice(0, 3)).toEqual([false, false, true]);
+    expect(r.app.remembered.slice(0, 3)).toEqual([0, 0, 1]);
+  });
 });
 
 describe('questionsPerDay', () => {

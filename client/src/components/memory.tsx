@@ -1,6 +1,7 @@
 import type { AnswerGrade, MemoryBadge, MemoryItem, MemoryPageResponse, Stage } from '@fyp/shared';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
 import { CARD_INFO } from './cardInfo.js';
 import { CardHead } from './MetricCard.js';
 import { Modal } from './Modal.js';
@@ -10,15 +11,18 @@ import { Modal } from './Modal.js';
  * (chips, pop-up, table), so an icon always means the same thing.
  */
 
-export const BADGE: Record<MemoryBadge, { icon: string; label: string; cls: string }> = {
-  due: { icon: '⏰', label: 'Due today', cls: 'st-act' },
-  missed: { icon: '✖', label: 'Missed twice', cls: 'st-act' },
-  soon: { icon: '📅', label: 'Due soon', cls: 'st-watch' },
-  strong: { icon: '✓', label: 'Strong', cls: 'st-good' },
+// U+FE0E asks for the plain-text ✖, so iOS draws it in the badge colour instead of a grey emoji.
+const CROSS = '\u2716\uFE0E';
+
+export const BADGE: Record<MemoryBadge, { icon: string; label: string; short: string; cls: string }> = {
+  due: { icon: '⏰', label: 'Due today', short: 'Due', cls: 'st-act' },
+  missed: { icon: CROSS, label: 'Missed twice', short: 'Missed', cls: 'st-act' },
+  soon: { icon: '📅', label: 'Due soon', short: 'Soon', cls: 'st-watch' },
+  strong: { icon: '✓', label: 'Strong', short: 'Strong', cls: 'st-good' },
 };
 
 export const GRADE: Record<AnswerGrade, { icon: string; label: string; cls: string }> = {
-  wrong: { icon: '✖', label: 'wrong', cls: 'st-act' },
+  wrong: { icon: CROSS, label: 'wrong', cls: 'st-act' },
   slow: { icon: '🐢', label: 'right but slow', cls: 'st-watch' },
   normal: { icon: '✓', label: 'right', cls: 'st-new' },
   fast: { icon: '⚡', label: 'right and fast', cls: 'st-good' },
@@ -57,15 +61,15 @@ export function Badge({ item, iconOnly = false }: { item: MemoryItem; iconOnly?:
   );
 }
 
+/** One-row key for the chips; the full meaning of each badge is in the card's "?". */
 export function BadgeLegend() {
   return (
-    <p className="mem-legend">
+    <p className="mem-legend" aria-label="Badge key">
       {(Object.keys(BADGE) as MemoryBadge[]).map((k) => (
-        <span key={k} className={`mem-badge ${BADGE[k].cls}`}>
-          {BADGE[k].icon} {BADGE[k].label}
+        <span key={k} className={`mem-badge ${BADGE[k].cls}`} title={BADGE[k].label}>
+          {BADGE[k].icon} {BADGE[k].short}
         </span>
       ))}
-      <span className="muted">Bar = memory now</span>
     </p>
   );
 }
@@ -91,23 +95,28 @@ export function ItemChip({ item, onOpen }: { item: MemoryItem; onOpen: (id: stri
   );
 }
 
-/** "Your items": grouped chips. The to-do list is the "Needs you now" group. */
+/** "Your items": grouped chips. The to-do list is the "Needs you now" group, shown in full. */
 export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id: string) => void }) {
   const navigate = useNavigate();
-  const [showAll, setShowAll] = useState(false);
+  const phone = useMediaQuery(PHONE);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const groups = [
     { key: 'now', title: 'Needs you now', cls: 'mem-sec-now' },
     { key: 'soon', title: 'Coming up', cls: 'mem-sec-soon' },
     { key: 'strong', title: 'Holding strong', cls: 'mem-sec-strong' },
   ] as const;
-  const LIMIT = 8;
+  // Coming up and Holding strong start folded to one row of chips.
+  const ROW = phone ? 3 : 6;
   return (
     <section className="metric span-all mem-items">
       <CardHead title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`} info={CARD_INFO['Your items']} />
       <BadgeLegend />
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g.key);
-        const shown = showAll || g.key === 'now' ? list : list.slice(0, LIMIT);
+        if (!list.length && g.key !== 'now') return null;
+        // Leave room for the "+N more" chip so the folded group stays on one row.
+        const cut = list.length > ROW ? ROW - 1 : ROW;
+        const shown = open[g.key] || g.key === 'now' ? list : list.slice(0, cut);
         return (
           <div key={g.key} className={`mem-sec ${g.cls}`}>
             <h4>
@@ -119,13 +128,13 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
                   <ItemChip key={i.conceptId} item={i} onOpen={onOpen} />
                 ))}
                 {shown.length < list.length && (
-                  <button type="button" className="mem-chip mem-more" onClick={() => setShowAll(true)}>
+                  <button type="button" className="mem-chip mem-more" onClick={() => setOpen((o) => ({ ...o, [g.key]: true }))}>
                     +{list.length - shown.length} more
                   </button>
                 )}
               </div>
             ) : (
-              <p className="muted mem-none">{g.key === 'now' ? 'Nothing needs you right now.' : 'None yet.'}</p>
+              <p className="muted mem-none">Nothing needs you right now.</p>
             )}
             {g.key === 'now' && list.length > 0 && (
               <button className="primary" onClick={() => navigate('/practice')}>
@@ -356,7 +365,7 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
         <>
           <p>Each answer gets a grade from whether you were right and how quickly you answered.</p>
           <p className="engine-badges">
-            <span className="mem-badge st-act">✖ wrong</span>
+            <span className="mem-badge st-act">{GRADE.wrong.icon} wrong</span>
             <span className="mem-badge st-watch">🐢 right, over {rules.slowMs / 1000} s</span>
             <span className="mem-badge st-new">✓ right</span>
             <span className="mem-badge st-good">⚡ right, under {rules.fastMs / 1000} s</span>
@@ -560,43 +569,38 @@ export function EngineStepper({ data, start, onClose }: { data: MemoryPageRespon
 }
 
 type Filter = 'all' | MemoryItem['group'];
-type Sort = 'weakest' | 'due' | 'missed';
+type Sort = 'weakest' | 'missed' | 'topic';
 
 const SORTS: Array<[Sort, string]> = [
   ['weakest', 'Weakest'],
-  ['due', 'Due first'],
   ['missed', 'Most missed'],
+  ['topic', 'By topic'],
 ];
 const SORT_HINT: Record<Sort, string> = {
   weakest: 'Lowest memory estimate first',
-  due: 'Items you need to review soonest first',
   missed: 'Most wrong answers first',
+  topic: 'Grouped by topic, weakest first within each',
 };
 const ROW_LIMIT = 10;
 
-/** Details: every item in a table. Starts on "Needs you now", 10 rows, with filter and sort chips. */
+/** Every item in one table: Item, Status, Memory, Right. Starts on All, weakest first. */
 export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (id: string) => void }) {
-  const hasNow = items.some((i) => i.group === 'now');
-  const [filter, setFilter] = useState<Filter>(hasNow ? 'now' : 'all');
+  const [filter, setFilter] = useState<Filter>('all');
   const [sortBy, setSortBy] = useState<Sort>('weakest');
   const [showAll, setShowAll] = useState(false);
   const rows = useMemo(() => {
     const list = items.filter((i) => filter === 'all' || i.group === filter);
-    const key = (i: MemoryItem): [number, number] =>
-      sortBy === 'weakest'
-        ? [i.recall, 0]
-        : sortBy === 'due'
-          ? [i.dueInDays ?? 999, i.recall]
-          : [-(i.attempts - i.correct), i.recall];
     return [...list].sort((a, b) => {
-      const [a1, a2] = key(a);
-      const [b1, b2] = key(b);
-      return a1 - b1 || a2 - b2;
+      if (sortBy === 'topic') return a.skillName.localeCompare(b.skillName) || a.recall - b.recall;
+      if (sortBy === 'missed') return b.attempts - b.correct - (a.attempts - a.correct) || a.recall - b.recall;
+      return a.recall - b.recall;
     });
   }, [items, filter, sortBy]);
   const shown = showAll ? rows : rows.slice(0, ROW_LIMIT);
   const count = (f: Filter) => items.filter((i) => f === 'all' || i.group === f).length;
-  const FILTERS: Array<[Filter, string]> = [['now', 'Needs you now'], ['soon', 'Coming up'], ['strong', 'Holding strong'], ['all', 'All']];
+  const FILTERS: Array<[Filter, string]> = (
+    [['all', 'All'], ['now', 'Needs you now'], ['soon', 'Coming up'], ['strong', 'Holding strong']] as Array<[Filter, string]>
+  ).filter(([f]) => f === 'all' || count(f) > 0);
   return (
     <section className="metric span-all">
       <CardHead title="Every item" info={CARD_INFO['Every item']} />
@@ -631,19 +635,21 @@ export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (i
         <div className="mem-table-wrap">
           <table className="mem-table">
             <thead>
-              <tr><th>Item</th><th>Status</th><th>Memory</th><th>Gap</th><th>Next</th><th>Right</th><th>Ease</th></tr>
+              <tr><th>Item</th><th>Status</th><th>Memory</th><th>Right</th></tr>
             </thead>
             <tbody>
-              {shown.map((i) => (
-                <tr key={i.conceptId} onClick={() => onOpen(i.conceptId)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(i.conceptId)}>
-                  <td><b>{nameOf(i)}</b> {i.display && <span className="muted">{i.label}</span>}</td>
-                  <td><Badge item={i} /></td>
-                  <td>{i.recall}%</td>
-                  <td>{days(i.gapDays)}</td>
-                  <td>{i.dueInDays === null ? '—' : i.dueInDays <= 0 ? 'today' : day(i.dueAt!)}</td>
-                  <td>{i.correct}/{i.attempts}</td>
-                  <td>{i.ease.toFixed(2)}</td>
-                </tr>
+              {shown.map((i, k) => (
+                <Fragment key={i.conceptId}>
+                  {sortBy === 'topic' && (k === 0 || shown[k - 1]!.skillName !== i.skillName) && (
+                    <tr className="mem-table-topic"><td colSpan={4}>{i.skillName}</td></tr>
+                  )}
+                  <tr onClick={() => onOpen(i.conceptId)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(i.conceptId)}>
+                    <td><b>{nameOf(i)}</b> {i.display && <span className="muted">{i.label}</span>}</td>
+                    <td><Badge item={i} /></td>
+                    <td>{i.recall}%</td>
+                    <td>{i.correct}/{i.attempts}</td>
+                  </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>
