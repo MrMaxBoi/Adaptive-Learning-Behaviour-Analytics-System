@@ -58,6 +58,8 @@ export const PublicQuestion = z.object({
   options: z.array(z.string()).length(4),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   reason: SelectionReason,
+  /** Why the engine picked it and what the answer will change (defined below). */
+  context: z.lazy(() => QuestionContext).optional(),
 });
 export type PublicQuestion = z.infer<typeof PublicQuestion>;
 
@@ -121,6 +123,18 @@ export const SubmitAnswerResponse = z.object({
   correct: z.boolean(),
   correctAnswer: z.string(),
   explanation: z.string(),
+  /** What the scheduler just did with this item (the "Adapted" line). */
+  adapted: z
+    .lazy(() =>
+      z.object({
+        /** Gap before this answer in days; null the first time the item is seen. */
+        gapBefore: z.number().nonnegative().nullable(),
+        gapAfter: z.number().nonnegative(),
+        grade: AnswerGrade,
+        dueAt: z.string(),
+      }),
+    )
+    .optional(),
 });
 export type SubmitAnswerResponse = z.infer<typeof SubmitAnswerResponse>;
 
@@ -129,6 +143,20 @@ export const FinishSessionResponse = z.object({
   answered: z.number().int().nonnegative(),
   correct: z.number().int().nonnegative(),
   avgResponseMs: z.number().nonnegative(),
+  /** What the engine did this session, for the summary. */
+  engine: z
+    .object({
+      /** Items that came back because they were due. */
+      cameBack: z.number().int().nonnegative(),
+      /** Items whose gap grew, biggest change first (up to 3). */
+      grew: z.array(z.object({ name: z.string(), before: z.number(), after: z.number() })),
+      grewCount: z.number().int().nonnegative(),
+      /** Items missed on their last answer: back tomorrow. */
+      reset: z.array(z.string()),
+      newItems: z.number().int().nonnegative(),
+      weakTopic: z.object({ name: z.string(), count: z.number().int().positive() }).nullable(),
+    })
+    .optional(),
 });
 export type FinishSessionResponse = z.infer<typeof FinishSessionResponse>;
 
@@ -511,3 +539,25 @@ export const EducatorOverviewResponse = z.object({
   stages: z.array(z.object({ stage: ClassStage, learners: z.number().int().nonnegative() })),
 });
 export type EducatorOverviewResponse = z.infer<typeof EducatorOverviewResponse>;
+
+/**
+ * Practice: why the engine put a question in the session, shown by the reason
+ * chip. `kind` picks the "Because -> So the app" picture; `item` is the same
+ * read model as the Memory page (null for an item never seen before).
+ */
+export const QuestionKind = z.enum(['missed', 'due', 'weak_topic', 'new', 'refresh']);
+export type QuestionKind = z.infer<typeof QuestionKind>;
+
+export const QuestionContext = z.object({
+  kind: QuestionKind,
+  item: MemoryItem.nullable(),
+  /** Gap (days) the scheduler would set on a right answer (normal speed) and on a wrong one. */
+  ifRightDays: z.number().nonnegative(),
+  ifWrongDays: z.number().nonnegative(),
+  /** Weak topic: its mastery and how many questions this session gives it. */
+  topic: z.object({ masteryPercent: z.number().int().min(0).max(100).nullable(), extra: z.number().int().nonnegative() }).nullable(),
+  /** New items: position among this session's new items (1-based) and how many there are. */
+  newIndex: z.number().int().positive().nullable(),
+  newCount: z.number().int().nonnegative(),
+});
+export type QuestionContext = z.infer<typeof QuestionContext>;

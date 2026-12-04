@@ -506,12 +506,12 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 | Method | Route | Purpose | FR |
 |---|---|---|---|
 | GET | /me | profile (JIT-provisioned on first call) | FR-01, FR-03 |
-| POST | /practice/sessions | build a session `{strategy?, focusSkillId?}` | FR-40–46 |
+| POST | /practice/sessions | build a session `{strategy?, focusSkillId?}`; each question carries `context` (why the engine picked it, the item's memory read model, the gap if right / if wrong) | FR-40–46, FR-42 |
 | GET | /practice/topics | topics with status, mastery, due count, uncovered flag | FR-44, FR-46 |
 | GET | /practice/topics/:skillId/intro | a topic's teaching lesson | FR-45 |
 | POST | /practice/topics/:skillId/intro-seen | mark a topic uncovered (idempotent) | FR-45, FR-46 |
-| POST | /practice/sessions/:id/answers | submit an answer | FR-10–30 |
-| POST | /practice/sessions/:id/finish | close a session | FR-12 |
+| POST | /practice/sessions/:id/answers | submit an answer; returns `adapted` (gap before and after, grade) | FR-10–30 |
+| POST | /practice/sessions/:id/finish | close a session; returns `engine` (came back, gaps grew, back tomorrow, weak topic, new) | FR-12 |
 | GET | /dashboard/summary | the 7 metrics | FR-50–51 |
 | GET | /dashboard/next-up | review list with reasons | FR-52 |
 | GET | /dashboard/projection | retention projection | FR-53 |

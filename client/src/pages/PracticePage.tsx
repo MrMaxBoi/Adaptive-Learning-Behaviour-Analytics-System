@@ -1,9 +1,11 @@
 import type { FinishSessionResponse, SkillIntro, StrategyName } from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
+import { ItemSheet } from '../components/memory.js';
+import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, promptShown } from '../components/practiceEngine.js';
 import { TopicPicker } from '../components/TopicPicker.js';
 import { usePractice } from '../store/practice.js';
 
@@ -77,9 +79,37 @@ export function PracticePage() {
   const current = questions[index];
   const isLast = index >= questions.length - 1;
 
+  /**
+   * The reason pop-up pauses the response timer (FR-11): time spent reading
+   * why a question is here must not turn a right answer into a "slow" one.
+   */
+  const [whyOpen, setWhyOpen] = useState(false);
+  const pausedMs = useRef(0);
+  const pausedAt = useRef<number | null>(null);
+  const openWhy = () => {
+    if (!lastResult) pausedAt.current = Date.now();
+    setWhyOpen(true);
+  };
+  const closeWhy = () => {
+    if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
+    pausedAt.current = null;
+    setWhyOpen(false);
+  };
+  /** After answering, "See its card" opens the item's full card from the Memory page. */
+  const [cardOpen, setCardOpen] = useState(false);
+  const memory = useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled: cardOpen });
+  const cardItem = cardOpen && current ? memory.data?.items.find((i) => i.conceptId === current.conceptId) ?? null : null;
+  /** One-time hint by the chip, until the learner taps it once. */
+  const [hintSeen, setHintSeen] = useState(() => localStorage.getItem('reasonHintSeen') === '1');
+
   // Stamp the render time whenever a fresh question appears (FR-11).
   useEffect(() => {
-    if (current && !lastResult) markShown();
+    if (current && !lastResult) {
+      markShown();
+      pausedMs.current = 0;
+      pausedAt.current = null;
+      setCardOpen(false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?._id, lastResult]);
 
@@ -147,11 +177,13 @@ export function PracticePage() {
 
   async function answer(option: string) {
     if (!sessionId || !current || submitting) return;
-    const elapsed = questionShownAt ? Date.now() - questionShownAt : 0;
+    const elapsed = questionShownAt ? Math.max(0, Date.now() - questionShownAt - pausedMs.current) : 0;
     setSubmitting(true);
     try {
       const res = await api.submitAnswer(sessionId, current._id, option, elapsed);
       recordResult(res, option);
+      // The item's card ("See its card") should show this answer.
+      void queryClient.invalidateQueries({ queryKey: ['memory'] });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not submit your answer.');
     } finally {
@@ -204,6 +236,7 @@ export function PracticePage() {
           You answered <strong>{summary.correct}</strong> of <strong>{summary.answered}</strong> correctly
           {focusName && <> in <strong>{focusName}</strong></>}.
         </p>
+        {summary.engine && <EngineSummary engine={summary.engine} />}
         <div className="row">
           <button className="primary" onClick={() => begin('adaptive')}>
             {focusName ? `Practise ${focusName} again` : 'Practise again'}
@@ -287,6 +320,9 @@ export function PracticePage() {
   }
 
   const pctThrough = Math.round(((index + (lastResult ? 1 : 0)) / questions.length) * 100);
+  const ctx = current.context;
+  // Pulse the chip only when the reason changes from the last question.
+  const pulse = !!ctx && (index === 0 || questions[index - 1]?.context?.kind !== ctx.kind);
 
   return (
     <section className="card">
@@ -300,6 +336,24 @@ export function PracticePage() {
       <div className="progress-bar">
         <span style={{ width: `${pctThrough}%` }} />
       </div>
+      {ctx && (
+        <div className="reason-row">
+          {!hintSeen && index === 0 && !lastResult && <span className="reason-hint">Why this one? Tap →</span>}
+          <ReasonChip
+            ctx={ctx}
+            pulse={pulse}
+            onOpen={() => {
+              // Before answering: the question-mode pop-up. After: the item's full card.
+              if (lastResult) setCardOpen(true);
+              else openWhy();
+              if (!hintSeen) {
+                localStorage.setItem('reasonHintSeen', '1');
+                setHintSeen(true);
+              }
+            }}
+          />
+        </div>
+      )}
       <h2 className="prompt">{current.prompt}</h2>
       {error && <p className="error">{error}</p>}
 
@@ -330,11 +384,16 @@ export function PracticePage() {
         <div className={`feedback ${lastResult.correct ? 'ok' : 'no'}`}>
           <strong>{lastResult.correct ? '✓ Correct' : '✕ Not quite'}</strong>
           <p>{lastResult.explanation}</p>
+          {lastResult.adapted && (
+            <AdaptedLine name={promptShown(current)} adapted={lastResult.adapted} onOpen={() => setCardOpen(true)} />
+          )}
           <button className="primary" onClick={advance}>
             {isLast ? 'Finish session' : 'Next question'}
           </button>
         </div>
       )}
+      {whyOpen && ctx && <QuestionSheet question={current} onClose={closeWhy} />}
+      {cardOpen && cardItem && <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} />}
     </section>
   );
 }

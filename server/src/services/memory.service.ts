@@ -258,6 +258,21 @@ export function buildMemoryPage(input: MemoryInput): Omit<MemoryPageResponse, 'r
   };
 }
 
+/** Label (romaji/English) and display (Japanese) for every concept, from its questions. */
+export function bankLabels(
+  qs: Array<{ conceptId: string; skillId: string; answer: string; prompt: string }>,
+): Map<string, { label: string; skillId: string; display: string | null }> {
+  const bank = new Map<string, { label: string; skillId: string; display: string | null }>();
+  for (const q of qs) {
+    const b = bank.get(q.conceptId) ?? { label: q.answer || q.prompt, skillId: q.skillId, display: null };
+    // Prefer a romaji/English answer as the label and Japanese text as the display.
+    if (!JP.test(q.answer) && JP.test(bank.get(q.conceptId)?.label ?? '')) b.label = q.answer;
+    b.display ??= japaneseOf(q.answer) ?? japaneseOf(q.prompt);
+    bank.set(q.conceptId, b);
+  }
+  return bank;
+}
+
 /** GET /dashboard/memory */
 export async function getMemoryPage(userId: string, now = new Date()): Promise<MemoryPageResponse> {
   const [qs, skillDocs, memDocs, attemptDocs, covDocs, snapshot] = await Promise.all([
@@ -268,14 +283,7 @@ export async function getMemoryPage(userId: string, now = new Date()): Promise<M
     coverageRepo.forUser(userId),
     buildSnapshot(userId),
   ]);
-  const bank = new Map<string, { label: string; skillId: string; display: string | null }>();
-  for (const q of qs) {
-    const b = bank.get(q.conceptId) ?? { label: q.answer || q.prompt, skillId: q.skillId, display: null };
-    // Prefer a romaji/English answer as the label and Japanese text as the display.
-    if (!JP.test(q.answer) && JP.test(bank.get(q.conceptId)?.label ?? '')) b.label = q.answer;
-    b.display ??= japaneseOf(q.answer) ?? japaneseOf(q.prompt);
-    bank.set(q.conceptId, b);
-  }
+  const bank = bankLabels(qs);
   const skillNames = new Map(skillDocs.map((s) => [s._id, s.name]));
   const weakTopics = covDocs
     .filter((c) => c.attempts > 0 && masteryStatus(c.pMastery, c.attempts) === 'weak')

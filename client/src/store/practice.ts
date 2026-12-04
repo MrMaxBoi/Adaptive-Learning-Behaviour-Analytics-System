@@ -1,4 +1,4 @@
-import type { PublicQuestion } from '@fyp/shared';
+import type { PublicQuestion, SubmitAnswerResponse } from '@fyp/shared';
 import { create } from 'zustand';
 
 /**
@@ -7,11 +7,7 @@ import { create } from 'zustand';
  * submit is sent with the answer. The store holds no answers or correctness —
  * that comes from the server per submission.
  */
-interface AnswerResult {
-  correct: boolean;
-  correctAnswer: string;
-  explanation: string;
-}
+type AnswerResult = SubmitAnswerResponse;
 
 interface PracticeState {
   sessionId: string | null;

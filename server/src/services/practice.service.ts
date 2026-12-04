@@ -1,6 +1,7 @@
 import type {
   CreateSessionResponse,
   FinishSessionResponse,
+  PlannedItem,
   Question,
   IntroResponse,
   IntroSeenResponse,
@@ -38,6 +39,8 @@ import {
   skills as skillsRepo,
   users as usersRepo,
 } from '../repositories/index.js';
+import { bankLabels, buildMemoryPage, gradeOf } from './memory.service.js';
+import { buildContexts, buildEngineSummary } from './practice-context.js';
 
 /**
  * Application service for the practice flow (§3.4). It loads state through the
@@ -133,12 +136,11 @@ export async function createSession(
   );
 
   const byId = new Map(bank.map((q) => [q._id, q]));
-  const questions = plan
-    .map((p) => {
-      const q = byId.get(p.questionId);
-      return q ? questionToPublic(q, p.reason) : null;
-    })
-    .filter((q): q is NonNullable<typeof q> => q !== null);
+  const planned = plan
+    .map((p) => ({ p, q: byId.get(p.questionId) }))
+    .filter((x): x is { p: (typeof plan)[number]; q: Question } => x.q !== undefined);
+  const contexts = await loadContexts(userId, bank, planned.map(({ p, q }) => ({ ...p, conceptId: q.conceptId, skillId: q.skillId })), now);
+  const questions = planned.map(({ p, q }, k) => ({ ...questionToPublic(q, p.reason), context: contexts[k] }));
 
   return {
     sessionId: String(session._id),
@@ -146,6 +148,39 @@ export async function createSession(
     focusSkillId,
     questions: questions as CreateSessionResponse['questions'],
   };
+}
+
+/** Reason-chip data for each planned question: the Memory page's read model, cut to these concepts. */
+async function loadContexts(
+  userId: string,
+  bank: Question[],
+  plan: Array<PlannedItem & { conceptId: string; skillId: string }>,
+  now: Date,
+) {
+  const ids = new Set(plan.map((p) => p.conceptId));
+  const [memDocs, attemptDocs, covDocs, skillDocs] = await Promise.all([
+    memoriesRepo.forUser(userId),
+    attemptsRepo.listForUser(userId),
+    coverageRepo.forUser(userId),
+    skillsRepo.all(),
+  ]);
+  const memories = memDocs.filter((m) => ids.has(m.conceptId));
+  const page = buildMemoryPage({
+    bank: bankLabels(bank),
+    skillNames: new Map(skillDocs.map((s) => [s._id, s.name])),
+    memories,
+    attempts: attemptDocs.filter((a) => ids.has(a.conceptId)),
+    stage: 'core_practice',
+    weakTopics: [],
+    now,
+  });
+  return buildContexts({
+    plan,
+    items: new Map(page.items.map((i) => [i.conceptId, i])),
+    memories: new Map(memories.map((m) => [m.conceptId, m])),
+    mastery: new Map(covDocs.filter((c) => c.attempts > 0).map((c) => [c.skillId, c.pMastery])),
+    now,
+  });
 }
 
 /**
@@ -312,7 +347,17 @@ export async function submitAnswer(
     answeredAt: now,
   });
 
-  return { correct, correctAnswer: q.answer, explanation: q.explanation };
+  return {
+    correct,
+    correctAnswer: q.answer,
+    explanation: q.explanation,
+    adapted: {
+      gapBefore: existing && existing.lastReviewedAt ? existing.intervalDays : null,
+      gapAfter: nextMemory.intervalDays,
+      grade: gradeOf(quality),
+      dueAt: new Date(nextMemory.dueAt!).toISOString(),
+    },
+  };
 }
 
 /** POST /practice/sessions/:id/finish (FR-12). Compute and store the summary. */
@@ -338,5 +383,8 @@ export async function finishSession(
 
   const summary = { answered, correct, avgResponseMs };
   await sessionsRepo.finish(sessionId, summary, now);
-  return summary;
+  const [qs, skillDocs] = await Promise.all([questionsRepo.all(), skillsRepo.all()]);
+  const names = new Map([...bankLabels(qs)].map(([id, b]) => [id, b.display ?? b.label]));
+  const engine = buildEngineSummary(sessionId, all, names, new Map(skillDocs.map((s) => [s._id, s.name])));
+  return { ...summary, engine };
 }

@@ -184,7 +184,7 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
  * 100%), dashed from today to its due date and a little beyond, and a faint
  * line for "if you had never reviewed it after the first answer".
  */
-export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
+export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; compact?: boolean }) {
   const h = item.history;
   if (!h.length) return null;
   const DAY = 86_400_000;
@@ -193,7 +193,7 @@ export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
   const due = item.dueAt ? new Date(item.dueAt).getTime() : null;
   const lastT = Math.max(now, due ?? now);
   const end = Math.max(lastT + Math.max(2 * DAY, (lastT - t0) * 0.2), t0 + 3 * DAY);
-  const W = 460, H = 96, L = 8, T = 18;
+  const W = 460, H = compact ? 64 : 96, L = 8, T = 18;
   const x = (t: number) => L + ((t - t0) / (end - t0)) * W;
   const y = (r: number) => T + (1 - r) * H;
   const r = (since: number, gap: number) => Math.pow(2, -since / DAY / Math.max(gap, 0.5));
@@ -241,15 +241,19 @@ export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
         <text x={L} y={T + H + 18} className="mg-axis">{shortDay(t0)}</text>
         <text x={L + W} y={T + H + 18} textAnchor="end" className="mg-axis">{shortDay(end)}</text>
       </svg>
-      <figcaption className="mg-legend">
-        <span><i className="mg-key mg-key-past" /> your reviews</span>
-        <span><i className="mg-key mg-key-future" /> from today</span>
-        <span><i className="mg-key mg-key-never" /> with no reviews</span>
-      </figcaption>
-      <p className="mg-caption">
-        {graphCaption(item)}
-        {due !== null && due > now && <> It reaches 50% around {shortDay(due)}, when it's due.</>}
-      </p>
+      {!compact && (
+        <>
+          <figcaption className="mg-legend">
+            <span><i className="mg-key mg-key-past" /> your reviews</span>
+            <span><i className="mg-key mg-key-future" /> from today</span>
+            <span><i className="mg-key mg-key-never" /> with no reviews</span>
+          </figcaption>
+          <p className="mg-caption">
+            {graphCaption(item)}
+            {due !== null && due > now && <> It reaches 50% around {shortDay(due)}, when it's due.</>}
+          </p>
+        </>
+      )}
     </figure>
   );
 }
@@ -269,7 +273,7 @@ export function graphCaption(item: MemoryItem): string {
 }
 
 /** The memory bar with the dashed 50% "due" line, as used in "Because" boxes. */
-function DueBar({ recall, colour }: { recall: number; colour: string }) {
+export function DueBar({ recall, colour }: { recall: number; colour: string }) {
   return (
     <span className="why-bar" aria-hidden="true">
       <i style={{ width: `${recall}%`, background: colour }} />
@@ -377,7 +381,7 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
 }
 
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
-export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onClose: () => void; onExplain: () => void }) {
+export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: MemoryItem; onClose: () => void; onExplain?: () => void; actions?: boolean }) {
   const navigate = useNavigate();
   const last = item.history[item.history.length - 1];
   const next =
@@ -401,14 +405,16 @@ export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onCl
       <ItemMemoryGraph item={item} />
       <h4 className="mem-sheet-h">History</h4>
       <HistorySteps item={item} />
-      <div className="mem-sheet-actions">
+      {actions && <div className="mem-sheet-actions">
         <button className="primary" onClick={() => navigate(`/practice?focus=${item.skillId}`)}>
           Practise {item.skillName} →
         </button>
-        <button className="link-btn" onClick={onExplain}>
-          How is this worked out?
-        </button>
-      </div>
+        {onExplain && (
+          <button className="link-btn" onClick={onExplain}>
+            How is this worked out?
+          </button>
+        )}
+      </div>}
     </Modal>
   );
 }

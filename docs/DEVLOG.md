@@ -381,3 +381,14 @@ By the formula an item is at a 50% estimate on its due date, so on-time reviews 
 Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, next-review calendar.
 
 **Verified:** `race.test.ts` (6) pass; client `tsc -b` and `vite build` pass.
+
+## 2026-12-04: Practice Phase B: the engine visible during practice
+
+**Why:** supervisor feedback asked to show the system working. The engine already stored a reason per question, but practice never showed it.
+
+**Done:**
+- Each session question carries `context` (`server/src/services/practice-context.ts`, pure): a kind (missed, due, weak topic, new, refresher) from the stored reason plus the item badge, the Memory page's item read model, the gap a right (normal speed) or wrong answer would set, the weak topic's mastery and how many questions it gets, and new-item numbering.
+- Answers return `adapted` (gap before and after, grade); finish returns `engine` (came back when due, gaps that grew, back tomorrow, weak topic, new items), both from the scheduler's own replay.
+- Practice screen: a "⚙️ reason" chip top right (pulses only when the reason changes; one-time "Why this one?" hint). Before answering it opens the item pop-up in question mode: Japanese only (no reading or topic name, so it cannot give the answer away), Because → So the app first, ✓ If right and ✖ If wrong tiles, a short graph. The response timer pauses while it is open, so reading it never makes an answer "slow". After answering, an "⚙️ Adapted" line says what the scheduler did and opens the item's full card. The session summary gains "What the app did".
+
+**Verified:** `practice-context.test.ts` (5), memory and race tests (18 total) and API integration tests (21) pass; client `tsc -b` and `vite build` pass.
