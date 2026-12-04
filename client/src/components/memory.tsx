@@ -217,7 +217,6 @@ export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
   const nowR = r(now - lastAt, last.gapAfterDays);
   const shortDay = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const name = nameOf(item);
-  const g0 = h[0]!.gapAfterDays;
   return (
     <figure className="mem-graph">
       <svg viewBox={`0 0 ${W + 2 * L} ${T + H + 22}`} role="img" aria-label={`Memory estimate for ${name}: ${item.recall}% now${item.dueAt ? `, due ${shortDay(due!)}` : ''}`}>
@@ -248,12 +247,132 @@ export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
         <span><i className="mg-key mg-key-never" /> with no reviews</span>
       </figcaption>
       <p className="mg-caption">
-        {h.length > 1
-          ? `Each review brings ${name} back to full strength, and the app now waits ${days(item.gapDays)} (first time: ${days(g0)}), so it fades more slowly.`
-          : `You've answered ${name} once. Each review from now on makes it fade more slowly.`}
+        {graphCaption(item)}
         {due !== null && due > now && <> It reaches 50% around {shortDay(due)}, when it's due.</>}
       </p>
     </figure>
+  );
+}
+
+/** Caption that matches what last happened to the gap: grew, reset after a miss, or stayed. */
+export function graphCaption(item: MemoryItem): string {
+  const h = item.history;
+  const name = nameOf(item);
+  const last = h[h.length - 1];
+  if (!last) return '';
+  if (!last.correct) return `You missed ${name} last time, so the app brings it back after ${days(last.gapAfterDays)}.`;
+  if (h.length === 1) return `You've answered ${name} once. Each right answer from now on makes it fade more slowly.`;
+  const prev = h[h.length - 2]!.gapAfterDays;
+  if (last.gapAfterDays > prev)
+    return `Each right answer makes ${name} fade more slowly: the app now waits ${days(last.gapAfterDays)}, up from ${days(prev)}.`;
+  return `The app waits ${days(last.gapAfterDays)} before asking again.`;
+}
+
+/** The memory bar with the dashed 50% "due" line, as used in "Because" boxes. */
+function DueBar({ recall, colour }: { recall: number; colour: string }) {
+  return (
+    <span className="why-bar" aria-hidden="true">
+      <i style={{ width: `${recall}%`, background: colour }} />
+      <b />
+    </span>
+  );
+}
+
+/** One "Because → So the app" pair. Both sides: a picture or big value, then a caption of a few words. */
+export function WhyPair({ because, so, label }: { because: ReactNode; so: ReactNode; label: string }) {
+  return (
+    <div className="why" role="group" aria-label={label}>
+      <div className="why-box" aria-hidden="true">
+        <span className="why-cap">Because</span>
+        {because}
+      </div>
+      <span className="why-arrow" aria-hidden="true">→</span>
+      <div className="why-box" aria-hidden="true">
+        <span className="why-cap">So the app</span>
+        {so}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Why an item sits in its group, as a picture instead of a sentence. Each
+ * badge always uses the same "because" picture (answer dots, the memory bar,
+ * or a streak) and the same "so the app" value (a gap, a day, or growing gaps).
+ * The sentence stays as the screen-reader label.
+ */
+export function WhyBlock({ item }: { item: MemoryItem }) {
+  const h = item.history;
+  const last = h[h.length - 1];
+  const since = last ? Math.max(0, Math.floor((Date.now() - new Date(last.at).getTime()) / 86_400_000)) : 0;
+  let streak = 0;
+  for (let k = h.length - 1; k >= 0 && h[k]!.correct; k--) streak += 1;
+  const dots = (steps: typeof h) => (
+    <span className="why-dots">
+      {steps.map((s, k) => (
+        <span key={k} className={`mem-dot ${GRADE[s.grade].cls}`}>{GRADE[s.grade].icon}</span>
+      ))}
+    </span>
+  );
+  const big = (v: ReactNode, cap: string) => (
+    <>
+      <span className="why-big">{v}</span>
+      <span className="why-sm">{cap}</span>
+    </>
+  );
+
+  if (item.badge === 'missed') {
+    const tries = h.slice(-3);
+    return (
+      <WhyPair
+        label={item.why}
+        because={<>{dots(tries)}<span className="why-sm">your last {tries.length} tries</span></>}
+        so={big(`↻ ${days(item.gapDays)}`, 'keeps it close')}
+      />
+    );
+  }
+  if (item.badge === 'due') {
+    const overdue = item.dueInDays !== null && item.dueInDays < 0 ? -item.dueInDays : 0;
+    return (
+      <WhyPair
+        label={item.why}
+        because={<><DueBar recall={item.recall} colour="var(--no)" /><span className="why-sm">{item.recall}% · seen {since === 0 ? 'today' : `${days(since)} ago`}</span></>}
+        so={big('⏰ Today', overdue ? `overdue ${days(overdue)}` : 'before it fades')}
+      />
+    );
+  }
+  if (item.badge === 'soon') {
+    const inDays = Math.max(1, item.dueInDays ?? 1);
+    return (
+      <WhyPair
+        label={item.why}
+        because={<><DueBar recall={item.recall} colour="var(--warn)" /><span className="why-sm">{item.recall}% · fading slowly</span></>}
+        so={big(`📅 ${item.dueAt ? weekday(item.dueAt) : '—'}`, `in ${days(inDays)}`)}
+      />
+    );
+  }
+  // Strong: the right-in-a-row streak, and the gaps it has earned (last 3 distinct).
+  const gaps: number[] = [];
+  for (const s of h.slice(h.length - streak)) if (gaps[gaps.length - 1] !== s.gapAfterDays) gaps.push(s.gapAfterDays);
+  const shownGaps = gaps.slice(-3);
+  return (
+    <WhyPair
+      label={item.why}
+      because={<>{dots(h.slice(-Math.min(Math.max(streak, 1), 3)))}<span className="why-sm">{streak > 1 ? `${streak} right in a row` : 'right last time'}</span></>}
+      so={
+        <>
+          <span className="why-gaps">
+            {shownGaps.map((g, k) => (
+              <Fragment key={k}>
+                {k > 0 && <span className="why-gap-arrow">→</span>}
+                <span className="why-gap">{k === shownGaps.length - 1 ? `${g} d` : g}</span>
+              </Fragment>
+            ))}
+          </span>
+          <span className="why-sm">{shownGaps.length > 1 ? 'waits longer each time' : `waits ${days(item.gapDays)}`}</span>
+        </>
+      }
+    />
   );
 }
 
@@ -271,6 +390,7 @@ export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onCl
         <div className="muted mem-sheet-topic">{item.skillName}</div>
       </div>
       <Badge item={item} />
+      <WhyBlock item={item} />
       <div className="mem-stats">
         <div><span>Memory now</span><b>{item.recall}%</b><small>estimate</small></div>
         <div><span>Next review</span><b>{next}</b><small>every {days(item.gapDays)}</small></div>
@@ -281,7 +401,6 @@ export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onCl
       <ItemMemoryGraph item={item} />
       <h4 className="mem-sheet-h">History</h4>
       <HistorySteps item={item} />
-      <p className="mem-why"><strong>Why it's here:</strong> {item.why}</p>
       <div className="mem-sheet-actions">
         <button className="primary" onClick={() => navigate(`/practice?focus=${item.skillId}`)}>
           Practise {item.skillName} →
