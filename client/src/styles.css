@@ -1744,3 +1744,22 @@ button:disabled { opacity: 0.55; cursor: default; }
 .build-answer { margin: -6px 0 0; font-size: 14px; }
 .build-answer b { font-size: 20px; }
 .build-actions { justify-content: flex-end; }
+.type-answer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.type-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+.type-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.type-input.ok { border-color: var(--ok-border); background: var(--ok-soft); }
+.type-input.no { border-color: var(--no-border); background: var(--no-soft); }
+.type-answer .primary { min-height: 52px; }
+.type-note { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+.type-answer:has(.type-input:disabled) { grid-template-columns: 1fr; }

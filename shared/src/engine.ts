@@ -32,6 +32,10 @@ export const DEFAULT_GRADING: GradingConfig = { fastMs: 4000, slowMs: 12000 };
 export function gradingFor(type: string, answer: string, base: GradingConfig = DEFAULT_GRADING): GradingConfig {
   if (type === 'listen') return { fastMs: base.fastMs + 1500, slowMs: base.slowMs + 3000 };
   if (type === 'lookalike') return { fastMs: base.fastMs + 1000, slowMs: base.slowMs + 2000 };
+  if (type === 'type') {
+    const letters = answer.length;
+    return { fastMs: base.fastMs + 1000 + 400 * letters, slowMs: base.slowMs + 2500 + 1000 * letters };
+  }
   if (type === 'build') {
     const tiles = [...answer].length;
     return { fastMs: base.fastMs + 1200 * tiles, slowMs: base.slowMs + 2500 * tiles };

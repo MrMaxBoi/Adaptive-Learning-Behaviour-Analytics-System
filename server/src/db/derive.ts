@@ -9,20 +9,25 @@
  *  - listen    (kana + words, difficulty 2): hear it, pick it.
  *  - lookalike (kana, difficulty 3): the options are kana that look alike.
  *  - build     (words, difficulty 2): tap the kana tiles in order.
+ *  - type      (kana + words, difficulty 3): type the romaji reading.
  */
 
 export interface SeedQuestion {
   _id: string;
   skillId: string;
   conceptId: string;
-  type: 'mcq' | 'listen' | 'lookalike' | 'build';
+  type: 'mcq' | 'listen' | 'lookalike' | 'build' | 'type';
   prompt: string;
   options: string[];
   answer: string;
   explanation: string;
   difficulty: 1 | 2 | 3;
   say?: string | null;
+  accept?: string[];
 }
+
+/** Typed answers that also count as right, by kana (を is often typed "o"). */
+const ALSO_ACCEPT: Record<string, string[]> = { を: ['o'] };
 
 /** Groups of hiragana that learners commonly confuse. */
 export const LOOKALIKES: string[][] = [
@@ -85,6 +90,24 @@ export function deriveQuestions(authored: SeedQuestion[]): SeedQuestion[] {
   for (const base of reverse) {
     const id = base._id.replace(/-[a-z]$/, '');
     const kana = isKanaConcept(base);
+
+    // Type it: the romaji reading. Kana: the quoted reading in the prompt.
+    // Words: the romaji in brackets in the explanation, e.g. "みず (mizu) means".
+    const romaji = kana ? quoted(base.prompt) : base.explanation.match(/\(([a-z' -]+)\)/)?.[1] ?? null;
+    if (romaji) {
+      out.push({
+        _id: `${id}-t`,
+        skillId: base.skillId,
+        conceptId: base.conceptId,
+        type: 'type',
+        prompt: kana ? `Type the romaji for ${base.answer}` : `Type the reading of ${base.answer}`,
+        options: [],
+        answer: romaji,
+        ...(ALSO_ACCEPT[base.answer] ? { accept: ALSO_ACCEPT[base.answer] } : {}),
+        explanation: base.explanation,
+        difficulty: 3,
+      });
+    }
 
     out.push({
       _id: `${id}-l`,

@@ -1,5 +1,5 @@
 import type { PublicQuestion, SubmitAnswerResponse } from '@fyp/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Practice renderers, one per question format. Each ends in one answer
@@ -18,6 +18,7 @@ interface Props {
 export function QuestionBody(props: Props) {
   const { question } = props;
   if (question.type === 'build') return <BuildWord key={question._id} {...props} />;
+  if (question.type === 'type') return <TypeAnswer key={question._id} {...props} />;
   return (
     <>
       {question.type === 'listen' && <ListenButton key={question._id} text={question.say ?? ''} />}
@@ -138,5 +139,59 @@ function BuildWord({ question, result, disabled, onAnswer }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/* ------------------------------ type it ------------------------------ */
+
+/**
+ * Type the romaji. Phone keyboards' autocorrect and auto-capitals are off,
+ * Enter checks, and the field scrolls into view above the keyboard.
+ */
+function TypeAnswer({ result, selected, disabled, onAnswer }: Props) {
+  const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const done = !!result;
+  const submit = () => {
+    if (text.trim() && !done && !disabled) onAnswer(text.trim());
+  };
+  return (
+    <form
+      className="type-answer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <input
+        ref={input}
+        className={`type-input ${done ? (result!.correct ? 'ok' : 'no') : ''}`}
+        value={done ? selected ?? text : text}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={() => setTimeout(() => input.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)}
+        disabled={done || disabled}
+        placeholder="Type in romaji, e.g. ka"
+        aria-label="Your answer in romaji"
+        autoFocus
+        autoCapitalize="none"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        inputMode="text"
+        enterKeyHint="done"
+        maxLength={40}
+      />
+      {!done && (
+        <button type="submit" className="primary" disabled={!text.trim() || disabled}>
+          Check
+        </button>
+      )}
+      {done && !result!.correct && (
+        <p className="type-note">
+          {result!.close ? <>So close: you typed <b>{selected}</b>, the answer is </> : <>The answer is </>}
+          <b>{result!.correctAnswer}</b>.
+        </p>
+      )}
+    </form>
   );
 }

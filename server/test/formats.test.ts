@@ -1,4 +1,4 @@
-import { gradingFor, type Question } from '@fyp/shared';
+import { gradingFor, isClose, matchesTyped, type Question } from '@fyp/shared';
 import { describe, expect, it } from 'vitest';
 import { deriveQuestions, lookalikesOf, type SeedQuestion } from '../src/db/derive.js';
 import { loadContentFiles } from '../src/db/seed.js';
@@ -22,12 +22,16 @@ describe('deriveQuestions', async () => {
     // Every word except the one-kana ones (に "two", ご "five"): nothing to build.
     expect(byType('build')).toHaveLength(48);
     expect(byType('lookalike').length).toBeGreaterThan(30);
+    expect(byType('type')).toHaveLength(96);
     expect(new Set(derived.map((q) => q._id)).size).toBe(derived.length);
   });
 
   it('keeps every answer among its options (build: the tiles spell it)', () => {
     for (const q of derived) {
-      if (q.type === 'build') {
+      if (q.type === 'type') {
+        expect(q.options).toEqual([]);
+        expect(q.answer).toMatch(/^[a-z]+$/);
+      } else if (q.type === 'build') {
         const tiles = [...q.options];
         for (const c of q.answer) {
           const k = tiles.indexOf(c);
@@ -82,5 +86,32 @@ describe('gradingFor', () => {
     expect(gradingFor('mcq', 'ka')).toEqual({ fastMs: 4000, slowMs: 12000 });
     expect(gradingFor('listen', 'か').fastMs).toBe(5500);
     expect(gradingFor('build', 'たまご')).toEqual({ fastMs: 7600, slowMs: 19500 });
+  });
+});
+
+describe('Type it matching', () => {
+  it('accepts fair spelling variants', () => {
+    expect(matchesTyped(' Shi ', 'shi')).toBe(true);
+    expect(matchesTyped('si', 'shi')).toBe(true);
+    expect(matchesTyped('tu', 'tsu')).toBe(true);
+    expect(matchesTyped('hu', 'fu')).toBe(true);
+    expect(matchesTyped('kyū', 'kyuu')).toBe(true);
+    expect(matchesTyped('kombanwa', 'konbanwa')).toBe(true);
+    expect(matchesTyped("kon'nichiwa", 'konnichiwa')).toBe(true);
+    expect(matchesTyped('gyunyu', 'gyuunyuu')).toBe(false);
+    expect(matchesTyped('o', 'wo', ['o'])).toBe(true);
+    expect(matchesTyped('', 'a')).toBe(false);
+    expect(matchesTyped('ka', 'ki')).toBe(false);
+  });
+
+  it('flags a one-letter slip as close, not right', () => {
+    expect(isClose('mzu', 'mizu')).toBe(true);
+    expect(isClose('mizu', 'mizu')).toBe(false);
+    expect(isClose('ka', 'ki')).toBe(false); // too short to call close
+    expect(isClose('sakna', 'sakana')).toBe(true);
+  });
+
+  it('gives typing more time per letter', () => {
+    expect(gradingFor('type', 'mizu')).toEqual({ fastMs: 6600, slowMs: 18500 });
   });
 });

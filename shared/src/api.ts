@@ -55,7 +55,7 @@ export const PublicQuestion = z.object({
   conceptId: z.string(),
   type: QuestionType,
   prompt: z.string(),
-  options: z.array(z.string()).min(2).max(12),
+  options: z.array(z.string()).max(12),
   say: z.string().nullable().optional(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   reason: SelectionReason,
@@ -124,6 +124,8 @@ export const SubmitAnswerResponse = z.object({
   correct: z.boolean(),
   correctAnswer: z.string(),
   explanation: z.string(),
+  /** Type it: wrong, but one letter away from the answer. */
+  close: z.boolean().optional(),
   /** What the scheduler just did with this item (the "Adapted" line). */
   adapted: z
     .lazy(() =>

@@ -10,7 +10,7 @@ import type {
   SubmitAnswerResponse,
   TopicsResponse,
 } from '@fyp/shared';
-import { DEFAULT_BKT, gradingFor } from '@fyp/shared';
+import { DEFAULT_BKT, gradingFor, isClose, matchesTyped } from '@fyp/shared';
 import {
   adaptiveStrategy,
   availableSkillIds,
@@ -302,7 +302,8 @@ export async function submitAnswer(
   if (String(session.userId) !== userId) throw new ForbiddenError('not your session');
   if (!q) throw new NotFoundError('question not found');
 
-  const correct = selectedOption === q.answer;
+  // Type it: fair spelling variants count (romaji.ts); everything else is an exact pick.
+  const correct = q.type === 'type' ? matchesTyped(selectedOption, q.answer, q.accept ?? []) : selectedOption === q.answer;
   // Each format gets its own time limits (§5.1), so slower formats aren't graded "slow".
   const grading = gradingFor(q.type, q.answer, { fastMs: env.GRADING_FAST_MS, slowMs: env.GRADING_SLOW_MS });
   const quality = gradeAnswer(correct, responseTimeMs, grading);
@@ -365,6 +366,7 @@ export async function submitAnswer(
     correct,
     correctAnswer: q.answer,
     explanation: q.explanation,
+    ...(q.type === 'type' && !correct ? { close: isClose(selectedOption, q.answer) } : {}),
     adapted: {
       gapBefore: existing && existing.lastReviewedAt ? existing.intervalDays : null,
       gapAfter: nextMemory.intervalDays,

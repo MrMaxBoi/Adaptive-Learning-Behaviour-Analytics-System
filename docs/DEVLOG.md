@@ -409,3 +409,12 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 **Known limit:** for listen, the text to speak is sent to the browser, so a learner inspecting the page could read it. Acceptable for a practice app.
 
 **Verified:** all 28 server test files (244 tests) pass, incl. new `formats.test.ts`; client `tsc -b` and `vite build` pass; local DB re-seeded (373 questions).
+
+## 2026-12-04: Practice Phase D: Type it
+
+- New format `type` (difficulty 3): type the romaji for a kana (き → ki) or a word's reading (みず → mizu); 96 questions derived at seed time from the authored readings. Bank 373 → 469. Simulation still on the original 192.
+- `shared/src/romaji.ts`: answer and input are brought to one spelling before comparing, so Hepburn/Kunrei (shi/si, tsu/tu, fu/hu, ji/zi …), n/nn, m before b/p, macrons and spaces/capitals don't matter. を also accepts "o" (server-only `accept`). A one-letter slip is still wrong, but the response says `close` and the feedback reads "So close: you typed …".
+- Time limits: +1 s plus 0.4 s per letter (fast), +2.5 s plus 1 s per letter (slow).
+- Client: input with autocorrect and auto-capitals off, Enter checks, scrolls into view above the phone keyboard; 20 px text so iOS doesn't zoom.
+
+**Verified:** `formats.test.ts` (10) and all other server files pass (integration files run one at a time under low memory); client `tsc -b` and `vite build` pass; local DB re-seeded (469 questions).

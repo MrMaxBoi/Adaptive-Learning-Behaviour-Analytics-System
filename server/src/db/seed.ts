@@ -70,6 +70,7 @@ export async function loadContentFiles(dir: string): Promise<{
         explanation: q.explanation,
         difficulty: q.difficulty,
         say: q.say ?? null,
+        ...(q.accept ? { accept: q.accept } : {}),
       });
     }
   }

@@ -109,8 +109,9 @@ export type Skill = z.infer<typeof Skill>;
  *  - listen: hear `say` (device speech), pick one of 4
  *  - lookalike: pick one of 4 kana that look alike
  *  - build: tap the kana tiles in `options` in order to spell `answer`
+ *  - type: type the romaji (no options); see romaji.ts for what counts
  */
-export const QuestionType = z.enum(['mcq', 'listen', 'lookalike', 'build']);
+export const QuestionType = z.enum(['mcq', 'listen', 'lookalike', 'build', 'type']);
 export type QuestionType = z.infer<typeof QuestionType>;
 
 export const Question = z.object({
@@ -119,10 +120,12 @@ export const Question = z.object({
   conceptId: z.string(),
   type: QuestionType,
   prompt: z.string(),
-  /** 4 choices, or the tiles for `build`. */
-  options: z.array(z.string()).min(2).max(12),
+  /** 4 choices, the tiles for `build`, or none for `type`. */
+  options: z.array(z.string()).max(12),
   /** Japanese text the device reads aloud (listen). */
   say: z.string().nullable().optional(),
+  /** Other typed answers that count as right (type). Server only. */
+  accept: z.array(z.string()).optional(),
   answer: z.string(),
   explanation: z.string(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
