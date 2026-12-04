@@ -58,7 +58,7 @@ export function practiceRouter(env: Env): Router {
     }
   });
 
-  // POST /practice/topics/:skillId/intro-seen  (finished or skipped the intro)
+  // POST /practice/topics/:skillId/intro-seen  (finished the intro; skip does not call it)
   r.post('/topics/:skillId/intro-seen', async (req, res, next) => {
     try {
       const { userId } = req.authContext!;

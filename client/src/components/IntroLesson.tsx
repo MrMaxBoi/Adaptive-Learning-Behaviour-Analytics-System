@@ -12,12 +12,15 @@ export function IntroLesson({
   name,
   intro,
   onDone,
+  onSkip,
   busy,
 }: {
   name: string;
   intro: SkillIntro;
-  /** Called on "Start practising" and on "Skip": both mark the topic uncovered. */
+  /** Called on the last card's "Start practising": only then is the lesson recorded. */
   onDone: () => void;
+  /** Called on "Skip": starts the exercises without recording the lesson. */
+  onSkip: () => void;
   busy: boolean;
 }) {
   const [i, setI] = useState(0);
@@ -58,7 +61,7 @@ export function IntroLesson({
     <section className="card intro" aria-roledescription="lesson">
       <div className="intro-head">
         <span className="pill">Lesson · {name}</span>
-        <button type="button" className="link-btn" disabled={busy} onClick={onDone}>
+        <button type="button" className="link-btn" disabled={busy} onClick={onSkip}>
           Skip to exercises
         </button>
       </div>

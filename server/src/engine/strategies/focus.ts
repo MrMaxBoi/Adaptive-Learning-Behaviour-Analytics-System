@@ -77,8 +77,14 @@ export function buildScopedSession(
   // Top-up: least recently shown first; never-shown (0) come first.
   const chosen = new Set(plan.map((p) => p.questionId));
   const lastShown = snapshot.lastShownByConcept ?? {};
+  // Keep the same gate as the `new` pool: top-ups may fill from answered items
+  // anywhere in scope, but never from an untaught lesson when `taught` is set.
+  const taught = snapshot.taughtSkillIds ? new Set(snapshot.taughtSkillIds) : null;
+  const learned = new Set(snapshot.memories.map((m) => m.conceptId));
   const rest = scoped.bank
-    .filter((q) => !chosen.has(q._id))
+    .filter(
+      (q) => !chosen.has(q._id) && (!taught || taught.has(q.skillId) || learned.has(q.conceptId)),
+    )
     .sort((a, b) => {
       const la = lastShown[a.conceptId] ?? 0;
       const lb = lastShown[b.conceptId] ?? 0;
@@ -107,8 +113,9 @@ export function buildFocusedSession(
 }
 
 /**
- * Which skills count as uncovered: intro finished/skipped, OR already
- * practised (so learners from before intros existed keep their progress).
+ * Which skills count as uncovered: intro finished (not merely skipped), OR
+ * already practised (so learners from before intros existed keep their
+ * progress).
  */
 export function uncoveredSkillSet(
   snapshot: LearnerSnapshot,

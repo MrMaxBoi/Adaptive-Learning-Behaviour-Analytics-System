@@ -471,3 +471,19 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - Derived client-side from the existing `masteryOverTime` snapshots: carry each topic's last value forward, count values at 95% or more per day, then take the last day of each week. No server change.
 
 **Verified:** client `tsc -b` passes. Not run: full suite and `vite build` (host memory low).
+
+## 2026-12-04: Practice home rebuilt; skip no longer records a lesson
+
+**Why:** the Practice tab repeated the Topics map as a second topic grid, and the lesson treated "Skip to exercises" as completion, so a skipped topic's unseen items leaked into "All topics" smart sessions.
+
+**Done:**
+- **Practice home:** one Continue card (the recommended topic, its face, status and due count, one Practise button) and one All topics card (the mixed session). Both have a visible Start and a small Details disclosure underneath — Continue answers "why this one?", All topics shows the session mix bar, percentages and the topic faces. No topic grid, no old paragraph.
+- **All topics mix** comes from `GET /dashboard/memory` (`session.size`, `shares`), fetched only when the panel opens. Same planner, same numbers as the Memory walkthrough.
+- **Any `?focus=` link now starts that topic directly**; `?lesson=1` still replays. The Practice tab with no focus shows the two cards.
+- **Skip is navigation, not completion.** `IntroLesson` now has `onSkip`; only the last card's "Start practising" calls `markIntroSeen`. Skipping starts the exercises and records nothing about the lesson.
+- **New-content gate:** `LearnerSnapshot.taughtSkillIds` (optional) is set for "All topics" from the finished-intro list only. The `new` pool and the fill-forward top-up both skip untaught skills. A topic opened only by an answer can still be reviewed, but its unseen items cannot enter a mixed session. A focused topic is the learner's explicit choice, so it is not gated.
+- Docs updated: "uncovered" now means intro finished or practised, not skipped.
+
+**Known data caveat:** topics skipped before this change are still in `uncoveredSkillIds` and look taught. The rule applies to new skips; a clean test account (or clearing those ids) shows it best.
+
+**Verified:** server and client `tsc -b`; `focus.test.ts` (12), `adaptive.test.ts` (11), `practice-context.test.ts` (5) and `api.integration.test.ts` (21) pass. Not run: full suite and `vite build` (host memory low).

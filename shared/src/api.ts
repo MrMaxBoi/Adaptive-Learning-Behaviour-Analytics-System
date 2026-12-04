@@ -87,7 +87,7 @@ export const TopicOption = z.object({
   dueCount: z.number().int().nonnegative(),
   /** True when prerequisites aren't mastered yet; still selectable. */
   recommendedLater: z.boolean(),
-  /** The learner has seen (or skipped) this topic's intro, or practised it. */
+  /** The learner has finished this topic's intro, or practised it. */
   uncovered: z.boolean(),
   hasIntro: z.boolean(),
 });

@@ -1,14 +1,23 @@
-import type { FinishSessionResponse, SkillIntro, StrategyName } from '@fyp/shared';
+import type {
+  FinishSessionResponse,
+  MemoryPageResponse,
+  SkillIntro,
+  StrategyName,
+  TopicOption,
+} from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { ItemSheet } from '../components/memory.js';
+import { InfoButton } from '../components/MetricCard.js';
+import { STATUS_LABEL } from '../components/metrics.js';
 import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
 import { QuestionBody } from '../components/questionTypes.js';
-import { TopicPicker } from '../components/TopicPicker.js';
+import { TopicMedal } from '../components/topics.js';
 import { usePractice } from '../store/practice.js';
+import { useVerdicts } from './progress/queries.js';
 
 /**
  * The static baseline (§8) stays in the API for the evaluation, but real
@@ -50,12 +59,14 @@ export function PracticePage() {
   const [focus, setFocus] = useState<string | null>(() => params.get('focus'));
   /** `?lesson=1` (from a topic page) replays that topic's lesson once. */
   const [replayLesson, setReplayLesson] = useState(() => params.get('lesson') === '1');
-  /** `?start=1` (from a topic page): start that topic directly, without the picker. */
-  const [booting, setBooting] = useState(() => params.get('start') === '1');
+  /** `?start=1` (or any `?focus=` link) starts that topic directly; `?lesson=1` replays instead. */
+  const [booting, setBooting] = useState(
+    () => params.get('start') === '1' || (params.has('focus') && params.get('lesson') !== '1'),
+  );
   const bootedRef = useRef(false);
   useEffect(() => {
     // Consume the param once so a later "All topics" choice isn't overridden.
-    if (params.has('focus') || params.has('lesson')) setParams({}, { replace: true });
+    if (params.has('focus') || params.has('lesson') || params.has('start')) setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -69,16 +80,16 @@ export function PracticePage() {
 
   const queryClient = useQueryClient();
   const topics = useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
+  const verdicts = useVerdicts();
   const focusTopic = focus ? topics.data?.topics.find((t) => t.skillId === focus) : undefined;
   const focusName = focus ? focusTopic?.name ?? focus : null;
   const uncoveredCount = topics.data?.uncoveredCount ?? 0;
-
-  // "All topics" is locked until a lesson is seen: preselect the first topic.
-  useEffect(() => {
-    if (topics.data && topics.data.uncoveredCount === 0 && focus === null) {
-      setFocus(topics.data.topics[0]?.skillId ?? null);
-    }
-  }, [topics.data, focus]);
+  const recommendationId = verdicts.data?.topics.action.to.match(/[?&]focus=([^&]+)/)?.[1];
+  const recommended =
+    topics.data?.topics.find((t) => t.skillId === recommendationId) ??
+    topics.data?.topics.find((t) => t.uncovered && t.dueCount > 0) ??
+    topics.data?.topics.find((t) => !t.uncovered) ??
+    topics.data?.topics[0];
 
   const current = questions[index];
   const isLast = index >= questions.length - 1;
@@ -101,7 +112,13 @@ export function PracticePage() {
   };
   /** After answering, "See its card" opens the item's full card from the Memory page. */
   const [cardOpen, setCardOpen] = useState(false);
-  const memory = useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled: cardOpen });
+  /** The idle page's two disclosures: Continue's "why", All topics' "what's inside". */
+  const [panel, setPanel] = useState<'continue' | 'all' | null>(null);
+  const memory = useQuery({
+    queryKey: ['memory'],
+    queryFn: () => api.getMemory(),
+    enabled: cardOpen || panel === 'all',
+  });
   const cardItem = cardOpen && current ? memory.data?.items.find((i) => i.conceptId === current.conceptId) ?? null : null;
   /** One-time hint by the chip, until the learner taps it once. */
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem('reasonHintSeen') === '1');
@@ -178,18 +195,42 @@ export function PracticePage() {
     await begin(then);
   }
 
+  /** Skip is navigation, not completion: nothing is recorded about the lesson. */
+  async function skipLesson() {
+    if (!lesson) return;
+    const then = lesson.then;
+    setLesson(null);
+    await begin(then);
+  }
+
   async function begin(strategy: StrategyName) {
+    await beginWith(focus, strategy);
+  }
+
+  async function beginWith(skillId: string | null, strategy: StrategyName = 'adaptive') {
     setError(null);
     setLoading(true);
     setSummary(null);
     try {
-      const res = await api.createSession(strategy, focus);
+      const res = await api.createSession(strategy, skillId);
+      setFocus(skillId);
       startSession(res.sessionId, res.questions);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start a session.');
     } finally {
       setLoading(false);
     }
+  }
+
+  /** The Continue card: start the recommended topic, lesson first if it is new. */
+  async function startTopic(topic: TopicOption) {
+    setPanel(null);
+    if (!topic.uncovered && topic.hasIntro) {
+      setFocus(topic.skillId);
+      await openLesson(topic.skillId, 'adaptive');
+      return;
+    }
+    await beginWith(topic.skillId);
   }
 
   async function answer(option: string) {
@@ -248,6 +289,7 @@ export function PracticePage() {
         intro={lesson.intro}
         busy={loading}
         onDone={() => void finishLesson()}
+        onSkip={() => void skipLesson()}
       />
     );
   }
@@ -267,7 +309,7 @@ export function PracticePage() {
           <button className="primary" onClick={() => begin('adaptive')}>
             {focusName ? `Practise ${focusName} again` : 'Practise again'}
           </button>
-          <button className="ghost" onClick={() => setSummary(null)}>
+          <button className="ghost" onClick={() => { setSummary(null); setFocus(null); }}>
             Choose another topic
           </button>
         </div>
@@ -277,60 +319,127 @@ export function PracticePage() {
 
   if (!sessionId) {
     return (
-      <section className="card card-wide">
-        <h2>What would you like to practise?</h2>
-        <p className="muted">
-          New topics start with a one-minute lesson, then straight into exercises. Once you have
-          uncovered a topic, "All topics" mixes it in and decides which questions you need most.
-        </p>
-        {error && <p className="error">{error}</p>}
-
-        {topics.isLoading && <p className="muted">Loading topics…</p>}
-        {topics.isError && <p className="error">Could not load topics. You can still start a session.</p>}
-        {topics.data && (
-          <TopicPicker
-            topics={topics.data.topics}
-            uncoveredCount={uncoveredCount}
-            selected={focus}
-            onSelect={setFocus}
+      <div className="dash practice-home">
+        <header className="dash-head dash-head-row">
+          <h1>Practice</h1>
+          <InfoButton
+            title="Practice"
+            info={{
+              shows: 'Two ways to start: the topic the app recommends, or a mixed session.',
+              read: (
+                <>
+                  <strong>Continue</strong> is the topic the app would pick next. <strong>All topics</strong> mixes
+                  due reviews, weak spots and new items from the topics you have opened.
+                </>
+              ),
+              todo: 'Pick either; both start at once, with a lesson first if the topic is new.',
+            }}
           />
+        </header>
+
+        {error && <p className="error">{error}</p>}
+        {topics.isLoading && <p className="muted">Loading topics…</p>}
+        {topics.isError && <p className="error">Could not load topics.</p>}
+
+        {recommended && (
+          <section className="practice-card is-primary">
+            <div className="practice-eyebrow">Continue</div>
+            <div className="practice-topic">
+              <TopicMedal topic={recommended} />
+              <div className="practice-copy">
+                <div className="practice-name">{recommended.name}</div>
+                <div className="practice-line">{topicLine(recommended)}</div>
+              </div>
+            </div>
+            <button
+              className="primary practice-start"
+              disabled={loading}
+              onClick={() => void startTopic(recommended)}
+            >
+              {loading ? 'Starting…' : 'Practise →'}
+            </button>
+            <button
+              type="button"
+              className="practice-more"
+              aria-expanded={panel === 'continue'}
+              onClick={() => setPanel(panel === 'continue' ? null : 'continue')}
+            >
+              Why this one? <span aria-hidden="true">{panel === 'continue' ? '▴' : '▾'}</span>
+            </button>
+            {panel === 'continue' && (
+              <div className="practice-detail">
+                {verdicts.data?.topics.meaning && <p>{verdicts.data.topics.meaning}</p>}
+                {verdicts.data?.topics.comparison && (
+                  <p className="practice-note">{verdicts.data.topics.comparison}</p>
+                )}
+              </div>
+            )}
+          </section>
         )}
 
-        <div className="row start-row">
+        <section className="practice-card">
+          <div className="practice-eyebrow">Or</div>
+          <div className="practice-topic">
+            <div className="practice-stack" aria-hidden="true">
+              <span>あ</span>
+              <span>ア</span>
+              <span>語</span>
+            </div>
+            <div className="practice-copy">
+              <div className="practice-name">All topics</div>
+              <div className="practice-line">
+                {uncoveredCount > 0
+                  ? memory.data
+                    ? `${memory.data.session.size} questions · ${uncoveredCount} topics`
+                    : `${uncoveredCount} topics opened`
+                  : 'Open a lesson to unlock'}
+              </div>
+            </div>
+          </div>
           <button
-            className="primary"
-            disabled={loading || (!focus && uncoveredCount === 0)}
-            onClick={() => void start('adaptive')}
+            className="practice-start is-alt"
+            disabled={loading || uncoveredCount === 0}
+            onClick={() => void beginWith(null)}
           >
-            {loading
-              ? 'Starting…'
-              : focusTopic && !focusTopic.uncovered
-                ? `Learn ${focusName}`
-                : focusName
-                  ? `Start ${focusName}`
-                  : 'Start a smart session'}
+            {loading ? 'Starting…' : 'Start mixed session →'}
           </button>
-          {SHOW_BASELINE && (
-            <button
-              className="ghost"
-              disabled={loading || (!focus && uncoveredCount === 0)}
-              onClick={() => void start('static')}
-              title="Research baseline: a fixed sequence, not chosen for you"
-            >
-              {focusName ? 'Baseline set for this topic (research)' : 'Start a baseline set (research)'}
-            </button>
+          {uncoveredCount > 0 ? (
+            <>
+              <button
+                type="button"
+                className="practice-more"
+                aria-expanded={panel === 'all'}
+                onClick={() => setPanel(panel === 'all' ? null : 'all')}
+              >
+                What&apos;s inside? <span aria-hidden="true">{panel === 'all' ? '▴' : '▾'}</span>
+              </button>
+              {panel === 'all' && (
+                <div className="practice-detail">
+                  {memory.isLoading && <p className="muted">Reading your mix…</p>}
+                  {memory.isError && <p className="muted">Could not read the mix; you can still start.</p>}
+                  {memory.data && (
+                    <MixPreview session={memory.data.session} topics={topics.data?.topics ?? []} />
+                  )}
+                  {SHOW_BASELINE && (
+                    <button
+                      className="link-btn"
+                      disabled={loading}
+                      onClick={() => void beginWith(null, 'static')}
+                      title="Research baseline: a fixed sequence, not chosen for you"
+                    >
+                      Start a baseline set (research)
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="practice-line practice-locked">
+              <Link to="/progress/topics">Open a lesson in Topics →</Link>
+            </p>
           )}
-          {focusTopic?.uncovered && focusTopic.hasIntro && (
-            <button
-              className="link-btn"
-              disabled={loading}
-              onClick={() => void openLesson(focusTopic.skillId, 'adaptive')}
-            >
-              Review lesson
-            </button>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 
@@ -411,5 +520,61 @@ export function PracticePage() {
       {whyOpen && ctx && <QuestionSheet question={current} onClose={closeWhy} />}
       {cardOpen && cardItem && <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} />}
     </section>
+  );
+}
+
+/** The one-line status under a topic's name on the Practice cards. */
+function topicLine(t: TopicOption): string {
+  if (!t.uncovered) return 'New lesson';
+  const bits = [STATUS_LABEL[t.status]];
+  if (t.masteryPercent !== null) bits.push(`${t.masteryPercent}%`);
+  if (t.dueCount > 0) bits.push(`${t.dueCount} due`);
+  return bits.join(' · ');
+}
+
+const MIX_ROWS = [
+  { key: 'review', label: 'due reviews', colour: 'var(--no)' },
+  { key: 'weak', label: 'weak topics', colour: 'var(--warn)' },
+  { key: 'new', label: 'new items', colour: 'var(--primary)' },
+  { key: 'reinforcement', label: 'refreshers', colour: 'var(--ok)' },
+] as const;
+
+/** What the mixed session will contain, from the same planner the Memory page uses. */
+function MixPreview({
+  session,
+  topics,
+}: {
+  session: MemoryPageResponse['session'];
+  topics: TopicOption[];
+}) {
+  const mix = MIX_ROWS.filter((r) => session.shares[r.key] > 0);
+  const opened = topics.filter((t) => t.uncovered);
+  return (
+    <>
+      <div
+        className="practice-mix"
+        role="img"
+        aria-label={mix.map((r) => `${Math.round(session.shares[r.key] * 100)}% ${r.label}`).join(', ')}
+      >
+        {mix.map((r) => (
+          <span key={r.key} style={{ flexGrow: session.shares[r.key], background: r.colour }} />
+        ))}
+      </div>
+      <div className="practice-legend">
+        {mix.map((r) => (
+          <span key={r.key}>
+            <i style={{ background: r.colour }} />
+            {Math.round(session.shares[r.key] * 100)}% {r.label}
+          </span>
+        ))}
+      </div>
+      {opened.length > 0 && (
+        <div className="practice-faces" aria-label="Topics in this session">
+          {opened.slice(0, 10).map((t) => (
+            <TopicMedal key={t.skillId} topic={t} size="sm" />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

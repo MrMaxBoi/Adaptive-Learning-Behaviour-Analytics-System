@@ -60,6 +60,20 @@ describe('buildFocusedSession', () => {
     expect(plan.every((p) => p.questionId.startsWith('k-'))).toBe(true);
   });
 
+  it('"All topics" only introduces items from a lesson that was finished', () => {
+    const scope = new Set(['vowels', 'krow']);
+    const closed = buildScopedSession(
+      adaptiveStrategy, snapshot({ skills, taughtSkillIds: [] }), bank, now, 10, 7, scope,
+    );
+    expect(closed).toHaveLength(0);
+
+    const open = buildScopedSession(
+      adaptiveStrategy, snapshot({ skills, taughtSkillIds: ['vowels'] }), bank, now, 10, 7, scope,
+    );
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((p) => p.questionId.startsWith('v-'))).toBe(true);
+  });
+
   it('tops up to N when the strategy runs short (all seen, nothing due)', () => {
     // Every k concept seen, not due, skill mastered -> pools are nearly empty.
     const mems = Array.from({ length: 12 }, (_, i) =>

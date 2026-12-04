@@ -78,9 +78,10 @@ export async function createSession(
   seed: number = now.getTime() & 0xffffffff,
   focusSkillId: string | null = null,
 ): Promise<CreateSessionResponse> {
-  const [snapshot, bankDocs] = await Promise.all([
+  const [snapshot, bankDocs, user] = await Promise.all([
     buildSnapshot(userId),
     questionsRepo.all(),
+    usersRepo.findById(userId),
   ]);
   const bank = bankDocs as unknown as Question[];
 
@@ -98,7 +99,6 @@ export async function createSession(
     scopeIds = new Set([focusSkillId]);
     unlock = scopeIds;
   } else {
-    const user = await usersRepo.findById(userId);
     scopeIds = uncoveredSkillSet(snapshot, user?.uncoveredSkillIds ?? []);
     unlock = new Set();
     if (scopeIds.size === 0) {
@@ -108,6 +108,9 @@ export async function createSession(
       );
     }
   }
+  // "All topics" only introduces items from a lesson the learner finished. A
+  // focused topic is an explicit choice, so it is not gated.
+  if (!focusSkillId) snapshot.taughtSkillIds = user?.uncoveredSkillIds ?? [];
   const strategyPlan = buildScopedSession(
     strat, snapshot, bank, now, env.SESSION_SIZE, seed, scopeIds, unlock,
   );
@@ -263,7 +266,8 @@ export async function getIntro(skillId: string): Promise<IntroResponse> {
 
 /**
  * POST /practice/topics/:skillId/intro-seen. Marks the topic uncovered for
- * this learner (finished or skipped the intro). Idempotent.
+ * this learner after they finish the intro. Skipping does not call this.
+ * Idempotent.
  */
 export async function markIntroSeen(
   userId: string,

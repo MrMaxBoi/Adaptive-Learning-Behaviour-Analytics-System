@@ -107,6 +107,12 @@ export const LearnerSnapshot = z.object({
   recentlyShownQuestionIds: z.array(z.string()),
   /** per-concept last-shown epoch ms, for reinforcement ordering (§5.6). */
   lastShownByConcept: z.record(z.string(), z.number()).optional(),
+  /**
+   * Skills whose lesson was *finished* (not merely opened or skipped). When
+   * present, the `new` pool only draws from these; "All topics" sets it so a
+   * skipped lesson cannot leak unseen items into a mixed session.
+   */
+  taughtSkillIds: z.array(z.string()).optional(),
 });
 export type LearnerSnapshot = z.infer<typeof LearnerSnapshot>;
 

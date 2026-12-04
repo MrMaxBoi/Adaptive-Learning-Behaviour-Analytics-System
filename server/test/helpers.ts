@@ -48,6 +48,7 @@ export function snapshot(opts: Partial<LearnerSnapshot> = {}): LearnerSnapshot {
     skills: opts.skills ?? [],
     recentlyShownQuestionIds: opts.recentlyShownQuestionIds ?? [],
     lastShownByConcept: opts.lastShownByConcept,
+    taughtSkillIds: opts.taughtSkillIds,
   };
 }
 

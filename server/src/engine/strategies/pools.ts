@@ -47,6 +47,8 @@ export function buildPools(
   const skills = skillById(snapshot);
   const available = availableSkillIds(snapshot);
   const lastShown = snapshot.lastShownByConcept ?? {};
+  // Set only for "All topics": new items may come only from finished lessons.
+  const taught = snapshot.taughtSkillIds ? new Set(snapshot.taughtSkillIds) : null;
 
   const bySkill = (q: Question) => skills.get(q.skillId);
   const isAvailable = (q: Question) => available.has(q.skillId);
@@ -74,12 +76,14 @@ export function buildPools(
         (bySkill(a)?.pMastery ?? 1) - (bySkill(b)?.pMastery ?? 1),
     );
 
-  // new: concepts never seen, from available skills, ordered by skill level.
+  // new: concepts never seen, from available skills whose lesson was finished
+  // (when `taught` is present), ordered by skill level.
   const newQ = bank
     .filter(
       (q) =>
         isAvailable(q) &&
         !memByConcept.has(q.conceptId) &&
+        (!taught || taught.has(q.skillId)) &&
         bySkill(q)?.status !== undefined,
     )
     .sort((a, b) => (bySkill(a)?.level ?? 0) - (bySkill(b)?.level ?? 0));
