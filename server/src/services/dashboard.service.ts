@@ -33,6 +33,7 @@ import {
   revisionSentence,
   weakConceptSentence,
 } from './insight.service.js';
+import { bankLabels } from './memory.service.js';
 
 /**
  * Dashboard read model (SPEC.md §7, FR-50..52). Reads stored records through
@@ -323,7 +324,7 @@ export async function getProjection(
  * match what the scheduler believes; attempt stats come from stored answers.
  */
 export function buildItems(
-  bank: Array<{ conceptId: string; skillId: string; label: string }>,
+  bank: Array<{ conceptId: string; skillId: string; label: string; display?: string | null }>,
   skillNames: Map<string, string>,
   mems: Array<{ conceptId: string; intervalDays: number; lastReviewedAt?: Date | null; dueAt?: Date | null }>,
   attempts: Array<{ conceptId: string; correct: boolean; responseTimeMs: number; answeredAt: Date }>,
@@ -359,6 +360,7 @@ export function buildItems(
     return {
       conceptId: b.conceptId,
       label: b.label,
+      display: b.display ?? null,
       skillId: b.skillId,
       skillName: skillNames.get(b.skillId) ?? b.skillId,
       seen: Boolean(s?.n || last),
@@ -385,11 +387,15 @@ export async function getItems(userId: string, now = new Date()): Promise<ItemsR
     attemptsRepo.listForUser(userId),
   ]);
   const order = new Map(skillDocs.map((s, i) => [s._id, i]));
-  const bank = new Map<string, { conceptId: string; skillId: string; label: string }>();
-  for (const q of qs) {
-    if (!bank.has(q.conceptId)) bank.set(q.conceptId, { conceptId: q.conceptId, skillId: q.skillId, label: q.answer || q.prompt });
-  }
-  const rows = [...bank.values()].sort(
+  // `bankLabels` gives both the short label and the Japanese display for every
+  // concept, so the topic page can show ちち + "father" rather than one of them.
+  const bank = [...bankLabels(qs).entries()].map(([conceptId, b]) => ({
+    conceptId,
+    skillId: b.skillId,
+    label: b.label,
+    display: b.display,
+  }));
+  const rows = bank.sort(
     (a, b) => (order.get(a.skillId) ?? 99) - (order.get(b.skillId) ?? 99),
   );
   return {

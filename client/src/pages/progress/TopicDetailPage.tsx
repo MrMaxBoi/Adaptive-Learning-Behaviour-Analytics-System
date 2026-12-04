@@ -1,99 +1,135 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { PillarLayout } from '../../components/PillarLayout.js';
-import { ItemTable, MasteryOverTime, STATUS_LABEL } from '../../components/metrics.js';
-import { MetricCard } from '../../components/MetricCard.js';
-import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { useItems, useSummary, useTopics } from './queries.js';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { InfoButton } from '../../components/MetricCard.js';
+import { STATUS_LABEL } from '../../components/metrics.js';
+import { ItemSheet } from '../../components/memory.js';
+import { TopicMedal } from '../../components/topics.js';
+import { useItems, useMemory, useTopics } from './queries.js';
 
-/** One topic in depth: its status, every item it teaches, and how it's growing. */
+/**
+ * One topic, practice-first: the face, the name, one status chip, what you've
+ * seen, then the Practise button. Every item is a tile; tapping a seen one
+ * opens the same item card as the Memory page.
+ */
 export function TopicDetailPage() {
   const { skillId = '' } = useParams();
   const navigate = useNavigate();
-  const phone = useMediaQuery(PHONE);
   const topics = useTopics();
   const items = useItems();
-  const summary = useSummary();
+  const memory = useMemory();
+  const [openId, setOpenId] = useState<string | null>(null);
 
   if (topics.isLoading) return <p className="muted">Loading…</p>;
   const t = topics.data?.topics.find((x) => x.skillId === skillId);
   if (!t) return <p className="error">That topic doesn't exist.</p>;
 
   const mine = (items.data?.items ?? []).filter((i) => i.skillId === skillId);
-  const seen = mine.filter((i) => i.seen);
-  const answers = mine.reduce((s, i) => s + i.attempts, 0);
-  const right = mine.reduce((s, i) => s + i.correct, 0);
-  const atRisk = mine.filter((i) => i.band === 'at_risk').length;
-  const status = t.uncovered ? STATUS_LABEL[t.status] : 'Not opened yet';
-
-  let lead: string;
-  if (!t.uncovered) lead = `You haven't opened this topic yet. Its lesson takes about a minute.`;
-  else if (t.status === 'mastered') lead = `You've mastered **${t.name}**. Reviews will keep it fresh.`;
-  else if (atRisk) lead = `**${atRisk}** ${atRisk === 1 ? 'item is' : 'items are'} at risk of being forgotten in ${t.name}.`;
-  else lead = `**${t.name}** is ${status.toLowerCase()}, at ${t.masteryPercent ?? 0}% mastery.`;
+  const total = mine.length || t.questionCount;
+  const seen = mine.filter((i) => i.seen).length;
+  const selected = openId ? memory.data?.items.find((i) => i.conceptId === openId) ?? null : null;
+  const state = t.uncovered ? STATUS_LABEL[t.status] : 'New';
+  const seenLine = items.isLoading
+    ? 'Loading items…'
+    : `${seen} of ${total} seen${t.dueCount > 0 ? ` · ${t.dueCount} due` : ''}`;
 
   return (
-    <PillarLayout
-      title={t.name}
-      lead={lead}
-      back={{ to: '/progress/topics', label: 'Topics' }}
-      explain={
-        <>
-          <p>
-            This topic has <strong>{mine.length || t.questionCount}</strong> items to learn. You've seen{' '}
-            <strong>{seen.length}</strong> of them so far.
-          </p>
-          {t.recommendedLater && (
-            <p>It's marked "Recommended later" because the topics before it aren't mastered yet. You can still practise it.</p>
-          )}
-        </>
-      }
-      action={
-        <div className="pillar-buttons">
-          <button className="primary" onClick={() => navigate(`/practice?focus=${t.skillId}`)}>
-            {t.uncovered ? `Practise ${t.name} →` : `Start the lesson →`}
+    <div className="dash pillar topic-page">
+      <Link to="/progress/topics" className="back-link">
+        ← Topics
+      </Link>
+
+      <section className="topic-hero">
+        <TopicMedal topic={t} size="lg" />
+        <div className="topic-hero-main">
+          <h1>{t.name}</h1>
+          <div className="topic-hero-chips">
+            <span className={`topic-chip status-${t.status}`}>{state}</span>
+            {t.masteryPercent !== null && <span className="topic-chip">{t.masteryPercent}%</span>}
+          </div>
+          <p className="topic-hero-line">{seenLine}</p>
+        </div>
+        <InfoButton
+          title={t.name}
+          info={{
+            shows: `Where you stand on ${t.name}, and every item it teaches.`,
+            read: (
+              <>
+                <strong>Mastery</strong> is how sure the app is that you know the topic. Under 50% needs work; from 95%
+                it is mastered. <strong>Seen</strong> counts the items you have answered at least once.
+                {t.recommendedLater && (
+                  <>
+                    {' '}
+                    This one is marked Recommended later because earlier topics aren&apos;t mastered yet. You can still
+                    practise it.
+                  </>
+                )}
+              </>
+            ),
+            todo: 'Press Practise. The app chooses the items and the order, and explains each one as you go.',
+          }}
+        />
+      </section>
+
+      <div className="topic-actions">
+        <button className="primary" onClick={() => navigate(`/practice?focus=${t.skillId}`)}>
+          {t.uncovered ? 'Practise →' : 'Start the lesson →'}
+        </button>
+        {t.uncovered && t.hasIntro && (
+          <button
+            type="button"
+            className="ghost topic-lesson"
+            aria-label="Replay the lesson"
+            title="Replay the lesson"
+            onClick={() => navigate(`/practice?focus=${t.skillId}&lesson=1`)}
+          >
+            ▶
           </button>
-          {t.uncovered && t.hasIntro && (
-            <button className="ghost" onClick={() => navigate(`/practice?focus=${t.skillId}&lesson=1`)}>
-              Replay the lesson
-            </button>
-          )}
+        )}
+      </div>
+
+      <section className="topic-items">
+        <div className="ihead">
+          <h2>Items</h2>
+          <span>{total}</span>
         </div>
-      }
-      how={
-        <>
-          <p>
-            Mastery for this topic comes from all your answers in it, with each answer moving it up or down. Memory
-            strength for each item comes from when you last reviewed it and how long its review gap is.
-          </p>
-          <p>"Right" counts every time you answered that item, correct out of total.</p>
-        </>
-      }
-    >
-      <MetricCard title="Status" sentence={`${status}${t.dueCount ? ` · ${t.dueCount} due for review` : ''}`} className="topic-status-card">
-        <div className="stat-row">
-          <div className="stat">
-            <span className="n">{t.masteryPercent ?? 0}%</span>
-            <span className="l">mastery</span>
+        {items.isLoading ? (
+          <p className="muted">Loading…</p>
+        ) : items.isError ? (
+          <p className="error">Could not load the items in this topic.</p>
+        ) : (
+          <div className="item-tiles">
+            {mine.map((i) => {
+              const memo = i.seen ? memory.data?.items.find((x) => x.conceptId === i.conceptId) : undefined;
+              const body = (
+                <>
+                  <b>{i.display ?? i.label}</b>
+                  <small>{i.display && i.display !== i.label ? i.label : i.skillName}</small>
+                  <span className={`bar ${i.band ?? ''}`} aria-hidden="true">
+                    <i style={{ width: `${i.recall ?? 0}%` }} />
+                  </span>
+                </>
+              );
+              return memo ? (
+                <button
+                  key={i.conceptId}
+                  type="button"
+                  className="item-tile"
+                  onClick={() => setOpenId(i.conceptId)}
+                  aria-label={`${i.label}: ${i.recall ?? 0}% memory`}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div key={i.conceptId} className={`item-tile ${i.seen ? '' : 'is-new'}`}>
+                  {body}
+                </div>
+              );
+            })}
           </div>
-          <div className="stat">
-            <span className="n">{answers ? `${Math.round((right / answers) * 100)}%` : '–'}</span>
-            <span className="l">answers right</span>
-          </div>
-          <div className="stat">
-            <span className="n">
-              {seen.length}/{mine.length || t.questionCount}
-            </span>
-            <span className="l">items seen</span>
-          </div>
-        </div>
-        <span className="progress-bar" aria-hidden>
-          <span style={{ width: `${t.masteryPercent ?? 0}%` }} />
-        </span>
-      </MetricCard>
-      {summary.data && <MasteryOverTime data={summary.data.masteryOverTime} height={phone ? 160 : 200} only={t.skillId} />}
-      <MetricCard title="Items in this topic" sentence="Every character or word this topic teaches." className="span-all">
-        <ItemTable items={mine} showTopic={false} empty="Loading items…" />
-      </MetricCard>
-    </PillarLayout>
+        )}
+      </section>
+
+      {selected && <ItemSheet item={selected} onClose={() => setOpenId(null)} />}
+    </div>
   );
 }

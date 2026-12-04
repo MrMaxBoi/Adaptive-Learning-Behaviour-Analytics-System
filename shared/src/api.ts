@@ -312,6 +312,8 @@ export type ProjectionResponse = z.infer<typeof ProjectionResponse>;
 export const ItemDetail = z.object({
   conceptId: z.string(),
   label: z.string(),
+  /** The item in Japanese script (e.g. "き", "ちち"), when the bank has it. */
+  display: z.string().nullable().optional(),
   skillId: z.string(),
   skillName: z.string(),
   seen: z.boolean(),

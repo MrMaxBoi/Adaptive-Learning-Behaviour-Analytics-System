@@ -432,3 +432,16 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - **UI labels:** `GROUP_LABEL` in `metrics.tsx` and `TopicPicker.tsx`, the Topics page copy, and the verdict group name know about katakana.
 
 **Verified:** `content.test.ts` (89) and `formats.test.ts` (11) pass; server and client `tsc -b` pass; local DB re-seeded as 27 skills and 799 questions; spot check shows `kata-k` with 10 mcq + 5 listen + 5 look-alike + 5 type, and `n5-verbs` with 20 mcq + 10 listen + 10 build + 10 type.
+
+## 2026-12-04: Topics as a badge wall; the topic page starts with Practise
+
+**Why:** review of the Topics pillar. The verdict card stacked a label, a pill, a headline, a meaning sentence, a 27-segment strip and a pace box; under it, a paragraph introduced 27 identical tiles. Opening a topic showed a lead, a "What this means" card, a three-number status card and an empty mastery chart before any item. Too much reading to reach Practise.
+
+**Done:**
+- **Topics page:** one summary line (`5 of 27 mastered` + a 27-segment strip), one "Up next" card, and three collapsible groups (Hiragana, Katakana, N5 vocabulary) with mastered/total and due counts.
+- **Each topic is a badge:** a face plus a mastery ring. Kana rows use their first kana (あ, か, カ…); word sets use one emoji (👨‍👩‍👧 family, 🍚 food, 🕒 time, 🔢 numbers, 👋 greetings, 🏃 verbs, ✨ adjectives). Ring colour is status, a dashed edge means not opened, a red dot means something is due. Short labels sit under each badge.
+- **Topic page:** hero (face, name, one status chip, `2 of 10 seen · 2 due`), a full-width Practise button and a ▶ lesson icon, then item tiles (ちち + father + a memory bar). Tapping a seen tile opens the same item card as the Memory page. The "What this means" card, the three-number status card and the empty mastery card are gone.
+- **Explanations:** the existing `?` explainer now carries the mastery rules; the global mastery chart moved into a collapsed "Progress over time" drawer on Topics.
+- **API:** `/dashboard/items` now returns `display` (the Japanese form) via `bankLabels`, so every item tile can show ちち + "father", including items not practised yet.
+
+**Verified:** server and client `tsc -b`; `items.test.ts` (3), `verdicts.test.ts` (8) and `api.integration.test.ts` (21) pass. Not run: the full suite and `vite build` (host memory low).

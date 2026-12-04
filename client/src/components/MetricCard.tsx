@@ -65,42 +65,59 @@ export interface CardAction {
 }
 
 /**
- * Card title with one button on the right, always the same pill shape:
- * "?" opens the explainer pop-up; an `action` (e.g. ⚖️) opens its own pop-up.
+ * The "?" pill on its own, with the same explainer pop-up used in a card head.
+ * Lets a page put the same button next to a heading that is not a card title.
  */
-export function CardHead({ title, info, action }: { title: string; info?: ReactNode | InfoSpec; action?: CardAction }) {
+export function InfoButton({
+  title,
+  info,
+  label,
+}: {
+  title: string;
+  info: ReactNode | InfoSpec;
+  /** Accessible label; defaults to "What does ... mean?". */
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <div className="card-head">
-        <h3>{title}</h3>
-        {action ? (
-          <button type="button" className="pill-btn" aria-haspopup="dialog" aria-label={action.label} title={action.label} onClick={action.onClick}>
-            <span aria-hidden="true">{action.icon}</span>
-          </button>
-        ) : (
-          info && (
-            <button
-              type="button"
-              className="pill-btn"
-              aria-haspopup="dialog"
-              aria-label={`What does "${title}" mean?`}
-              onClick={() => setOpen(true)}
-            >
-              ?
-            </button>
-          )
-        )}
-      </div>
-      {info && open && (
+      <button
+        type="button"
+        className="pill-btn"
+        aria-haspopup="dialog"
+        aria-label={label ?? `What does "${title}" mean?`}
+        onClick={() => setOpen(true)}
+      >
+        ?
+      </button>
+      {open && (
         <Modal onClose={close} labelledBy={id} className="info-modal">
           <h3 id={id} className="info-title">{title}</h3>
           <InfoBody info={info} />
         </Modal>
       )}
     </>
+  );
+}
+
+/**
+ * Card title with one button on the right, always the same pill shape:
+ * "?" opens the explainer pop-up; an `action` (e.g. ⚖️) opens its own pop-up.
+ */
+export function CardHead({ title, info, action }: { title: string; info?: ReactNode | InfoSpec; action?: CardAction }) {
+  return (
+    <div className="card-head">
+      <h3>{title}</h3>
+      {action ? (
+        <button type="button" className="pill-btn" aria-haspopup="dialog" aria-label={action.label} title={action.label} onClick={action.onClick}>
+          <span aria-hidden="true">{action.icon}</span>
+        </button>
+      ) : (
+        info && <InfoButton title={title} info={info} />
+      )}
+    </div>
   );
 }
 

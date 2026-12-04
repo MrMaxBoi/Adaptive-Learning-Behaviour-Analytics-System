@@ -515,7 +515,7 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 | GET | /dashboard/summary | the 7 metrics | FR-50–51 |
 | GET | /dashboard/next-up | review list with reasons | FR-52 |
 | GET | /dashboard/projection | retention projection | FR-53 |
-| GET | /dashboard/items | every concept with the learner's recall, next review and answer stats (pillar pages) | FR-50 |
+| GET | /dashboard/items | every concept with its label and Japanese display, the learner's recall, next review and answer stats (pillar pages) | FR-50 |
 | GET | /dashboard/verdicts | one verdict per pillar (status, headline, meaning, comparison, action, rule) | FR-51 |
 | GET | /dashboard/memory | Memory page: seen items grouped (needs you now / coming up / holding strong) with a reason badge, each item's answers replayed through the scheduler, the next session mix, on-time vs late review results, and `race`: the learner's items run 30 days forward under the app's schedule and under the §5.7 fixed order, same memory estimate for both | FR-52, FR-53 |
 | GET | /dashboard/insight | AI summary | FR-55 |

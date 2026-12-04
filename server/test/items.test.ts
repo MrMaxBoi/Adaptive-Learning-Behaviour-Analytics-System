@@ -7,9 +7,9 @@ const DAY = 86_400_000;
 const now = new Date('2026-12-03T12:00:00Z');
 const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * DAY);
 const bank = [
-  { conceptId: 'a', skillId: 'hira-vowels', label: 'a' },
+  { conceptId: 'a', skillId: 'hira-vowels', label: 'a', display: 'あ' },
   { conceptId: 'i', skillId: 'hira-vowels', label: 'i' },
-  { conceptId: 'ka', skillId: 'hira-k', label: 'ka' },
+  { conceptId: 'ka', skillId: 'hira-k', label: 'ka', display: 'か' },
 ];
 const names = new Map([
   ['hira-vowels', 'Hiragana vowels'],
@@ -27,6 +27,9 @@ describe('buildItems', () => {
       expect(r.accuracy).toBeNull();
     }
     expect(rows[2]!.skillName).toBe('Hiragana K row');
+    // The Japanese form travels with the row; a bank entry without one stays null.
+    expect(rows[0]!.display).toBe('あ');
+    expect(rows[1]!.display).toBeNull();
   });
 
   it('computes recall, band and due days from memory state', () => {
