@@ -169,6 +169,85 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
   );
 }
 
+/**
+ * One item's memory estimate over time, drawn from its own history with the
+ * same formula as step 3: solid up to today (each review jumps it back to
+ * 100%), dashed from today to its due date and a little beyond, and a faint
+ * line for "if you had never reviewed it after the first answer".
+ */
+export function ItemMemoryGraph({ item }: { item: MemoryItem }) {
+  const h = item.history;
+  if (!h.length) return null;
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const t0 = new Date(h[0]!.at).getTime();
+  const due = item.dueAt ? new Date(item.dueAt).getTime() : null;
+  const lastT = Math.max(now, due ?? now);
+  const end = Math.max(lastT + Math.max(2 * DAY, (lastT - t0) * 0.2), t0 + 3 * DAY);
+  const W = 460, H = 96, L = 8, T = 18;
+  const x = (t: number) => L + ((t - t0) / (end - t0)) * W;
+  const y = (r: number) => T + (1 - r) * H;
+  const r = (since: number, gap: number) => Math.pow(2, -since / DAY / Math.max(gap, 0.5));
+  const dt = (end - t0) / 160;
+  const seg = (from: number, to: number, gap: number, start: number) => {
+    const pts: string[] = [];
+    for (let t = from; t < to; t += dt) pts.push(`${x(t).toFixed(1)},${y(r(t - start, gap)).toFixed(1)}`);
+    pts.push(`${x(to).toFixed(1)},${y(r(to - start, gap)).toFixed(1)}`);
+    return pts;
+  };
+  const past: string[] = [];
+  h.forEach((s, k) => {
+    const from = new Date(s.at).getTime();
+    const to = Math.min(k + 1 < h.length ? new Date(h[k + 1]!.at).getTime() : now, now);
+    if (to >= from) past.push(...seg(from, to, s.gapAfterDays, from));
+  });
+  const last = h[h.length - 1]!;
+  const lastAt = new Date(last.at).getTime();
+  const future = seg(now, end, last.gapAfterDays, lastAt);
+  const never = seg(t0, end, h[0]!.gapAfterDays, t0);
+  const nowR = r(now - lastAt, last.gapAfterDays);
+  const shortDay = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const name = nameOf(item);
+  const g0 = h[0]!.gapAfterDays;
+  return (
+    <figure className="mem-graph">
+      <svg viewBox={`0 0 ${W + 2 * L} ${T + H + 22}`} role="img" aria-label={`Memory estimate for ${name}: ${item.recall}% now${item.dueAt ? `, due ${shortDay(due!)}` : ''}`}>
+        <line x1={L} x2={L + W} y1={y(0.5)} y2={y(0.5)} className="mg-half" />
+        <text x={L + W} y={y(0.5) - 4} textAnchor="end" className="mg-half-label">50%: due</text>
+        <polyline points={never.join(' ')} className="mg-never" />
+        <polyline points={past.join(' ')} className="mg-past" />
+        <polyline points={future.join(' ')} className="mg-future" />
+        {h.map((s, k) => (
+          <circle key={k} cx={x(new Date(s.at).getTime())} cy={y(1)} r={3.5} className={s.correct ? 'mg-rev' : 'mg-rev mg-rev-wrong'} />
+        ))}
+        <circle cx={x(now)} cy={y(nowR)} r={5} className="mg-now" />
+        <text x={Math.min(x(now), L + W - 30)} y={Math.max(y(nowR) - 9, 11)} textAnchor="middle" className="mg-now-label">
+          Now {item.recall}%
+        </text>
+        {due !== null && due > now && due <= end && (
+          <>
+            <circle cx={x(due)} cy={y(0.5)} r={4.5} className="mg-due" />
+            <text x={Math.min(x(due), L + W - 24)} y={y(0.5) + 16} textAnchor="middle" className="mg-due-label">⏰ {shortDay(due)}</text>
+          </>
+        )}
+        <text x={L} y={T + H + 18} className="mg-axis">{shortDay(t0)}</text>
+        <text x={L + W} y={T + H + 18} textAnchor="end" className="mg-axis">{shortDay(end)}</text>
+      </svg>
+      <figcaption className="mg-legend">
+        <span><i className="mg-key mg-key-past" /> your reviews</span>
+        <span><i className="mg-key mg-key-future" /> from today</span>
+        <span><i className="mg-key mg-key-never" /> with no reviews</span>
+      </figcaption>
+      <p className="mg-caption">
+        {h.length > 1
+          ? `Each review brings ${name} back to full strength, and the app now waits ${days(item.gapDays)} (first time: ${days(g0)}), so it fades more slowly.`
+          : `You've answered ${name} once. Each review from now on makes it fade more slowly.`}
+        {due !== null && due > now && <> It reaches 50% around {shortDay(due)}, when it's due.</>}
+      </p>
+    </figure>
+  );
+}
+
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
 export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onClose: () => void; onExplain: () => void }) {
   const navigate = useNavigate();
@@ -189,6 +268,8 @@ export function ItemSheet({ item, onClose, onExplain }: { item: MemoryItem; onCl
         <div><span>Right</span><b>{item.correct} of {item.attempts}</b><small>all your answers</small></div>
         <div><span>Usual speed</span><b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b><small>{last ? GRADE[last.grade].label + ' last time' : ''}</small></div>
       </div>
+      <h4 className="mem-sheet-h">Memory over time</h4>
+      <ItemMemoryGraph item={item} />
       <h4 className="mem-sheet-h">History</h4>
       <HistorySteps item={item} />
       <p className="mem-why"><strong>Why it's here:</strong> {item.why}</p>
@@ -250,20 +331,14 @@ function timingLine(t: Timing): string {
   return `Too early to tell: this needs at least ${t.minReviews} reviews in each row (${reviewsToGo(t)} more to go).`;
 }
 
-/** Short live line for the tile: the result of step 5. */
-function tileLine(t: Timing): { cls: string; text: string } {
-  if (t.status === 'working') return { cls: 'st-good', text: 'Coming back on time is working for you' };
-  if (t.status === 'unclear') return { cls: 'st-watch', text: 'No clear difference between on time and late yet' };
-  if (t.late.reviews === 0 && t.onTime.reviews > 0) return { cls: 'st-new', text: "You've always come back on time" };
-  return { cls: 'st-new', text: `Too early to tell: ${reviewsToGo(t)} more reviews needed` };
-}
-
-interface EngineStep {
+/** One screen of a step-by-step pop-up. `short` names the step on the neighbouring buttons. */
+export interface Step {
   icon: string;
   title: string;
   short: string;
   body: ReactNode;
 }
+type EngineStep = Step;
 
 /** The engine's five rules as steps, each worked through with one of your items. */
 function buildSteps(data: MemoryPageResponse): EngineStep[] {
@@ -329,7 +404,8 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
               {ex.dueAt && <> On {day(ex.dueAt)} a full gap has passed, the estimate reaches 50%, and it becomes ⏰ due.</>}
             </p>
           )}
-          <p className="muted">This is the only step that's an estimate. Step 5 checks it against your real answers.</p>
+          <p className="muted">This is the only step that's an estimate. Here's how it compares with your real answers:</p>
+          <EstimateTable timing={timing} />
         </>
       ),
     },
@@ -389,39 +465,27 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
   ];
 }
 
-/** Compact tile on the page; opens the step-by-step pop-up. */
-export function EngineTile({ data, onOpen }: { data: MemoryPageResponse; onOpen: (step: number) => void }) {
-  const ex = data.items.find((i) => i.conceptId === data.exampleId) ?? null;
-  const line = tileLine(data.timing);
+/** "⚙️ How it works": sits on the right of the page title and opens the engine walkthrough. */
+export function HowItWorksButton({ onClick }: { onClick: () => void }) {
   return (
-    <section className="metric span-all engine-tile">
-      <CardHead title="How the app decides what you see" info={CARD_INFO['How the app decides what you see']} />
-      <div className="engine-tile-body">
-        <span className="engine-tile-icon" aria-hidden="true">⚙️</span>
-        <div>
-          <p className="engine-tile-sub">
-            5 steps{ex && <>, explained with your own item <b>{nameOf(ex)}</b></>}
-          </p>
-          <p className="engine-tile-live">
-            <span className={`mem-badge ${line.cls}`}>Step 5</span> {line.text}
-          </p>
-        </div>
-      </div>
-      <button className="primary" onClick={() => onOpen(0)}>
-        See how it works →
-      </button>
-    </section>
+    <button type="button" className="pill-btn pill-btn-label" aria-haspopup="dialog" onClick={onClick}>
+      <span aria-hidden="true">⚙️</span> How it works
+    </button>
   );
 }
 
-/** Pop-up that walks through the five steps: swipe, the arrow keys, the dots or the buttons. */
-export function EngineStepper({ data, start, onClose }: { data: MemoryPageResponse; start: number; onClose: () => void }) {
-  const steps = useMemo(() => buildSteps(data), [data]);
+/**
+ * Pop-up that walks through a list of steps: swipe, the arrow keys, the dots
+ * or the buttons. Touches that start on a slider (or anything marked
+ * `.no-swipe`) are left to that control.
+ */
+export function StepModal({ steps, start = 0, onClose, className = '' }: { steps: Step[]; start?: number; onClose: () => void; className?: string }) {
   const [i, setI] = useState(Math.min(Math.max(start, 0), steps.length - 1));
   const touchX = useRef<number | null>(null);
   const go = useCallback((d: number) => setI((k) => Math.min(Math.max(k + d, 0), steps.length - 1)), [steps.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('input')) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
@@ -429,11 +493,15 @@ export function EngineStepper({ data, start, onClose }: { data: MemoryPageRespon
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
   const step = steps[i]!;
+  const titleId = `step-title-${className || 'engine'}`;
   return (
-    <Modal onClose={onClose} labelledBy="engine-step-title" className="engine-modal">
+    <Modal onClose={onClose} labelledBy={titleId} className={`engine-modal ${className}`}>
       <div
         className="engine-stepper"
-        onTouchStart={(e) => (touchX.current = e.touches[0]!.clientX)}
+        onTouchStart={(e) => {
+          const fromControl = (e.target as HTMLElement).closest('input, .no-swipe');
+          touchX.current = fromControl ? null : e.touches[0]!.clientX;
+        }}
         onTouchEnd={(e) => {
           if (touchX.current === null) return;
           const dx = e.changedTouches[0]!.clientX - touchX.current;
@@ -451,7 +519,7 @@ export function EngineStepper({ data, start, onClose }: { data: MemoryPageRespon
         </div>
         <div key={i} className="engine-step-body">
           <span className="engine-step-icon" aria-hidden="true">{step.icon}</span>
-          <h3 id="engine-step-title">{step.title}</h3>
+          <h3 id={titleId}>{step.title}</h3>
           {step.body}
         </div>
         <div className="engine-nav">
@@ -483,6 +551,12 @@ export function EngineStepper({ data, start, onClose }: { data: MemoryPageRespon
       </div>
     </Modal>
   );
+}
+
+/** The engine walkthrough ("How it works"). */
+export function EngineStepper({ data, start, onClose }: { data: MemoryPageResponse; start: number; onClose: () => void }) {
+  const steps = useMemo(() => buildSteps(data), [data]);
+  return <StepModal steps={steps} start={start} onClose={onClose} />;
 }
 
 type Filter = 'all' | MemoryItem['group'];
@@ -584,8 +658,8 @@ export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (i
   );
 }
 
-/** Details: how close the memory estimate was to what actually happened. */
-export function EstimateCheck({ timing }: { timing: Timing }) {
+/** Step 3: how close the memory estimate was to what actually happened. */
+function EstimateTable({ timing }: { timing: Timing }) {
   const row = (label: string, g: Timing['onTime']) =>
     g.reviews ? (
       <tr>
@@ -595,20 +669,18 @@ export function EstimateCheck({ timing }: { timing: Timing }) {
         <td>{g.reviews}</td>
       </tr>
     ) : null;
+  if (!timing.onTime.reviews && !timing.late.reviews)
+    return <p className="engine-ex">This fills in once items come back for review.</p>;
   return (
-    <section className="metric">
-      <CardHead title="Estimate vs what happened" info={CARD_INFO['Estimate vs what happened']} />
-      {timing.onTime.reviews || timing.late.reviews ? (
-        <table className="mem-table">
-          <thead><tr><th>Reviews</th><th>App estimated</th><th>You got</th><th>Count</th></tr></thead>
-          <tbody>
-            {row('Came back when due', timing.onTime)}
-            {row('2+ days late', timing.late)}
-          </tbody>
-        </table>
-      ) : (
-        <p className="muted">This fills in once items come back for review.</p>
-      )}
-    </section>
+    <div className="mem-table-wrap">
+      <table className="mem-table">
+        <thead><tr><th>Reviews</th><th>App estimated</th><th>You got</th><th>Count</th></tr></thead>
+        <tbody>
+          {row('Came back when due', timing.onTime)}
+          {row('2+ days late', timing.late)}
+        </tbody>
+      </table>
+      <p className="muted engine-note">If "You got" is higher, the estimate is cautious: you remember more than it assumes.</p>
+    </div>
   );
 }

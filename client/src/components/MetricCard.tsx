@@ -57,8 +57,18 @@ export function InfoBody({ info }: { info: ReactNode | InfoSpec }) {
   );
 }
 
-/** Card title with an optional ⓘ button that opens the explainer in a pop-up. */
-export function CardHead({ title, info }: { title: string; info?: ReactNode | InfoSpec }) {
+/** A button in a card's top-right corner that opens something other than the "?" explainer. */
+export interface CardAction {
+  icon: string;
+  label: string;
+  onClick: () => void;
+}
+
+/**
+ * Card title with one button on the right, always the same pill shape:
+ * "?" opens the explainer pop-up; an `action` (e.g. ⚖️) opens its own pop-up.
+ */
+export function CardHead({ title, info, action }: { title: string; info?: ReactNode | InfoSpec; action?: CardAction }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const close = useCallback(() => setOpen(false), []);
@@ -66,16 +76,22 @@ export function CardHead({ title, info }: { title: string; info?: ReactNode | In
     <>
       <div className="card-head">
         <h3>{title}</h3>
-        {info && (
-          <button
-            type="button"
-            className="info-btn"
-            aria-haspopup="dialog"
-            aria-label={`What does "${title}" mean?`}
-            onClick={() => setOpen(true)}
-          >
-            i
+        {action ? (
+          <button type="button" className="pill-btn" aria-haspopup="dialog" aria-label={action.label} title={action.label} onClick={action.onClick}>
+            <span aria-hidden="true">{action.icon}</span>
           </button>
+        ) : (
+          info && (
+            <button
+              type="button"
+              className="pill-btn"
+              aria-haspopup="dialog"
+              aria-label={`What does "${title}" mean?`}
+              onClick={() => setOpen(true)}
+            >
+              ?
+            </button>
+          )
         )}
       </div>
       {info && open && (

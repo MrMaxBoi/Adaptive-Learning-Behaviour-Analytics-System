@@ -122,18 +122,9 @@ export const CARD_INFO: Record<string, InfoSpec> = {
     ),
     todo: 'Clear the red group first. Tap any item to see its history.',
   },
-  'How the app decides what you see': {
-    shows: 'The five rules the app runs after every answer, worked through with one of your own items.',
-    read: 'Only step 3 (the memory estimate) is an estimate. Everything else is counted from what you did.',
-    todo: 'Step through it once to see why items come back when they do.',
-  },
   'Every item': {
     shows: 'Every item you\'ve practised in one table.',
-    read: 'Gap is how long the app waits before asking again. Ease is how fast that gap grows for this item (step 2 of "How the app decides").',
+    read: 'Gap is how long the app waits before asking again. Ease is how fast that gap grows for this item (step 2 of "How it works").',
     todo: 'Use the chips to filter and sort. Tap a row to open the item.',
-  },
-  'Estimate vs what happened': {
-    shows: 'The memory estimate just before each review, next to how often you actually got those reviews right.',
-    read: 'If "You got" is higher than "App estimated", the estimate is cautious: you remember more than it assumes.',
   },
 };

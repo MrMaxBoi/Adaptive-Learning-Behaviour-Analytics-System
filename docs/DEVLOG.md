@@ -354,3 +354,19 @@ By the formula an item is at a 50% estimate on its due date, so on-time reviews 
 ### Verified
 - `tsc -b`, `vite build` pass. Unit: memory-page (7 new: replay gaps/ease/timing for the き example, timing thresholds, grouping and order, on-time vs late status, session mix, NFR-07 wording, Japanese text extraction), scheduler, items. Integration: api (21, 1 new for `/dashboard/memory`).
 - Not seen in a browser yet.
+
+## 2026-12-04: Memory page v4 (flat page, app vs fixed course, item graph)
+
+**Why:** user review. The subtitle and "Show details" made the page vague, and the forecast chart ("+1 day: e 4, hi 14") said little. The page needed a visible comparison with a traditional course.
+
+**Done:**
+- Title row: subtitle removed; "⚙️ How it works" sits right of the title and opens the engine walkthrough (the tile is gone). Step 3 now holds "Estimate vs what happened".
+- "Show details" removed. The page is: Your items, This app vs a fixed course, Every item. The old projection chart is no longer on this page.
+- New `race` in `GET /dashboard/memory` (`server/src/services/race.ts`, pure): the learner's current items run 30 days forward twice, at the learner's own questions per day (clamped 5 to 30). App: items due that day, about-to-fade first, within the budget. Fixed course: the §5.7 order (skill level, then question id) from the learner's attempt-count position. Same `updateMemory` and `retention` on both sides; a review is right when the estimate is at least 50%.
+- Card shows the two lines only. ⚖️ opens a 5-step pop-up: same start, two plans (calendar strips for one item), a day slider with kana tiles fading per side, effort (reviews and items kept per 10 reviews), and the evaluation result (13.6% vs 0.02% post-test recall, 100/100 learners better with adaptive; coverage 29% vs 100%).
+- Item pop-up: memory-over-time graph from the item's own history (solid past with a jump at each review, dashed to the due date, faint "with no reviews" line).
+- One button shape on every card: "?" replaces ⓘ, ⚖️ on the comparison, "⚙️ How it works" by the title.
+
+**Known point for the report:** the race uses the app's own estimate, which the app plans with, so the app line sits near 100% by construction. The walkthrough says this and points to the simulation (learners whose memory does not follow the formula) as the real test. On the 6 local learners checked, the app kept 14 to 40 items by day 30 vs 1 to 13 on the fixed course, using 1.7 to 3.6 times as many reviews.
+
+**Verified:** `race.test.ts` (5) and `memory-page.test.ts` (7) pass; API integration tests (21) pass; client `tsc -b` and `vite build` pass.

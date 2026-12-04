@@ -29,6 +29,7 @@ import {
   questions as questionsRepo,
   skills as skillsRepo,
 } from '../repositories/index.js';
+import { buildRace, questionsPerDay } from './race.js';
 
 /**
  * Memory page read model. Everything comes from stored answers and the
@@ -143,8 +144,8 @@ export interface MemoryInput {
   now: Date;
 }
 
-/** Pure builder behind GET /dashboard/memory. */
-export function buildMemoryPage(input: MemoryInput): MemoryPageResponse {
+/** Pure builder behind GET /dashboard/memory (everything except the race). */
+export function buildMemoryPage(input: MemoryInput): Omit<MemoryPageResponse, 'race'> {
   const { bank, skillNames, now } = input;
   const nowMs = now.getTime();
   const endOfToday = new Date(now);
@@ -281,7 +282,7 @@ export async function getMemoryPage(userId: string, now = new Date()): Promise<M
     .sort((a, b) => a.pMastery - b.pMastery)
     .map((c) => skillNames.get(c.skillId) ?? c.skillId)
     .slice(0, 3);
-  return buildMemoryPage({
+  const page = buildMemoryPage({
     bank,
     skillNames,
     memories: memDocs,
@@ -290,4 +291,32 @@ export async function getMemoryPage(userId: string, now = new Date()): Promise<M
     weakTopics,
     now,
   });
+
+  // The fixed course is the static baseline's order: skill level, then question id (§5.7).
+  const level = new Map(skillDocs.map((s) => [s._id, s.level ?? 0]));
+  const courseOrder = [...qs]
+    .sort((a, b) => (level.get(a.skillId) ?? 0) - (level.get(b.skillId) ?? 0) || (a._id < b._id ? -1 : a._id > b._id ? 1 : 0))
+    .map((q) => q.conceptId);
+  const memById = new Map(memDocs.map((m) => [m.conceptId, m]));
+  const race = buildRace({
+    items: page.items.map((i) => {
+      const m = memById.get(i.conceptId)!;
+      const state: MemoryState = {
+        conceptId: i.conceptId,
+        repetitions: m.repetitions ?? 0,
+        easeFactor: m.easeFactor,
+        intervalDays: m.intervalDays,
+        lastReviewedAt: m.lastReviewedAt ? m.lastReviewedAt.getTime() : null,
+        dueAt: m.dueAt ? m.dueAt.getTime() : null,
+        totalReviews: i.attempts,
+        totalCorrect: i.correct,
+      };
+      return { conceptId: i.conceptId, name: i.display ?? i.label, state };
+    }),
+    courseOrder,
+    totalAttempts: attemptDocs.length,
+    perDay: questionsPerDay(attemptDocs.map((a) => a.answeredAt), DEFAULT_SESSION_SIZE),
+    now,
+  });
+  return { ...page, race };
 }

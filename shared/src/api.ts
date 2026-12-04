@@ -365,8 +365,39 @@ const TimingGroup = z.object({
   expected: z.number().min(0).max(100).nullable(),
 });
 
+/**
+ * "This app vs a fixed course": the learner's current items run forward for
+ * `days` days under the app's schedule and under the static baseline order,
+ * with the same memory estimate for both. Index d of every array is day d
+ * (0 = today), sampled at the start of the day before that day's reviews.
+ */
+export const MemoryRace = z.object({
+  days: z.number().int().positive(),
+  /** Questions a day both copies answer (the learner's own average). */
+  perDay: z.number().int().positive(),
+  /** Questions in the fixed course before it loops round. */
+  courseLength: z.number().int().positive(),
+  items: z.array(
+    z.object({
+      conceptId: z.string(),
+      name: z.string(),
+      /** Memory estimate (%) per day. */
+      app: z.array(z.number()),
+      course: z.array(z.number()),
+      /** Days on which the item came back. */
+      appReviews: z.array(z.number().int()),
+      courseReviews: z.array(z.number().int()),
+    }),
+  ),
+  app: z.object({ remembered: z.array(z.number().int()), reviews: z.number().int().nonnegative() }),
+  course: z.object({ remembered: z.array(z.number().int()), reviews: z.number().int().nonnegative() }),
+});
+export type MemoryRace = z.infer<typeof MemoryRace>;
+
 export const MemoryPageResponse = z.object({
   items: z.array(MemoryItem),
+  /** Null when there is nothing to compare yet. */
+  race: MemoryRace.nullable(),
   /** The item the engine walkthrough uses as its worked example, or null. */
   exampleId: z.string().nullable(),
   session: z.object({
