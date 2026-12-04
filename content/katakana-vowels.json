@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-vowels",
+      "name": "Katakana vowels",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["hira-vowels"],
+      "intro": {
+        "summary": "Katakana vowels are the same five sounds as hiragana. The shapes are straighter and more angular, so learn them as new drawings of sounds you already know.",
+        "cards": [
+          { "display": "ア", "reading": "a", "tip": "A capital A bent out of shape." },
+          { "display": "イ", "reading": "i", "tip": "Two strokes, like a lowercase i leaning left." },
+          { "display": "ウ", "reading": "u", "tip": "A roof with a curl underneath." },
+          { "display": "エ", "reading": "e", "tip": "An I-beam, like the E in engineer." },
+          { "display": "オ", "reading": "o", "tip": "A cross with a tail: an o with arms." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-a-r", "skillId": "kata-vowels", "conceptId": "kata-a", "prompt": "Which romaji matches ア?", "options": ["a", "i", "u", "e"], "answer": "a", "explanation": "ア is read \"a\".", "difficulty": 1 },
+    { "id": "q-kata-i-r", "skillId": "kata-vowels", "conceptId": "kata-i", "prompt": "Which romaji matches イ?", "options": ["a", "i", "u", "e"], "answer": "i", "explanation": "イ is read \"i\".", "difficulty": 1 },
+    { "id": "q-kata-u-r", "skillId": "kata-vowels", "conceptId": "kata-u", "prompt": "Which romaji matches ウ?", "options": ["u", "e", "o", "a"], "answer": "u", "explanation": "ウ is read \"u\".", "difficulty": 1 },
+    { "id": "q-kata-e-r", "skillId": "kata-vowels", "conceptId": "kata-e", "prompt": "Which romaji matches エ?", "options": ["o", "e", "a", "i"], "answer": "e", "explanation": "エ is read \"e\".", "difficulty": 1 },
+    { "id": "q-kata-o-r", "skillId": "kata-vowels", "conceptId": "kata-o", "prompt": "Which romaji matches オ?", "options": ["i", "e", "o", "u"], "answer": "o", "explanation": "オ is read \"o\".", "difficulty": 1 },
+    { "id": "q-kata-a-k", "skillId": "kata-vowels", "conceptId": "kata-a", "prompt": "Which kana is read \"a\"?", "options": ["ア", "イ", "ウ", "エ"], "answer": "ア", "explanation": "\"a\" is written ア.", "difficulty": 1 },
+    { "id": "q-kata-i-k", "skillId": "kata-vowels", "conceptId": "kata-i", "prompt": "Which kana is read \"i\"?", "options": ["ア", "イ", "ウ", "エ"], "answer": "イ", "explanation": "\"i\" is written イ.", "difficulty": 1 },
+    { "id": "q-kata-u-k", "skillId": "kata-vowels", "conceptId": "kata-u", "prompt": "Which kana is read \"u\"?", "options": ["ウ", "エ", "オ", "ア"], "answer": "ウ", "explanation": "\"u\" is written ウ.", "difficulty": 1 },
+    { "id": "q-kata-e-k", "skillId": "kata-vowels", "conceptId": "kata-e", "prompt": "Which kana is read \"e\"?", "options": ["オ", "エ", "ア", "イ"], "answer": "エ", "explanation": "\"e\" is written エ.", "difficulty": 1 },
+    { "id": "q-kata-o-k", "skillId": "kata-vowels", "conceptId": "kata-o", "prompt": "Which kana is read \"o\"?", "options": ["イ", "エ", "オ", "ウ"], "answer": "オ", "explanation": "\"o\" is written オ.", "difficulty": 1 }
+  ]
+}

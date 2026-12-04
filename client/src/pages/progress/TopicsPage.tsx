@@ -23,8 +23,8 @@ export function TopicsPage() {
       explain={
         <>
           <p>
-            The course has {list.length} topics: hiragana rows first, then N5 vocabulary sets. Each one opens with a
-            one-minute lesson, then practice.
+            The course has {list.length} topics: hiragana and katakana rows first, then N5 vocabulary sets. Each one opens
+            with a one-minute lesson, then practice.
           </p>
           <p>
             <strong>Mastery</strong> is how sure the app is that you know a topic as a whole. The pace estimate assumes you

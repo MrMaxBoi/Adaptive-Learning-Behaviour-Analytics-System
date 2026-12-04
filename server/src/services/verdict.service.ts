@@ -188,7 +188,8 @@ function topicsVerdict(i: VerdictInput): VerdictsResponse['topics'] {
     `Act when a topic you've opened still needs work after ${VERDICT_RULES.topicActMinAnswers} answers. ` +
     'Watch when any opened topic needs work. Otherwise Good.';
   const base = { opened: opened.length, mastered, total: i.topics.length, paceWeeks, paceGroup, rule };
-  const groupName = (g: string) => (g === 'hiragana' ? 'hiragana' : g === 'vocabulary' ? 'N5 vocabulary' : g);
+  const groupName = (g: string) =>
+    g === 'hiragana' ? 'hiragana' : g === 'katakana' ? 'katakana' : g === 'vocabulary' ? 'N5 vocabulary' : g;
 
   if (!opened.length) {
     return {

@@ -23,6 +23,18 @@ const files = [
   'n5-family.json',
   'n5-food.json',
   'n5-time.json',
+  'katakana-vowels.json',
+  'katakana-k.json',
+  'katakana-s.json',
+  'katakana-t.json',
+  'katakana-n.json',
+  'katakana-h.json',
+  'katakana-m.json',
+  'katakana-y.json',
+  'katakana-r.json',
+  'katakana-w.json',
+  'n5-verbs.json',
+  'n5-adjectives.json',
 ];
 
 describe('authored content (§10)', () => {
@@ -92,17 +104,21 @@ describe('content bank integrity across all files (§10)', () => {
     for (const q of questions) expect(new Set(q.options).size, q.id).toBe(4);
   });
 
-  it('covers 46 hiragana concepts and about 50 vocabulary concepts (§10)', () => {
+  it('covers 46 hiragana and 46 katakana concepts, and at least 70 vocabulary concepts (§10)', () => {
     const { skills, questions } = loadAll();
     const topicBySkill = new Map(skills.map((s) => [s.id, s.topic]));
     const hiraganaConcepts = new Set<string>();
+    const katakanaConcepts = new Set<string>();
     const vocabConcepts = new Set<string>();
     for (const q of questions) {
-      if (topicBySkill.get(q.skillId) === 'hiragana') hiraganaConcepts.add(q.conceptId);
+      const topic = topicBySkill.get(q.skillId);
+      if (topic === 'hiragana') hiraganaConcepts.add(q.conceptId);
+      else if (topic === 'katakana') katakanaConcepts.add(q.conceptId);
       else vocabConcepts.add(q.conceptId);
     }
     expect(hiraganaConcepts.size).toBe(46);
-    expect(vocabConcepts.size).toBeGreaterThanOrEqual(50);
+    expect(katakanaConcepts.size).toBe(46);
+    expect(vocabConcepts.size).toBeGreaterThanOrEqual(70);
   });
 });
 

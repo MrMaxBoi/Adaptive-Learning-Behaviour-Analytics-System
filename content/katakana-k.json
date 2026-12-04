@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-k",
+      "name": "Katakana K row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Add k to each vowel: ka, ki, ku, ke, ko. The sounds match the hiragana K row exactly; only the strokes are sharper.",
+        "cards": [
+          { "display": "カ", "reading": "ka", "tip": "A blade with a tick; the hiragana か is curvier." },
+          { "display": "キ", "reading": "ki", "tip": "A key with two teeth, straighter than き." },
+          { "display": "ク", "reading": "ku", "tip": "A bird's open beak, about to coo." },
+          { "display": "ケ", "reading": "ke", "tip": "A keg with a lid." },
+          { "display": "コ", "reading": "ko", "tip": "Two sides of a box, open on the right." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ka-r", "skillId": "kata-k", "conceptId": "kata-ka", "prompt": "Which romaji matches カ?", "options": ["ka", "ki", "ku", "ke"], "answer": "ka", "explanation": "カ is read \"ka\".", "difficulty": 1 },
+    { "id": "q-kata-ki-r", "skillId": "kata-k", "conceptId": "kata-ki", "prompt": "Which romaji matches キ?", "options": ["ka", "ki", "ku", "ke"], "answer": "ki", "explanation": "キ is read \"ki\".", "difficulty": 1 },
+    { "id": "q-kata-ku-r", "skillId": "kata-k", "conceptId": "kata-ku", "prompt": "Which romaji matches ク?", "options": ["ku", "ke", "ko", "ka"], "answer": "ku", "explanation": "ク is read \"ku\".", "difficulty": 1 },
+    { "id": "q-kata-ke-r", "skillId": "kata-k", "conceptId": "kata-ke", "prompt": "Which romaji matches ケ?", "options": ["ko", "ke", "ka", "ki"], "answer": "ke", "explanation": "ケ is read \"ke\".", "difficulty": 1 },
+    { "id": "q-kata-ko-r", "skillId": "kata-k", "conceptId": "kata-ko", "prompt": "Which romaji matches コ?", "options": ["ki", "ke", "ko", "ku"], "answer": "ko", "explanation": "コ is read \"ko\".", "difficulty": 1 },
+    { "id": "q-kata-ka-k", "skillId": "kata-k", "conceptId": "kata-ka", "prompt": "Which kana is read \"ka\"?", "options": ["カ", "キ", "ク", "ケ"], "answer": "カ", "explanation": "\"ka\" is written カ.", "difficulty": 1 },
+    { "id": "q-kata-ki-k", "skillId": "kata-k", "conceptId": "kata-ki", "prompt": "Which kana is read \"ki\"?", "options": ["カ", "キ", "ク", "ケ"], "answer": "キ", "explanation": "\"ki\" is written キ.", "difficulty": 1 },
+    { "id": "q-kata-ku-k", "skillId": "kata-k", "conceptId": "kata-ku", "prompt": "Which kana is read \"ku\"?", "options": ["ク", "ケ", "コ", "カ"], "answer": "ク", "explanation": "\"ku\" is written ク.", "difficulty": 1 },
+    { "id": "q-kata-ke-k", "skillId": "kata-k", "conceptId": "kata-ke", "prompt": "Which kana is read \"ke\"?", "options": ["コ", "ケ", "カ", "キ"], "answer": "ケ", "explanation": "\"ke\" is written ケ.", "difficulty": 1 },
+    { "id": "q-kata-ko-k", "skillId": "kata-k", "conceptId": "kata-ko", "prompt": "Which kana is read \"ko\"?", "options": ["キ", "ケ", "コ", "ク"], "answer": "コ", "explanation": "\"ko\" is written コ.", "difficulty": 1 }
+  ]
+}

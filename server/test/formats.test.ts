@@ -17,12 +17,13 @@ describe('deriveQuestions', async () => {
   const byType = (t: string) => derived.filter((q) => q.type === t);
 
   it('adds listen for every item, look-alikes for kana, build for words', () => {
-    expect(authored).toHaveLength(192);
-    expect(byType('listen')).toHaveLength(96);
+    expect(authored).toHaveLength(324);
+    expect(byType('listen')).toHaveLength(162);
     // Every word except the one-kana ones (に "two", ご "five"): nothing to build.
-    expect(byType('build')).toHaveLength(48);
-    expect(byType('lookalike').length).toBeGreaterThan(30);
-    expect(byType('type')).toHaveLength(96);
+    expect(byType('build')).toHaveLength(68);
+    // 37 hiragana + 46 katakana, every kana except those with no look-alike group.
+    expect(byType('lookalike')).toHaveLength(83);
+    expect(byType('type')).toHaveLength(162);
     expect(new Set(derived.map((q) => q._id)).size).toBe(derived.length);
   });
 
@@ -50,6 +51,14 @@ describe('deriveQuestions', async () => {
     const nu = derived.find((q) => q._id === 'q-kana-nu-a')!;
     expect(nu.prompt).toBe('Which kana is read "nu"?');
     expect(nu.options.filter((o) => lookalikesOf('ぬ').includes(o)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('derives katakana formats from the same shapes, never mixing scripts', () => {
+    expect(derived.find((q) => q._id === 'q-kata-shi-a')!.type).toBe('lookalike');
+    expect(derived.find((q) => q._id === 'q-kata-shi-t')!.answer).toBe('shi');
+    expect(derived.find((q) => q._id === 'q-kata-shi-l')!.say).toBe('シ');
+    const lookalike = derived.filter((q) => q.type === 'lookalike');
+    expect(lookalike.some((q) => /[\u30a0-\u30ff]/.test(q.answer) && !/[\u30a0-\u30ff]/.test(q.options.join('')))).toBe(false);
   });
 
   it('leaves the simulation bank on the original 192 questions', async () => {

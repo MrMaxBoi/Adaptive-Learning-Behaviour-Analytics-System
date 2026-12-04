@@ -1,0 +1,48 @@
+{
+  "skills": [
+    {
+      "id": "n5-verbs",
+      "name": "N5 verbs",
+      "topic": "vocabulary",
+      "level": 2,
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r"],
+      "intro": {
+        "summary": "Ten everyday verbs in their dictionary form. Japanese puts the verb at the end of the sentence, so these are the words that finish what you say.",
+        "cards": [
+          { "display": "たべる", "reading": "taberu", "meaning": "to eat", "tip": "Ichidan verb: drop る and add ます for polite たべます." },
+          { "display": "のむ", "reading": "nomu", "meaning": "to drink", "tip": "Godan verb. のみます is the polite form." },
+          { "display": "みる", "reading": "miru", "meaning": "to see", "tip": "Also used for watching: テレビをみる." },
+          { "display": "きく", "reading": "kiku", "meaning": "to listen", "tip": "One verb for listening and for asking." },
+          { "display": "はなす", "reading": "hanasu", "meaning": "to speak", "tip": "はなします is the polite form." },
+          { "display": "よむ", "reading": "yomu", "meaning": "to read", "tip": "よみます is the polite form." },
+          { "display": "かく", "reading": "kaku", "meaning": "to write", "tip": "かきます is the polite form. Also used for drawing." },
+          { "display": "いく", "reading": "iku", "meaning": "to go", "tip": "Irregular: いきます, not いきます from a regular rule." },
+          { "display": "くる", "reading": "kuru", "meaning": "to come", "tip": "Irregular: きます is the polite form." },
+          { "display": "する", "reading": "suru", "meaning": "to do", "tip": "Combines with nouns: べんきょうする means to study." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-word-taberu-m", "skillId": "n5-verbs", "conceptId": "word-taberu", "prompt": "What does たべる mean?", "options": ["to eat", "to drink", "to read", "to go"], "answer": "to eat", "explanation": "たべる (taberu) means \"to eat\".", "difficulty": 1 },
+    { "id": "q-word-nomu-m", "skillId": "n5-verbs", "conceptId": "word-nomu", "prompt": "What does のむ mean?", "options": ["to drink", "to eat", "to speak", "to come"], "answer": "to drink", "explanation": "のむ (nomu) means \"to drink\".", "difficulty": 1 },
+    { "id": "q-word-miru-m", "skillId": "n5-verbs", "conceptId": "word-miru", "prompt": "What does みる mean?", "options": ["to see", "to listen", "to write", "to do"], "answer": "to see", "explanation": "みる (miru) means \"to see\".", "difficulty": 1 },
+    { "id": "q-word-kiku-m", "skillId": "n5-verbs", "conceptId": "word-kiku", "prompt": "What does きく mean?", "options": ["to listen", "to speak", "to see", "to read"], "answer": "to listen", "explanation": "きく (kiku) means \"to listen\" or \"to ask\".", "difficulty": 1 },
+    { "id": "q-word-hanasu-m", "skillId": "n5-verbs", "conceptId": "word-hanasu", "prompt": "What does はなす mean?", "options": ["to speak", "to listen", "to eat", "to come"], "answer": "to speak", "explanation": "はなす (hanasu) means \"to speak\".", "difficulty": 1 },
+    { "id": "q-word-yomu-m", "skillId": "n5-verbs", "conceptId": "word-yomu", "prompt": "What does よむ mean?", "options": ["to read", "to write", "to go", "to drink"], "answer": "to read", "explanation": "よむ (yomu) means \"to read\".", "difficulty": 1 },
+    { "id": "q-word-kaku-m", "skillId": "n5-verbs", "conceptId": "word-kaku", "prompt": "What does かく mean?", "options": ["to write", "to read", "to see", "to do"], "answer": "to write", "explanation": "かく (kaku) means \"to write\".", "difficulty": 1 },
+    { "id": "q-word-iku-m", "skillId": "n5-verbs", "conceptId": "word-iku", "prompt": "What does いく mean?", "options": ["to go", "to come", "to eat", "to listen"], "answer": "to go", "explanation": "いく (iku) means \"to go\".", "difficulty": 1 },
+    { "id": "q-word-kuru-m", "skillId": "n5-verbs", "conceptId": "word-kuru", "prompt": "What does くる mean?", "options": ["to come", "to go", "to drink", "to speak"], "answer": "to come", "explanation": "くる (kuru) means \"to come\".", "difficulty": 1 },
+    { "id": "q-word-suru-m", "skillId": "n5-verbs", "conceptId": "word-suru", "prompt": "What does する mean?", "options": ["to do", "to write", "to see", "to eat"], "answer": "to do", "explanation": "する (suru) means \"to do\".", "difficulty": 1 },
+    { "id": "q-word-taberu-w", "skillId": "n5-verbs", "conceptId": "word-taberu", "prompt": "Which word means \"to eat\"?", "options": ["たべる", "のむ", "よむ", "いく"], "answer": "たべる", "explanation": "たべる (taberu) means \"to eat\".", "difficulty": 1 },
+    { "id": "q-word-nomu-w", "skillId": "n5-verbs", "conceptId": "word-nomu", "prompt": "Which word means \"to drink\"?", "options": ["のむ", "たべる", "はなす", "くる"], "answer": "のむ", "explanation": "のむ (nomu) means \"to drink\".", "difficulty": 1 },
+    { "id": "q-word-miru-w", "skillId": "n5-verbs", "conceptId": "word-miru", "prompt": "Which word means \"to see\"?", "options": ["みる", "きく", "かく", "する"], "answer": "みる", "explanation": "みる (miru) means \"to see\".", "difficulty": 1 },
+    { "id": "q-word-kiku-w", "skillId": "n5-verbs", "conceptId": "word-kiku", "prompt": "Which word means \"to listen\"?", "options": ["きく", "はなす", "みる", "よむ"], "answer": "きく", "explanation": "きく (kiku) means \"to listen\".", "difficulty": 1 },
+    { "id": "q-word-hanasu-w", "skillId": "n5-verbs", "conceptId": "word-hanasu", "prompt": "Which word means \"to speak\"?", "options": ["はなす", "きく", "たべる", "くる"], "answer": "はなす", "explanation": "はなす (hanasu) means \"to speak\".", "difficulty": 1 },
+    { "id": "q-word-yomu-w", "skillId": "n5-verbs", "conceptId": "word-yomu", "prompt": "Which word means \"to read\"?", "options": ["よむ", "かく", "いく", "のむ"], "answer": "よむ", "explanation": "よむ (yomu) means \"to read\".", "difficulty": 1 },
+    { "id": "q-word-kaku-w", "skillId": "n5-verbs", "conceptId": "word-kaku", "prompt": "Which word means \"to write\"?", "options": ["かく", "よむ", "みる", "する"], "answer": "かく", "explanation": "かく (kaku) means \"to write\".", "difficulty": 1 },
+    { "id": "q-word-iku-w", "skillId": "n5-verbs", "conceptId": "word-iku", "prompt": "Which word means \"to go\"?", "options": ["いく", "くる", "たべる", "きく"], "answer": "いく", "explanation": "いく (iku) means \"to go\".", "difficulty": 1 },
+    { "id": "q-word-kuru-w", "skillId": "n5-verbs", "conceptId": "word-kuru", "prompt": "Which word means \"to come\"?", "options": ["くる", "いく", "のむ", "はなす"], "answer": "くる", "explanation": "くる (kuru) means \"to come\".", "difficulty": 1 },
+    { "id": "q-word-suru-w", "skillId": "n5-verbs", "conceptId": "word-suru", "prompt": "Which word means \"to do\"?", "options": ["する", "かく", "みる", "たべる"], "answer": "する", "explanation": "する (suru) means \"to do\".", "difficulty": 1 }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "skills": [
+    {
+      "id": "kata-y",
+      "name": "Katakana Y row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Only three: ya, yu, yo. The sounds are the same as hiragana, and ユ is the one you will see most often in loanwords.",
+        "cards": [
+          { "display": "ヤ", "reading": "ya", "tip": "A Y with a tail." },
+          { "display": "ユ", "reading": "yu", "tip": "A U with a bar across: yu." },
+          { "display": "ヨ", "reading": "yo", "tip": "A comb with three teeth." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ya-r", "skillId": "kata-y", "conceptId": "kata-ya", "prompt": "Which romaji matches ヤ?", "options": ["ya", "yu", "yo", "wa"], "answer": "ya", "explanation": "ヤ is read \"ya\".", "difficulty": 1 },
+    { "id": "q-kata-yu-r", "skillId": "kata-y", "conceptId": "kata-yu", "prompt": "Which romaji matches ユ?", "options": ["ya", "yu", "yo", "wa"], "answer": "yu", "explanation": "ユ is read \"yu\".", "difficulty": 1 },
+    { "id": "q-kata-yo-r", "skillId": "kata-y", "conceptId": "kata-yo", "prompt": "Which romaji matches ヨ?", "options": ["ya", "yu", "yo", "wa"], "answer": "yo", "explanation": "ヨ is read \"yo\".", "difficulty": 1 },
+    { "id": "q-kata-ya-k", "skillId": "kata-y", "conceptId": "kata-ya", "prompt": "Which kana is read \"ya\"?", "options": ["ヤ", "ユ", "ヨ", "マ"], "answer": "ヤ", "explanation": "\"ya\" is written ヤ.", "difficulty": 1 },
+    { "id": "q-kata-yu-k", "skillId": "kata-y", "conceptId": "kata-yu", "prompt": "Which kana is read \"yu\"?", "options": ["ヤ", "ユ", "ヨ", "マ"], "answer": "ユ", "explanation": "\"yu\" is written ユ.", "difficulty": 1 },
+    { "id": "q-kata-yo-k", "skillId": "kata-y", "conceptId": "kata-yo", "prompt": "Which kana is read \"yo\"?", "options": ["ヤ", "ユ", "ヨ", "マ"], "answer": "ヨ", "explanation": "\"yo\" is written ヨ.", "difficulty": 1 }
+  ]
+}

@@ -8,6 +8,7 @@ import type { TopicOption } from '@fyp/shared';
  */
 const GROUP_LABEL: Record<string, string> = {
   hiragana: 'Hiragana',
+  katakana: 'Katakana',
   vocabulary: 'N5 vocabulary',
 };
 

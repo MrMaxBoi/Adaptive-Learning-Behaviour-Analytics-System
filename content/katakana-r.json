@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-r",
+      "name": "Katakana R row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Ra, ri, ru, re, ro. The Japanese r is a light tap, between an English r and l, the same as in hiragana.",
+        "cards": [
+          { "display": "ラ", "reading": "ra", "tip": "A line over a hook." },
+          { "display": "リ", "reading": "ri", "tip": "Two strokes, the left one shorter." },
+          { "display": "ル", "reading": "ru", "tip": "A loop and a leg." },
+          { "display": "レ", "reading": "re", "tip": "A check mark." },
+          { "display": "ロ", "reading": "ro", "tip": "A box, like a mouth saying ro." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ra-r", "skillId": "kata-r", "conceptId": "kata-ra", "prompt": "Which romaji matches ラ?", "options": ["ra", "ri", "ru", "re"], "answer": "ra", "explanation": "ラ is read \"ra\".", "difficulty": 1 },
+    { "id": "q-kata-ri-r", "skillId": "kata-r", "conceptId": "kata-ri", "prompt": "Which romaji matches リ?", "options": ["ra", "ri", "ru", "re"], "answer": "ri", "explanation": "リ is read \"ri\".", "difficulty": 1 },
+    { "id": "q-kata-ru-r", "skillId": "kata-r", "conceptId": "kata-ru", "prompt": "Which romaji matches ル?", "options": ["ru", "re", "ro", "ra"], "answer": "ru", "explanation": "ル is read \"ru\".", "difficulty": 1 },
+    { "id": "q-kata-re-r", "skillId": "kata-r", "conceptId": "kata-re", "prompt": "Which romaji matches レ?", "options": ["ro", "re", "ra", "ri"], "answer": "re", "explanation": "レ is read \"re\".", "difficulty": 1 },
+    { "id": "q-kata-ro-r", "skillId": "kata-r", "conceptId": "kata-ro", "prompt": "Which romaji matches ロ?", "options": ["ri", "re", "ro", "ru"], "answer": "ro", "explanation": "ロ is read \"ro\".", "difficulty": 1 },
+    { "id": "q-kata-ra-k", "skillId": "kata-r", "conceptId": "kata-ra", "prompt": "Which kana is read \"ra\"?", "options": ["ラ", "リ", "ル", "レ"], "answer": "ラ", "explanation": "\"ra\" is written ラ.", "difficulty": 1 },
+    { "id": "q-kata-ri-k", "skillId": "kata-r", "conceptId": "kata-ri", "prompt": "Which kana is read \"ri\"?", "options": ["ラ", "リ", "ル", "レ"], "answer": "リ", "explanation": "\"ri\" is written リ.", "difficulty": 1 },
+    { "id": "q-kata-ru-k", "skillId": "kata-r", "conceptId": "kata-ru", "prompt": "Which kana is read \"ru\"?", "options": ["ル", "レ", "ロ", "ラ"], "answer": "ル", "explanation": "\"ru\" is written ル.", "difficulty": 1 },
+    { "id": "q-kata-re-k", "skillId": "kata-r", "conceptId": "kata-re", "prompt": "Which kana is read \"re\"?", "options": ["ロ", "レ", "ラ", "リ"], "answer": "レ", "explanation": "\"re\" is written レ.", "difficulty": 1 },
+    { "id": "q-kata-ro-k", "skillId": "kata-r", "conceptId": "kata-ro", "prompt": "Which kana is read \"ro\"?", "options": ["リ", "レ", "ロ", "ル"], "answer": "ロ", "explanation": "\"ro\" is written ロ.", "difficulty": 1 }
+  ]
+}

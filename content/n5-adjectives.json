@@ -1,0 +1,48 @@
+{
+  "skills": [
+    {
+      "id": "n5-adjectives",
+      "name": "N5 adjectives",
+      "topic": "vocabulary",
+      "level": 2,
+      "prerequisites": ["hira-vowels", "hira-k", "hira-s", "hira-t", "hira-n", "hira-h", "hira-m", "hira-y", "hira-r"],
+      "intro": {
+        "summary": "Ten adjectives for describing things and days. The ones ending in い are i-adjectives and change form themselves; かんたん is a na-adjective and takes な before a noun.",
+        "cards": [
+          { "display": "おおきい", "reading": "ookii", "meaning": "big", "tip": "i-adjective. おおきな is the noun form." },
+          { "display": "ちいさい", "reading": "chiisai", "meaning": "small", "tip": "i-adjective. ちいさな is the noun form." },
+          { "display": "たかい", "reading": "takai", "meaning": "expensive", "tip": "Also means tall or high. Context decides." },
+          { "display": "やすい", "reading": "yasui", "meaning": "cheap", "tip": "i-adjective. The opposite of たかい." },
+          { "display": "あつい", "reading": "atsui", "meaning": "hot", "tip": "For weather and objects. あついです is polite." },
+          { "display": "さむい", "reading": "samui", "meaning": "cold", "tip": "For weather. Cold to the touch is つめたい." },
+          { "display": "おいしい", "reading": "oishii", "meaning": "delicious", "tip": "Use it for food and drink you enjoy." },
+          { "display": "たのしい", "reading": "tanoshii", "meaning": "fun", "tip": "Describes an experience, not a person." },
+          { "display": "むずかしい", "reading": "muzukashii", "meaning": "difficult", "tip": "i-adjective. The opposite is かんたん." },
+          { "display": "かんたん", "reading": "kantan", "meaning": "easy", "tip": "na-adjective: かんたんな test, かんたんです polite." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-word-ookii-m", "skillId": "n5-adjectives", "conceptId": "word-ookii", "prompt": "What does おおきい mean?", "options": ["big", "small", "expensive", "cheap"], "answer": "big", "explanation": "おおきい (ookii) means \"big\".", "difficulty": 1 },
+    { "id": "q-word-chiisai-m", "skillId": "n5-adjectives", "conceptId": "word-chiisai", "prompt": "What does ちいさい mean?", "options": ["small", "big", "hot", "fun"], "answer": "small", "explanation": "ちいさい (chiisai) means \"small\".", "difficulty": 1 },
+    { "id": "q-word-takai-m", "skillId": "n5-adjectives", "conceptId": "word-takai", "prompt": "What does たかい mean?", "options": ["expensive", "cheap", "cold", "easy"], "answer": "expensive", "explanation": "たかい (takai) means \"expensive\", and also \"tall\".", "difficulty": 1 },
+    { "id": "q-word-yasui-m", "skillId": "n5-adjectives", "conceptId": "word-yasui", "prompt": "What does やすい mean?", "options": ["cheap", "expensive", "big", "difficult"], "answer": "cheap", "explanation": "やすい (yasui) means \"cheap\".", "difficulty": 1 },
+    { "id": "q-word-atsui-m", "skillId": "n5-adjectives", "conceptId": "word-atsui", "prompt": "What does あつい mean?", "options": ["hot", "cold", "delicious", "small"], "answer": "hot", "explanation": "あつい (atsui) means \"hot\".", "difficulty": 1 },
+    { "id": "q-word-samui-m", "skillId": "n5-adjectives", "conceptId": "word-samui", "prompt": "What does さむい mean?", "options": ["cold", "hot", "fun", "expensive"], "answer": "cold", "explanation": "さむい (samui) means \"cold\".", "difficulty": 1 },
+    { "id": "q-word-oishii-m", "skillId": "n5-adjectives", "conceptId": "word-oishii", "prompt": "What does おいしい mean?", "options": ["delicious", "fun", "cheap", "difficult"], "answer": "delicious", "explanation": "おいしい (oishii) means \"delicious\".", "difficulty": 1 },
+    { "id": "q-word-tanoshii-m", "skillId": "n5-adjectives", "conceptId": "word-tanoshii", "prompt": "What does たのしい mean?", "options": ["fun", "delicious", "big", "hot"], "answer": "fun", "explanation": "たのしい (tanoshii) means \"fun\".", "difficulty": 1 },
+    { "id": "q-word-muzukashii-m", "skillId": "n5-adjectives", "conceptId": "word-muzukashii", "prompt": "What does むずかしい mean?", "options": ["difficult", "easy", "small", "cold"], "answer": "difficult", "explanation": "むずかしい (muzukashii) means \"difficult\".", "difficulty": 1 },
+    { "id": "q-word-kantan-m", "skillId": "n5-adjectives", "conceptId": "word-kantan", "prompt": "What does かんたん mean?", "options": ["easy", "difficult", "big", "fun"], "answer": "easy", "explanation": "かんたん (kantan) means \"easy\".", "difficulty": 1 },
+    { "id": "q-word-ookii-w", "skillId": "n5-adjectives", "conceptId": "word-ookii", "prompt": "Which word means \"big\"?", "options": ["おおきい", "ちいさい", "たかい", "やすい"], "answer": "おおきい", "explanation": "おおきい (ookii) means \"big\".", "difficulty": 1 },
+    { "id": "q-word-chiisai-w", "skillId": "n5-adjectives", "conceptId": "word-chiisai", "prompt": "Which word means \"small\"?", "options": ["ちいさい", "おおきい", "あつい", "たのしい"], "answer": "ちいさい", "explanation": "ちいさい (chiisai) means \"small\".", "difficulty": 1 },
+    { "id": "q-word-takai-w", "skillId": "n5-adjectives", "conceptId": "word-takai", "prompt": "Which word means \"expensive\"?", "options": ["たかい", "やすい", "さむい", "かんたん"], "answer": "たかい", "explanation": "たかい (takai) means \"expensive\".", "difficulty": 1 },
+    { "id": "q-word-yasui-w", "skillId": "n5-adjectives", "conceptId": "word-yasui", "prompt": "Which word means \"cheap\"?", "options": ["やすい", "たかい", "おおきい", "むずかしい"], "answer": "やすい", "explanation": "やすい (yasui) means \"cheap\".", "difficulty": 1 },
+    { "id": "q-word-atsui-w", "skillId": "n5-adjectives", "conceptId": "word-atsui", "prompt": "Which word means \"hot\"?", "options": ["あつい", "さむい", "おいしい", "ちいさい"], "answer": "あつい", "explanation": "あつい (atsui) means \"hot\".", "difficulty": 1 },
+    { "id": "q-word-samui-w", "skillId": "n5-adjectives", "conceptId": "word-samui", "prompt": "Which word means \"cold\"?", "options": ["さむい", "あつい", "たのしい", "たかい"], "answer": "さむい", "explanation": "さむい (samui) means \"cold\".", "difficulty": 1 },
+    { "id": "q-word-oishii-w", "skillId": "n5-adjectives", "conceptId": "word-oishii", "prompt": "Which word means \"delicious\"?", "options": ["おいしい", "たのしい", "やすい", "むずかしい"], "answer": "おいしい", "explanation": "おいしい (oishii) means \"delicious\".", "difficulty": 1 },
+    { "id": "q-word-tanoshii-w", "skillId": "n5-adjectives", "conceptId": "word-tanoshii", "prompt": "Which word means \"fun\"?", "options": ["たのしい", "おいしい", "おおきい", "あつい"], "answer": "たのしい", "explanation": "たのしい (tanoshii) means \"fun\".", "difficulty": 1 },
+    { "id": "q-word-muzukashii-w", "skillId": "n5-adjectives", "conceptId": "word-muzukashii", "prompt": "Which word means \"difficult\"?", "options": ["むずかしい", "かんたん", "ちいさい", "さむい"], "answer": "むずかしい", "explanation": "むずかしい (muzukashii) means \"difficult\".", "difficulty": 1 },
+    { "id": "q-word-kantan-w", "skillId": "n5-adjectives", "conceptId": "word-kantan", "prompt": "Which word means \"easy\"?", "options": ["かんたん", "むずかしい", "おおきい", "たのしい"], "answer": "かんたん", "explanation": "かんたん (kantan) means \"easy\".", "difficulty": 1 }
+  ]
+}

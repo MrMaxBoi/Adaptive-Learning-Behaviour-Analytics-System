@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-n",
+      "name": "Katakana N row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Na, ni, nu, ne, no. ニ is two straight lines, and ノ is a single stroke: the simplest pair in the row.",
+        "cards": [
+          { "display": "ナ", "reading": "na", "tip": "A cross with a long left leg." },
+          { "display": "ニ", "reading": "ni", "tip": "Two lines, like the number two: ni." },
+          { "display": "ヌ", "reading": "nu", "tip": "A loop with a tail, squarer than ぬ." },
+          { "display": "ネ", "reading": "ne", "tip": "A cross with a curl." },
+          { "display": "ノ", "reading": "no", "tip": "One stroke, one slash: no." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-na-r", "skillId": "kata-n", "conceptId": "kata-na", "prompt": "Which romaji matches ナ?", "options": ["na", "ni", "nu", "ne"], "answer": "na", "explanation": "ナ is read \"na\".", "difficulty": 1 },
+    { "id": "q-kata-ni-r", "skillId": "kata-n", "conceptId": "kata-ni", "prompt": "Which romaji matches ニ?", "options": ["na", "ni", "nu", "ne"], "answer": "ni", "explanation": "ニ is read \"ni\".", "difficulty": 1 },
+    { "id": "q-kata-nu-r", "skillId": "kata-n", "conceptId": "kata-nu", "prompt": "Which romaji matches ヌ?", "options": ["nu", "ne", "no", "na"], "answer": "nu", "explanation": "ヌ is read \"nu\".", "difficulty": 1 },
+    { "id": "q-kata-ne-r", "skillId": "kata-n", "conceptId": "kata-ne", "prompt": "Which romaji matches ネ?", "options": ["no", "ne", "na", "ni"], "answer": "ne", "explanation": "ネ is read \"ne\".", "difficulty": 1 },
+    { "id": "q-kata-no-r", "skillId": "kata-n", "conceptId": "kata-no", "prompt": "Which romaji matches ノ?", "options": ["ni", "ne", "no", "nu"], "answer": "no", "explanation": "ノ is read \"no\".", "difficulty": 1 },
+    { "id": "q-kata-na-k", "skillId": "kata-n", "conceptId": "kata-na", "prompt": "Which kana is read \"na\"?", "options": ["ナ", "ニ", "ヌ", "ネ"], "answer": "ナ", "explanation": "\"na\" is written ナ.", "difficulty": 1 },
+    { "id": "q-kata-ni-k", "skillId": "kata-n", "conceptId": "kata-ni", "prompt": "Which kana is read \"ni\"?", "options": ["ナ", "ニ", "ヌ", "ネ"], "answer": "ニ", "explanation": "\"ni\" is written ニ.", "difficulty": 1 },
+    { "id": "q-kata-nu-k", "skillId": "kata-n", "conceptId": "kata-nu", "prompt": "Which kana is read \"nu\"?", "options": ["ヌ", "ネ", "ノ", "ナ"], "answer": "ヌ", "explanation": "\"nu\" is written ヌ.", "difficulty": 1 },
+    { "id": "q-kata-ne-k", "skillId": "kata-n", "conceptId": "kata-ne", "prompt": "Which kana is read \"ne\"?", "options": ["ノ", "ネ", "ナ", "ニ"], "answer": "ネ", "explanation": "\"ne\" is written ネ.", "difficulty": 1 },
+    { "id": "q-kata-no-k", "skillId": "kata-n", "conceptId": "kata-no", "prompt": "Which kana is read \"no\"?", "options": ["ニ", "ネ", "ノ", "ヌ"], "answer": "ノ", "explanation": "\"no\" is written ノ.", "difficulty": 1 }
+  ]
+}

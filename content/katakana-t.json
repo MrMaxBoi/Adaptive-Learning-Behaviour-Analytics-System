@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-t",
+      "name": "Katakana T row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Ta, chi, tsu, te, to. The sounds are the same as the hiragana T row, including the two you already know: チ is chi, not ti, and ツ is tsu, not tu.",
+        "cards": [
+          { "display": "タ", "reading": "ta", "tip": "A table with one leg." },
+          { "display": "チ", "reading": "chi", "tip": "A chevron over a pole: chi." },
+          { "display": "ツ", "reading": "tsu", "tip": "Three drops falling: tsu, as in tsunami." },
+          { "display": "テ", "reading": "te", "tip": "A telegraph pole with a bar." },
+          { "display": "ト", "reading": "to", "tip": "A totem pole with a side branch." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ta-r", "skillId": "kata-t", "conceptId": "kata-ta", "prompt": "Which romaji matches タ?", "options": ["ta", "chi", "tsu", "te"], "answer": "ta", "explanation": "タ is read \"ta\".", "difficulty": 1 },
+    { "id": "q-kata-chi-r", "skillId": "kata-t", "conceptId": "kata-chi", "prompt": "Which romaji matches チ?", "options": ["ta", "chi", "tsu", "te"], "answer": "chi", "explanation": "チ is read \"chi\".", "difficulty": 1 },
+    { "id": "q-kata-tsu-r", "skillId": "kata-t", "conceptId": "kata-tsu", "prompt": "Which romaji matches ツ?", "options": ["tsu", "te", "to", "ta"], "answer": "tsu", "explanation": "ツ is read \"tsu\".", "difficulty": 1 },
+    { "id": "q-kata-te-r", "skillId": "kata-t", "conceptId": "kata-te", "prompt": "Which romaji matches テ?", "options": ["to", "te", "ta", "chi"], "answer": "te", "explanation": "テ is read \"te\".", "difficulty": 1 },
+    { "id": "q-kata-to-r", "skillId": "kata-t", "conceptId": "kata-to", "prompt": "Which romaji matches ト?", "options": ["chi", "te", "to", "tsu"], "answer": "to", "explanation": "ト is read \"to\".", "difficulty": 1 },
+    { "id": "q-kata-ta-k", "skillId": "kata-t", "conceptId": "kata-ta", "prompt": "Which kana is read \"ta\"?", "options": ["タ", "チ", "ツ", "テ"], "answer": "タ", "explanation": "\"ta\" is written タ.", "difficulty": 1 },
+    { "id": "q-kata-chi-k", "skillId": "kata-t", "conceptId": "kata-chi", "prompt": "Which kana is read \"chi\"?", "options": ["タ", "チ", "ツ", "テ"], "answer": "チ", "explanation": "\"chi\" is written チ.", "difficulty": 1 },
+    { "id": "q-kata-tsu-k", "skillId": "kata-t", "conceptId": "kata-tsu", "prompt": "Which kana is read \"tsu\"?", "options": ["ツ", "テ", "ト", "タ"], "answer": "ツ", "explanation": "\"tsu\" is written ツ.", "difficulty": 1 },
+    { "id": "q-kata-te-k", "skillId": "kata-t", "conceptId": "kata-te", "prompt": "Which kana is read \"te\"?", "options": ["ト", "テ", "タ", "チ"], "answer": "テ", "explanation": "\"te\" is written テ.", "difficulty": 1 },
+    { "id": "q-kata-to-k", "skillId": "kata-t", "conceptId": "kata-to", "prompt": "Which kana is read \"to\"?", "options": ["チ", "テ", "ト", "ツ"], "answer": "ト", "explanation": "\"to\" is written ト.", "difficulty": 1 }
+  ]
+}

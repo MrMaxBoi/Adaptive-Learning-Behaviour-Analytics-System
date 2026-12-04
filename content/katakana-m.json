@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-m",
+      "name": "Katakana M row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Ma, mi, mu, me, mo. メ is a clean X, and ミ is three straight strokes: both are easy to spot once you stop looking for the hiragana curves.",
+        "cards": [
+          { "display": "マ", "reading": "ma", "tip": "A line with a hook." },
+          { "display": "ミ", "reading": "mi", "tip": "Three strokes, straighter than み." },
+          { "display": "ム", "reading": "mu", "tip": "A triangle with a tail." },
+          { "display": "メ", "reading": "me", "tip": "An X with a long leg: me." },
+          { "display": "モ", "reading": "mo", "tip": "Two bars on a stem." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ma-r", "skillId": "kata-m", "conceptId": "kata-ma", "prompt": "Which romaji matches マ?", "options": ["ma", "mi", "mu", "me"], "answer": "ma", "explanation": "マ is read \"ma\".", "difficulty": 1 },
+    { "id": "q-kata-mi-r", "skillId": "kata-m", "conceptId": "kata-mi", "prompt": "Which romaji matches ミ?", "options": ["ma", "mi", "mu", "me"], "answer": "mi", "explanation": "ミ is read \"mi\".", "difficulty": 1 },
+    { "id": "q-kata-mu-r", "skillId": "kata-m", "conceptId": "kata-mu", "prompt": "Which romaji matches ム?", "options": ["mu", "me", "mo", "ma"], "answer": "mu", "explanation": "ム is read \"mu\".", "difficulty": 1 },
+    { "id": "q-kata-me-r", "skillId": "kata-m", "conceptId": "kata-me", "prompt": "Which romaji matches メ?", "options": ["mo", "me", "ma", "mi"], "answer": "me", "explanation": "メ is read \"me\".", "difficulty": 1 },
+    { "id": "q-kata-mo-r", "skillId": "kata-m", "conceptId": "kata-mo", "prompt": "Which romaji matches モ?", "options": ["mi", "me", "mo", "mu"], "answer": "mo", "explanation": "モ is read \"mo\".", "difficulty": 1 },
+    { "id": "q-kata-ma-k", "skillId": "kata-m", "conceptId": "kata-ma", "prompt": "Which kana is read \"ma\"?", "options": ["マ", "ミ", "ム", "メ"], "answer": "マ", "explanation": "\"ma\" is written マ.", "difficulty": 1 },
+    { "id": "q-kata-mi-k", "skillId": "kata-m", "conceptId": "kata-mi", "prompt": "Which kana is read \"mi\"?", "options": ["マ", "ミ", "ム", "メ"], "answer": "ミ", "explanation": "\"mi\" is written ミ.", "difficulty": 1 },
+    { "id": "q-kata-mu-k", "skillId": "kata-m", "conceptId": "kata-mu", "prompt": "Which kana is read \"mu\"?", "options": ["ム", "メ", "モ", "マ"], "answer": "ム", "explanation": "\"mu\" is written ム.", "difficulty": 1 },
+    { "id": "q-kata-me-k", "skillId": "kata-m", "conceptId": "kata-me", "prompt": "Which kana is read \"me\"?", "options": ["モ", "メ", "マ", "ミ"], "answer": "メ", "explanation": "\"me\" is written メ.", "difficulty": 1 },
+    { "id": "q-kata-mo-k", "skillId": "kata-m", "conceptId": "kata-mo", "prompt": "Which kana is read \"mo\"?", "options": ["ミ", "メ", "モ", "ム"], "answer": "モ", "explanation": "\"mo\" is written モ.", "difficulty": 1 }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "skills": [
+    {
+      "id": "kata-w",
+      "name": "Katakana W row and N",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "ワ, ヲ and ン. ヲ is rare and mostly appears as the object particle. ン is the only katakana that is a single consonant, and it is the one learners mix up with ソ most often.",
+        "cards": [
+          { "display": "ワ", "reading": "wa", "tip": "A box with a curl." },
+          { "display": "ヲ", "reading": "wo", "tip": "A box with a top bar, like を." },
+          { "display": "ン", "reading": "n", "tip": "Two strokes, bottom to top: n." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-wa-r", "skillId": "kata-w", "conceptId": "kata-wa", "prompt": "Which romaji matches ワ?", "options": ["wa", "wo", "n", "ya"], "answer": "wa", "explanation": "ワ is read \"wa\".", "difficulty": 1 },
+    { "id": "q-kata-wo-r", "skillId": "kata-w", "conceptId": "kata-wo", "prompt": "Which romaji matches ヲ?", "options": ["wa", "wo", "n", "ya"], "answer": "wo", "explanation": "ヲ is read \"wo\" (object particle, often \"o\").", "difficulty": 1 },
+    { "id": "q-kata-n-r", "skillId": "kata-w", "conceptId": "kata-n", "prompt": "Which romaji matches ン?", "options": ["wa", "wo", "n", "ya"], "answer": "n", "explanation": "ン is read \"n\", the only standalone consonant.", "difficulty": 1 },
+    { "id": "q-kata-wa-k", "skillId": "kata-w", "conceptId": "kata-wa", "prompt": "Which kana is read \"wa\"?", "options": ["ワ", "ヲ", "ン", "ユ"], "answer": "ワ", "explanation": "\"wa\" is written ワ.", "difficulty": 1 },
+    { "id": "q-kata-wo-k", "skillId": "kata-w", "conceptId": "kata-wo", "prompt": "Which kana is read \"wo\"?", "options": ["ワ", "ヲ", "ン", "ユ"], "answer": "ヲ", "explanation": "\"wo\" is written ヲ.", "difficulty": 1 },
+    { "id": "q-kata-n-k", "skillId": "kata-w", "conceptId": "kata-n", "prompt": "Which kana is read \"n\"?", "options": ["ワ", "ヲ", "ン", "ユ"], "answer": "ン", "explanation": "\"n\" is written ン.", "difficulty": 1 }
+  ]
+}

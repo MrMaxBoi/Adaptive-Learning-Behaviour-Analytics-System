@@ -418,3 +418,17 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - Client: input with autocorrect and auto-capitals off, Enter checks, scrolls into view above the phone keyboard; 20 px text so iOS doesn't zoom.
 
 **Verified:** `formats.test.ts` (10) and all other server files pass (integration files run one at a time under low memory); client `tsc -b` and `vite build` pass; local DB re-seeded (469 questions).
+
+## 2026-12-04: Stage 2 content: katakana and two more N5 sets
+
+**Why:** the supervisor asked for more question packages, assuming N5 vocabulary was missing. It already existed (5 topics, 50 words), so the real gap was katakana, and the answer to "more N5" is two more sets rather than a repeat of the ones present.
+
+**Done:**
+- **Katakana:** 10 skills mirroring the hiragana rows (46 characters, 92 authored questions). Prerequisites: `kata-vowels` on `hira-vowels`, the rest on `kata-vowels`, so the script unlocks without requiring every hiragana row to be mastered.
+- **N5 verbs and N5 adjectives:** 10 words each (20 items, 40 authored questions), prerequisites the same nine hiragana rows as the existing N5 sets.
+- **All five formats come for free:** the generator is now script-aware. It detects kana items by concept (`kana-` / `kata-`), matches both Unicode kana ranges, and keeps a separate katakana look-alike table (シ/ツ/ソ/ン, ク/ケ/ワ, ア/マ/ヤ, ユ/ヨ/コ, …), so a question never mixes the two scripts. Katakana gets listen, look-alike and type; the new words get listen, build and type.
+- **Bank:** 469 → 799 questions, 96 → 162 items, 15 → 27 topics. Authored files: 324 (was 192). Derived: 475.
+- **Simulation frozen:** `SIM_BANK_FILES` in `server/src/simulation/bank.ts` names the original 15 content files, and `loadContentFiles` takes an optional file list. The simulation and the Memory page's fixed-course comparison stay on 192 questions, so the reported figures remain reproducible.
+- **UI labels:** `GROUP_LABEL` in `metrics.tsx` and `TopicPicker.tsx`, the Topics page copy, and the verdict group name know about katakana.
+
+**Verified:** `content.test.ts` (89) and `formats.test.ts` (11) pass; server and client `tsc -b` pass; local DB re-seeded as 27 skills and 799 questions; spot check shows `kata-k` with 10 mcq + 5 listen + 5 look-alike + 5 type, and `n5-verbs` with 20 mcq + 10 listen + 10 build + 10 type.

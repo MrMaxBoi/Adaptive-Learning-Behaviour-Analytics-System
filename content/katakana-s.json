@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-s",
+      "name": "Katakana S row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Sa, shi, su, se, so. Two of these are the classic look-alikes: シ (shi) and ツ (tsu) differ only in the direction their drops fall, and ソ (so) is easy to mix with both.",
+        "cards": [
+          { "display": "サ", "reading": "sa", "tip": "A sail with a crossbar." },
+          { "display": "シ", "reading": "shi", "tip": "Three drops falling left to right, like rain." },
+          { "display": "ス", "reading": "su", "tip": "A swing frame: su, as in swing." },
+          { "display": "セ", "reading": "se", "tip": "A zigzag with a tail." },
+          { "display": "ソ", "reading": "so", "tip": "Two drops falling top to bottom." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-sa-r", "skillId": "kata-s", "conceptId": "kata-sa", "prompt": "Which romaji matches サ?", "options": ["sa", "shi", "su", "se"], "answer": "sa", "explanation": "サ is read \"sa\".", "difficulty": 1 },
+    { "id": "q-kata-shi-r", "skillId": "kata-s", "conceptId": "kata-shi", "prompt": "Which romaji matches シ?", "options": ["sa", "shi", "su", "se"], "answer": "shi", "explanation": "シ is read \"shi\".", "difficulty": 1 },
+    { "id": "q-kata-su-r", "skillId": "kata-s", "conceptId": "kata-su", "prompt": "Which romaji matches ス?", "options": ["su", "se", "so", "sa"], "answer": "su", "explanation": "ス is read \"su\".", "difficulty": 1 },
+    { "id": "q-kata-se-r", "skillId": "kata-s", "conceptId": "kata-se", "prompt": "Which romaji matches セ?", "options": ["so", "se", "sa", "shi"], "answer": "se", "explanation": "セ is read \"se\".", "difficulty": 1 },
+    { "id": "q-kata-so-r", "skillId": "kata-s", "conceptId": "kata-so", "prompt": "Which romaji matches ソ?", "options": ["shi", "se", "so", "su"], "answer": "so", "explanation": "ソ is read \"so\".", "difficulty": 1 },
+    { "id": "q-kata-sa-k", "skillId": "kata-s", "conceptId": "kata-sa", "prompt": "Which kana is read \"sa\"?", "options": ["サ", "シ", "ス", "セ"], "answer": "サ", "explanation": "\"sa\" is written サ.", "difficulty": 1 },
+    { "id": "q-kata-shi-k", "skillId": "kata-s", "conceptId": "kata-shi", "prompt": "Which kana is read \"shi\"?", "options": ["サ", "シ", "ス", "セ"], "answer": "シ", "explanation": "\"shi\" is written シ.", "difficulty": 1 },
+    { "id": "q-kata-su-k", "skillId": "kata-s", "conceptId": "kata-su", "prompt": "Which kana is read \"su\"?", "options": ["ス", "セ", "ソ", "サ"], "answer": "ス", "explanation": "\"su\" is written ス.", "difficulty": 1 },
+    { "id": "q-kata-se-k", "skillId": "kata-s", "conceptId": "kata-se", "prompt": "Which kana is read \"se\"?", "options": ["ソ", "セ", "サ", "シ"], "answer": "セ", "explanation": "\"se\" is written セ.", "difficulty": 1 },
+    { "id": "q-kata-so-k", "skillId": "kata-s", "conceptId": "kata-so", "prompt": "Which kana is read \"so\"?", "options": ["シ", "セ", "ソ", "ス"], "answer": "ソ", "explanation": "\"so\" is written ソ.", "difficulty": 1 }
+  ]
+}

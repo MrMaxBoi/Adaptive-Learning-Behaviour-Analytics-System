@@ -174,7 +174,7 @@ describe('practice flow', () => {
   it('lists topics for the focus picker', async () => {
     const res = await request(app).get('/api/v1/practice/topics');
     expect(res.status).toBe(200);
-    expect(res.body.topics).toHaveLength(15);
+    expect(res.body.topics).toHaveLength(27);
     expect(res.body.topics[0].skillId).toBe('hira-vowels');
     expect(res.body.topics[0].uncovered).toBe(true);
     expect(res.body.uncoveredCount).toBe(1);

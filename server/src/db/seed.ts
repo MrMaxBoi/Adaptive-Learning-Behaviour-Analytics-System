@@ -36,11 +36,14 @@ function resolveContentDir(): string {
 
 const CONTENT_DIR = resolveContentDir();
 
-export async function loadContentFiles(dir: string): Promise<{
+export async function loadContentFiles(dir: string, only?: string[]): Promise<{
   skills: Array<{ _id: string; name: string; topic: string; level: number; prerequisites: string[]; bkt: BktParams; intro: SkillIntro | null }>;
   questions: Array<Record<string, unknown>>;
 }> {
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
+  const all = (await readdir(dir)).filter((f) => f.endsWith('.json'));
+  // `only` freezes a caller to a named subset (the simulation bank); the seed
+  // itself reads every file so new content reaches the app.
+  const files = only ? all.filter((f) => only.includes(f)) : all;
   const skills: any[] = [];
   const questions: any[] = [];
 

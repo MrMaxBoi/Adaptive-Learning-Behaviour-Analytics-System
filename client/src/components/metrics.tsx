@@ -34,7 +34,11 @@ export const STATUS_LABEL: Record<TopicOption['status'], string> = {
   developing: 'Developing',
   mastered: 'Mastered',
 };
-export const GROUP_LABEL: Record<string, string> = { hiragana: 'Hiragana', vocabulary: 'N5 vocabulary' };
+export const GROUP_LABEL: Record<string, string> = {
+  hiragana: 'Hiragana',
+  katakana: 'Katakana',
+  vocabulary: 'N5 vocabulary',
+};
 export const LINE_COLORS = ['var(--primary)', 'var(--accent)', 'var(--warn)', 'var(--ok)', 'var(--no)'];
 /** Okabe-Ito colours: colour-blind safe and readable on light and dark. */
 const LINE_COLOURS = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00'];

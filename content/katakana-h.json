@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "id": "kata-h",
+      "name": "Katakana H row",
+      "topic": "katakana",
+      "level": 2,
+      "prerequisites": ["kata-vowels"],
+      "intro": {
+        "summary": "Ha, hi, fu, he, ho. ヘ is the same shape in both scripts, so it is the easiest one to carry over.",
+        "cards": [
+          { "display": "ハ", "reading": "ha", "tip": "Two strokes like a mountain pass." },
+          { "display": "ヒ", "reading": "hi", "tip": "A hook and a line." },
+          { "display": "フ", "reading": "fu", "tip": "A hook, like a wave." },
+          { "display": "ヘ", "reading": "he", "tip": "A shallow peak, the same shape as へ." },
+          { "display": "ホ", "reading": "ho", "tip": "A cross with two extra ticks." }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "id": "q-kata-ha-r", "skillId": "kata-h", "conceptId": "kata-ha", "prompt": "Which romaji matches ハ?", "options": ["ha", "hi", "fu", "he"], "answer": "ha", "explanation": "ハ is read \"ha\".", "difficulty": 1 },
+    { "id": "q-kata-hi-r", "skillId": "kata-h", "conceptId": "kata-hi", "prompt": "Which romaji matches ヒ?", "options": ["ha", "hi", "fu", "he"], "answer": "hi", "explanation": "ヒ is read \"hi\".", "difficulty": 1 },
+    { "id": "q-kata-fu-r", "skillId": "kata-h", "conceptId": "kata-fu", "prompt": "Which romaji matches フ?", "options": ["fu", "he", "ho", "ha"], "answer": "fu", "explanation": "フ is read \"fu\".", "difficulty": 1 },
+    { "id": "q-kata-he-r", "skillId": "kata-h", "conceptId": "kata-he", "prompt": "Which romaji matches ヘ?", "options": ["ho", "he", "ha", "hi"], "answer": "he", "explanation": "ヘ is read \"he\".", "difficulty": 1 },
+    { "id": "q-kata-ho-r", "skillId": "kata-h", "conceptId": "kata-ho", "prompt": "Which romaji matches ホ?", "options": ["hi", "he", "ho", "fu"], "answer": "ho", "explanation": "ホ is read \"ho\".", "difficulty": 1 },
+    { "id": "q-kata-ha-k", "skillId": "kata-h", "conceptId": "kata-ha", "prompt": "Which kana is read \"ha\"?", "options": ["ハ", "ヒ", "フ", "ヘ"], "answer": "ハ", "explanation": "\"ha\" is written ハ.", "difficulty": 1 },
+    { "id": "q-kata-hi-k", "skillId": "kata-h", "conceptId": "kata-hi", "prompt": "Which kana is read \"hi\"?", "options": ["ハ", "ヒ", "フ", "ヘ"], "answer": "ヒ", "explanation": "\"hi\" is written ヒ.", "difficulty": 1 },
+    { "id": "q-kata-fu-k", "skillId": "kata-h", "conceptId": "kata-fu", "prompt": "Which kana is read \"fu\"?", "options": ["フ", "ヘ", "ホ", "ハ"], "answer": "フ", "explanation": "\"fu\" is written フ.", "difficulty": 1 },
+    { "id": "q-kata-he-k", "skillId": "kata-h", "conceptId": "kata-he", "prompt": "Which kana is read \"he\"?", "options": ["ホ", "ヘ", "ハ", "ヒ"], "answer": "ヘ", "explanation": "\"he\" is written ヘ.", "difficulty": 1 },
+    { "id": "q-kata-ho-k", "skillId": "kata-h", "conceptId": "kata-ho", "prompt": "Which kana is read \"ho\"?", "options": ["ヒ", "ヘ", "ホ", "フ"], "answer": "ホ", "explanation": "\"ho\" is written ホ.", "difficulty": 1 }
+  ]
+}

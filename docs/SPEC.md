@@ -31,7 +31,7 @@ Static e-learning systems assess correctness but do not model how a learner reta
 A web system that records learner interactions, estimates retention and mastery per concept, selects questions adaptively, visualises progress in plain language, and evaluates itself against a non-adaptive baseline.
 
 ### 1.3 Application domain (case study)
-Japanese language learning is the case-study domain (IR p10, p19). Content is a small set authored for this project: the 46 basic hiragana and about 50 JLPT N5 vocabulary items. The engine is domain-independent: content is data, and no engine code refers to Japanese.
+Japanese language learning is the case-study domain (IR p10, p19). Content is a small set authored for this project: the 46 basic hiragana, the 46 basic katakana, and 70 JLPT N5 vocabulary items. The engine is domain-independent: content is data, and no engine code refers to Japanese.
 
 ### 1.4 Target users (IR §1.6)
 | Role | Needs |
@@ -213,7 +213,7 @@ Eight collections, from the proposal schema.
 |---|---|---|
 | _id | string | e.g. `hira-vowels`, `n5-numbers` |
 | name | string | |
-| topic | string | e.g. `hiragana`, `vocabulary` |
+| topic | string | e.g. `hiragana`, `katakana`, `vocabulary` |
 | level | number | ordering within the curriculum |
 | prerequisites | string[] | skill ids |
 | bkt | `{pInit, pTransit, pSlip, pGuess}` | per-skill parameters (§5.4) |
@@ -533,9 +533,11 @@ Errors use a single shape: `{ error: { code, message } }`.
 
 - Authored in `content/*.json` for this project, validated by a Zod schema on seed.
 - **Hiragana:** 46 basic characters, one skill per row (10 skills); questions kana → romaji and romaji → kana.
-- **N5 vocabulary:** about 50 words across 5 topic skills (numbers, greetings, family, food, time); questions word → meaning and meaning → word.
-- Prerequisites: vocabulary skills require the hiragana rows their words use.
+- **Katakana:** 46 basic characters, mirroring the hiragana rows (10 skills); same two authored questions per character.
+- **N5 vocabulary:** 70 words across 7 topic skills (numbers, greetings, family, food, time, verbs, adjectives); questions word → meaning and meaning → word.
+- Prerequisites: katakana rows build on `hira-vowels`; vocabulary skills require the hiragana rows their words use.
 - Distractors are other items from the same skill.
+- The seed derives listen, look-alike, build and type questions from the authored pairs (§5.1, `server/src/db/derive.ts`), so every item is practised in up to five formats. The evaluation simulation is pinned to the original 15 files (192 multiple-choice questions) so reported figures stay reproducible.
 
 ### 10.1 Topic lessons *(added v0.3)*
 - Every skill has an `intro`: a one-line summary and one card per item (display, reading, optional meaning, a one-line memory tip, optional text to speak).
