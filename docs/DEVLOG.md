@@ -459,3 +459,15 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - No server change. The API still needs a restart from the previous entry for `/dashboard/items` to return `display`; until then the item tiles show the English label and the topic name.
 
 **Verified:** client `tsc -b` passes. Not run: full suite and `vite build` (host memory low).
+
+## 2026-12-04: The learner mastery chart is gone; Course progress takes its place
+
+**Why:** the "Progress over time" chart on Topics was misleading on a phone: the sentence named Hiragana K row, which the chart did not plot (it draws the first four topics while the chip row lists all seven), it claimed "the last four weeks" from four days of data, and a flat 100% line dominated. More fundamentally, per-topic mastery answers a research question, not a learner's.
+
+**Done:**
+- Removed the "Progress over time" drawer and the per-topic chart from Topics. The page keeps `5 of 27` and the badge wall.
+- Added `CourseProgress` to the Dashboard, above the pillar tiles: `5 of 27`, `+N this week`, and a step line of topics mastered in the current group with a dashed "complete" line (Hiragana 10 → Katakana 10 → N5 7).
+- The step line shows at most six weeks, has no per-topic colours or legend, and is hidden under seven days of data; the card then reads "The line starts after a week of practice." The dev account (four days) sits in that state.
+- Derived client-side from the existing `masteryOverTime` snapshots: carry each topic's last value forward, count values at 95% or more per day, then take the last day of each week. No server change.
+
+**Verified:** client `tsc -b` passes. Not run: full suite and `vite build` (host memory low).

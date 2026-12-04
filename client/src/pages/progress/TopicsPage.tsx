@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { TopicOption } from '@fyp/shared';
 import { InfoButton } from '../../components/MetricCard.js';
-import { GROUP_LABEL, MasteryOverTime, STATUS_LABEL } from '../../components/metrics.js';
+import { GROUP_LABEL, STATUS_LABEL } from '../../components/metrics.js';
 import { TopicBadge, TopicLegend } from '../../components/topics.js';
-import { PHONE, useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { useSummary, useTopics, useVerdicts } from './queries.js';
+import { useTopics, useVerdicts } from './queries.js';
 
 const GROUPS = ['hiragana', 'katakana', 'vocabulary'];
 
@@ -16,9 +15,7 @@ const GROUPS = ['hiragana', 'katakana', 'vocabulary'];
  */
 export function TopicsPage() {
   const navigate = useNavigate();
-  const phone = useMediaQuery(PHONE);
   const verdicts = useVerdicts();
-  const summary = useSummary();
   const topics = useTopics();
   const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
 
@@ -122,13 +119,6 @@ export function TopicsPage() {
           );
         })}
       </section>
-
-      {summary.data && (
-        <details className="details-drawer">
-          <summary>Progress over time</summary>
-          <MasteryOverTime data={summary.data.masteryOverTime} height={phone ? 180 : 240} />
-        </details>
-      )}
     </div>
   );
 }

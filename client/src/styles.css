@@ -2033,3 +2033,26 @@ button.item-tile { cursor: pointer; }
 .pill-btn.topic-info.status-mastered { border-color: var(--ok); color: var(--ok); }
 .pill-btn.topic-info.status-developing { border-color: var(--warn); color: var(--warn); }
 .pill-btn.topic-info.status-weak { border-color: var(--no); color: var(--no); }
+
+/* Dashboard: course progress, one step line scaled to the current group. */
+.tier-pillars > .course-card { grid-column: 1 / -1; }
+.course-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 6px 18px;
+  align-items: center;
+}
+.course-card .card-head { grid-column: 1 / -1; }
+.course-copy { display: grid; gap: 2px; }
+.course-number { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.course-number b { font-size: clamp(28px, 5vw, 36px); line-height: 1; letter-spacing: -0.03em; }
+.course-number span { color: var(--muted); font-size: 12px; }
+.course-delta { margin: 0; color: var(--ok); font-size: 11px; font-weight: 800; }
+.course-delta.is-flat { color: var(--muted); font-weight: 600; }
+.course-caption { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+.course-caption b { color: var(--text); }
+.course-chart svg { display: block; width: 100%; height: auto; }
+.course-early { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+@media (max-width: 719px) {
+  .course-card { grid-template-columns: 1fr; }
+}

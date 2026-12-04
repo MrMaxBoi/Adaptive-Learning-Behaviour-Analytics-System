@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
+import { CourseProgress } from '../components/courseProgress.js';
 import { CardHead, renderBold } from '../components/MetricCard.js';
 import { ActivityGrid } from '../components/metrics.js';
 import { HealthBar, StatusPill, TopicStrip } from '../components/verdict.js';
@@ -52,6 +53,7 @@ export function DashboardPage() {
 
       <h2 className="tier-title">Your progress</h2>
       <section className="tier tier-pillars" aria-label="Progress">
+        {topics.data && <CourseProgress series={d.masteryOverTime} topics={topics.data.topics} />}
         <PillarTile to="/progress/memory" icon="🧠" title="Memory" verdict={v.memory} compare={memoryCompare(v.memory)}>
           <HealthBar health={v.memory.health} />
         </PillarTile>
