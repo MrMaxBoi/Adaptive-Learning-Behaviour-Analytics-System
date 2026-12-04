@@ -336,9 +336,9 @@ export function PracticePage() {
       <div className="progress-bar">
         <span style={{ width: `${pctThrough}%` }} />
       </div>
-      {ctx && (
-        <div className="reason-row">
-          {!hintSeen && index === 0 && !lastResult && <span className="reason-hint">Why this one? Tap →</span>}
+      <div className="prompt-row">
+        <h2 className="prompt">{current.prompt}</h2>
+        {ctx && (
           <ReasonChip
             ctx={ctx}
             pulse={pulse}
@@ -352,9 +352,11 @@ export function PracticePage() {
               }
             }}
           />
-        </div>
+        )}
+      </div>
+      {ctx && !hintSeen && index === 0 && !lastResult && (
+        <p className="reason-hint">Tap the icon to see why the app picked this question.</p>
       )}
-      <h2 className="prompt">{current.prompt}</h2>
       {error && <p className="error">{error}</p>}
 
       <div className="options">
@@ -382,7 +384,10 @@ export function PracticePage() {
 
       {lastResult && (
         <div className={`feedback ${lastResult.correct ? 'ok' : 'no'}`}>
-          <strong>{lastResult.correct ? '✓ Correct' : '✕ Not quite'}</strong>
+          <strong className="fb-title">
+            <span className="fb-icon" aria-hidden="true">{lastResult.correct ? '✓' : '\u2715\uFE0E'}</span>
+            {lastResult.correct ? 'Correct' : 'Not quite'}
+          </strong>
           <p>{lastResult.explanation}</p>
           {lastResult.adapted && (
             <AdaptedLine name={promptShown(current)} adapted={lastResult.adapted} onOpen={() => setCardOpen(true)} />

@@ -193,7 +193,10 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
   const due = item.dueAt ? new Date(item.dueAt).getTime() : null;
   const lastT = Math.max(now, due ?? now);
   const end = Math.max(lastT + Math.max(2 * DAY, (lastT - t0) * 0.2), t0 + 3 * DAY);
-  const W = 460, H = compact ? 64 : 96, L = 8, T = 18;
+  // L is a side margin inside the drawing, so lines and labels never touch the pop-up's edge.
+  const W = 436, H = compact ? 64 : 96, L = 22, T = 20;
+  /** Keep a centred label of about `half` px either side inside the plot. */
+  const clampX = (v: number, half: number) => Math.min(Math.max(v, L + half), L + W - half);
   const x = (t: number) => L + ((t - t0) / (end - t0)) * W;
   const y = (r: number) => T + (1 - r) * H;
   const r = (since: number, gap: number) => Math.pow(2, -since / DAY / Math.max(gap, 0.5));
@@ -229,13 +232,13 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
           <circle key={k} cx={x(new Date(s.at).getTime())} cy={y(1)} r={3.5} className={s.correct ? 'mg-rev' : 'mg-rev mg-rev-wrong'} />
         ))}
         <circle cx={x(now)} cy={y(nowR)} r={5} className="mg-now" />
-        <text x={Math.min(x(now), L + W - 30)} y={Math.max(y(nowR) - 9, 11)} textAnchor="middle" className="mg-now-label">
+        <text x={clampX(x(now), 30)} y={Math.max(y(nowR) - 9, 12)} textAnchor="middle" className="mg-now-label">
           Now {item.recall}%
         </text>
         {due !== null && due > now && due <= end && (
           <>
             <circle cx={x(due)} cy={y(0.5)} r={4.5} className="mg-due" />
-            <text x={Math.min(x(due), L + W - 24)} y={y(0.5) + 16} textAnchor="middle" className="mg-due-label">⏰ {shortDay(due)}</text>
+            <text x={clampX(x(due), 28)} y={y(0.5) + 16} textAnchor="middle" className="mg-due-label">⏰ {shortDay(due)}</text>
           </>
         )}
         <text x={L} y={T + H + 18} className="mg-axis">{shortDay(t0)}</text>

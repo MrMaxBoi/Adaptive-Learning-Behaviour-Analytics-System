@@ -37,10 +37,11 @@ export function ReasonChip({ ctx, pulse, onOpen }: { ctx: QuestionContext; pulse
       className={`pill-btn reason-chip reason-${ctx.kind} ${pulse ? 'pulse' : ''}`}
       aria-haspopup="dialog"
       aria-label={`Why this question: ${k.label}. Tap for details.`}
+      title={k.label}
       onClick={onOpen}
     >
-      <span aria-hidden="true">⚙️</span>
-      <span aria-hidden="true">{k.icon}</span> {k.label}
+      <span aria-hidden="true">{k.icon}</span>
+      <span className="reason-gear" aria-hidden="true">⚙️</span>
     </button>
   );
 }
