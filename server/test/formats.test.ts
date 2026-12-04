@@ -1,0 +1,86 @@
+import { gradingFor, type Question } from '@fyp/shared';
+import { describe, expect, it } from 'vitest';
+import { deriveQuestions, lookalikesOf, type SeedQuestion } from '../src/db/derive.js';
+import { loadContentFiles } from '../src/db/seed.js';
+import { chooseFormats, targetDifficulty } from '../src/services/formats.js';
+import { loadSimBank } from '../src/simulation/bank.js';
+import { join } from 'node:path';
+
+/** Phase C: extra formats derived at seed time, picked by how well an item is known. */
+
+const CONTENT = join(import.meta.dirname, '..', '..', 'content');
+
+describe('deriveQuestions', async () => {
+  const { questions } = await loadContentFiles(CONTENT);
+  const authored = questions as unknown as SeedQuestion[];
+  const derived = deriveQuestions(authored);
+  const byType = (t: string) => derived.filter((q) => q.type === t);
+
+  it('adds listen for every item, look-alikes for kana, build for words', () => {
+    expect(authored).toHaveLength(192);
+    expect(byType('listen')).toHaveLength(96);
+    // Every word except the one-kana ones (に "two", ご "five"): nothing to build.
+    expect(byType('build')).toHaveLength(48);
+    expect(byType('lookalike').length).toBeGreaterThan(30);
+    expect(new Set(derived.map((q) => q._id)).size).toBe(derived.length);
+  });
+
+  it('keeps every answer among its options (build: the tiles spell it)', () => {
+    for (const q of derived) {
+      if (q.type === 'build') {
+        const tiles = [...q.options];
+        for (const c of q.answer) {
+          const k = tiles.indexOf(c);
+          expect(k, `${q._id} ${c}`).toBeGreaterThanOrEqual(0);
+          tiles.splice(k, 1);
+        }
+        expect(q.options.length).toBeLessThanOrEqual(12);
+      } else {
+        expect(q.options).toContain(q.answer);
+        expect(q.options).toHaveLength(4);
+      }
+    }
+  });
+
+  it('uses look-alike kana as the options', () => {
+    const nu = derived.find((q) => q._id === 'q-kana-nu-a')!;
+    expect(nu.prompt).toBe('Which kana is read "nu"?');
+    expect(nu.options.filter((o) => lookalikesOf('ぬ').includes(o)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('leaves the simulation bank on the original 192 questions', async () => {
+    const bank = await loadSimBank(CONTENT);
+    expect(bank.questions).toHaveLength(192);
+    expect(bank.questions.every((q) => q.type === 'mcq')).toBe(true);
+  });
+});
+
+describe('targetDifficulty and chooseFormats', () => {
+  const q = (id: string, difficulty: 1 | 2 | 3, type: Question['type'] = 'mcq') =>
+    ({ _id: id, conceptId: 'kana-ki', skillId: 'hira-k', type, difficulty, prompt: '', options: [], answer: 'き', explanation: '' }) as Question;
+  const bank = [q('q-ki-r', 1), q('q-ki-k', 1), q('q-ki-l', 2, 'listen'), q('q-ki-a', 3, 'lookalike')];
+  const plan = [{ questionId: 'q-ki-r', reason: 'due_review' as const }];
+  const pick = (repetitions: number | null, recent: string[] = []) =>
+    chooseFormats(plan, bank, new Map(repetitions === null ? [] : [['kana-ki', { repetitions }]]), new Set(recent), 7)[0]!;
+
+  it('moves to harder formats as an item is known better', () => {
+    expect(targetDifficulty(undefined)).toBe(1);
+    expect(pick(null).questionId).toMatch(/q-ki-[rk]/);
+    expect(pick(0).questionId).toMatch(/q-ki-[rk]/);
+    expect(pick(2).questionId).toBe('q-ki-l');
+    expect(pick(4).questionId).toBe('q-ki-a');
+    expect(pick(4).reason).toBe('due_review');
+  });
+
+  it('avoids a format shown in the last two sessions', () => {
+    expect(pick(4, ['q-ki-a']).questionId).toBe('q-ki-l');
+  });
+});
+
+describe('gradingFor', () => {
+  it('gives slower formats more time', () => {
+    expect(gradingFor('mcq', 'ka')).toEqual({ fastMs: 4000, slowMs: 12000 });
+    expect(gradingFor('listen', 'か').fastMs).toBe(5500);
+    expect(gradingFor('build', 'たまご')).toEqual({ fastMs: 7600, slowMs: 19500 });
+  });
+});

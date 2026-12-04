@@ -392,3 +392,20 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 - Practice screen: a "⚙️ reason" chip top right (pulses only when the reason changes; one-time "Why this one?" hint). Before answering it opens the item pop-up in question mode: Japanese only (no reading or topic name, so it cannot give the answer away), Because → So the app first, ✓ If right and ✖ If wrong tiles, a short graph. The response timer pauses while it is open, so reading it never makes an answer "slow". After answering, an "⚙️ Adapted" line says what the scheduler did and opens the item's full card. The session summary gains "What the app did".
 
 **Verified:** `practice-context.test.ts` (5), memory and race tests (18 total) and API integration tests (21) pass; client `tsc -b` and `vite build` pass.
+
+## 2026-12-04: Practice Phase C: new question formats
+
+**Why:** every item had only 2 multiple-choice questions, so practice felt repetitive and all 192 questions were difficulty 1.
+
+**Done:**
+- `QuestionType` is now `mcq | listen | lookalike | build`, with an optional `say` (text read aloud). Options are 2 to 12 (build uses them as tiles).
+- `server/src/db/derive.ts` derives the new formats from the authored questions at seed time: listen for all 96 items (difficulty 2), look-alikes for 37 kana with a hand-made table of confusable kana (difficulty 3), build-the-word for 48 words (difficulty 2; に and ご are one kana). Bank: 192 → 373 questions. The authored `content/*.json` files are unchanged.
+- **Simulation unchanged:** it reads the content files, so its bank stays the original 192 multiple-choice questions (tested). The Memory page's fixed-course comparison also stays on the original multiple-choice course. Re-run the simulation on the final bank later.
+- Format chooser (`server/src/services/formats.ts`, adaptive sessions only): the strategy still picks the item and the reason; this then picks the item's format by how well it is known (repetitions 0 → difficulty 1, 1–2 → up to 2, 3+ → up to 3), avoiding formats shown in the last two sessions.
+- Grading: `gradingFor(type, answer)` gives slower formats more time (listen +1.5 s fast / +3 s slow, look-alikes +1 / +2 s, build +1.2 / +2.5 s per tile).
+- Client: one renderer per format (`questionTypes.tsx`). Listen uses the device's Japanese voice (Web Speech API) with a replay button; build has tap-to-place tiles, Clear and Check.
+- Fix: the question-mode pop-up header could show the answer on reverse questions ("Which kana is read "ki"?" showed き). It now shows only text already on screen.
+
+**Known limit:** for listen, the text to speak is sent to the browser, so a learner inspecting the page could read it. Acceptable for a practice app.
+
+**Verified:** all 28 server test files (244 tests) pass, incl. new `formats.test.ts`; client `tsc -b` and `vite build` pass; local DB re-seeded (373 questions).

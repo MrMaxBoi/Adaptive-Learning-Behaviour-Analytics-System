@@ -5,7 +5,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { ItemSheet } from '../components/memory.js';
-import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, promptShown } from '../components/practiceEngine.js';
+import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
+import { QuestionBody } from '../components/questionTypes.js';
 import { TopicPicker } from '../components/TopicPicker.js';
 import { usePractice } from '../store/practice.js';
 
@@ -359,28 +360,13 @@ export function PracticePage() {
       )}
       {error && <p className="error">{error}</p>}
 
-      <div className="options">
-        {current.options.map((opt) => {
-          // After answering: the correct answer is green; the learner's own
-          // wrong pick is red; everything else is dimmed.
-          let cls = 'option';
-          if (lastResult) {
-            if (opt === lastResult.correctAnswer) cls += ' correct';
-            else if (opt === selectedOption) cls += ' wrong';
-            else cls += ' dimmed';
-          }
-          return (
-            <button
-              key={opt}
-              className={cls}
-              disabled={!!lastResult || submitting}
-              onClick={() => answer(opt)}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
+      <QuestionBody
+        question={current}
+        result={lastResult}
+        selected={selectedOption}
+        disabled={submitting}
+        onAnswer={(opt) => void answer(opt)}
+      />
 
       {lastResult && (
         <div className={`feedback ${lastResult.correct ? 'ok' : 'no'}`}>
@@ -390,7 +376,7 @@ export function PracticePage() {
           </strong>
           <p>{lastResult.explanation}</p>
           {lastResult.adapted && (
-            <AdaptedLine name={promptShown(current)} adapted={lastResult.adapted} onOpen={() => setCardOpen(true)} />
+            <AdaptedLine name={itemName(current, lastResult)} adapted={lastResult.adapted} onOpen={() => setCardOpen(true)} />
           )}
           <button className="primary" onClick={advance}>
             {isLast ? 'Finish session' : 'Next question'}

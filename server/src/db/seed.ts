@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ContentFile, DEFAULT_BKT, type BktParams, type SkillIntro } from '@fyp/shared';
+import { deriveQuestions, type SeedQuestion } from './derive.js';
 import { loadEnv } from '../config.js';
 import { connectDb, disconnectDb } from './connection.js';
 import { QuestionModel, SkillModel } from './models/index.js';
@@ -68,6 +69,7 @@ export async function loadContentFiles(dir: string): Promise<{
         answer: q.answer,
         explanation: q.explanation,
         difficulty: q.difficulty,
+        say: q.say ?? null,
       });
     }
   }
@@ -78,7 +80,10 @@ async function main(): Promise<void> {
   const env = loadEnv();
   await connectDb(env.MONGODB_URI);
 
-  const { skills, questions } = await loadContentFiles(CONTENT_DIR);
+  const { skills, questions: authored } = await loadContentFiles(CONTENT_DIR);
+  // Extra formats (listen, look-alikes, build the word) come from the authored
+  // questions. Only the app's bank gets them; the simulation reads the files.
+  const questions = [...authored, ...deriveQuestions(authored as unknown as SeedQuestion[])];
 
   for (const s of skills) {
     await SkillModel.findByIdAndUpdate(s._id, s, { upsert: true, new: true });

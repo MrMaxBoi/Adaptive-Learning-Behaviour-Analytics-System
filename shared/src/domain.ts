@@ -102,13 +102,27 @@ export const Skill = z.object({
 export type Skill = z.infer<typeof Skill>;
 
 /** §4.3 `questions`. */
+/**
+ * Question formats. All of them end in one answer string that is right or
+ * wrong, plus a response time, so the engine treats them the same (§5.1).
+ *  - mcq: pick one of 4 (kana -> romaji, romaji -> kana, word <-> meaning)
+ *  - listen: hear `say` (device speech), pick one of 4
+ *  - lookalike: pick one of 4 kana that look alike
+ *  - build: tap the kana tiles in `options` in order to spell `answer`
+ */
+export const QuestionType = z.enum(['mcq', 'listen', 'lookalike', 'build']);
+export type QuestionType = z.infer<typeof QuestionType>;
+
 export const Question = z.object({
   _id: z.string(),
   skillId: z.string(),
   conceptId: z.string(),
-  type: z.literal('mcq'),
+  type: QuestionType,
   prompt: z.string(),
-  options: z.array(z.string()).length(4),
+  /** 4 choices, or the tiles for `build`. */
+  options: z.array(z.string()).min(2).max(12),
+  /** Japanese text the device reads aloud (listen). */
+  say: z.string().nullable().optional(),
   answer: z.string(),
   explanation: z.string(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),

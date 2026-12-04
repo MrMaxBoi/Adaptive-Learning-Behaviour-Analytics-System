@@ -24,9 +24,20 @@ const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 const when = (n: number) => (n <= 1 ? 'Tomorrow' : `In ${days(n)}`);
 const JP = /[\u3040-\u30ff\u4e00-\u9faf\u30fc]+/;
 
-/** What the question already shows of the item: its Japanese text. Never the reading. */
+/**
+ * What the question itself shows of the item, for the pop-up header before
+ * answering. Only text already on screen, never the answer: the Japanese in
+ * the prompt ("Which romaji matches き?"), else the quoted reading or meaning
+ * ("Which kana is read "ki"?", "Build the word for "egg""), else 🔊.
+ */
 export function promptShown(q: PublicQuestion): string {
-  return q.prompt.match(JP)?.[0] ?? q.context?.item?.display ?? '?';
+  if (q.type === 'listen') return '🔊';
+  return q.prompt.match(JP)?.[0] ?? q.prompt.match(/"([^"]+)"/)?.[1] ?? '?';
+}
+
+/** The item's name once answered (the reading is no longer a secret). */
+export function itemName(q: PublicQuestion, result: SubmitAnswerResponse | null): string {
+  return q.context?.item?.display ?? q.prompt.match(JP)?.[0] ?? result?.correctAnswer.match(JP)?.[0] ?? promptShown(q);
 }
 
 export function ReasonChip({ ctx, pulse, onOpen }: { ctx: QuestionContext; pulse: boolean; onOpen: () => void }) {

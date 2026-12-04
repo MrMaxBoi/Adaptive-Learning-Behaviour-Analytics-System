@@ -23,6 +23,22 @@ export type GradingConfig = z.infer<typeof GradingConfig>;
 
 export const DEFAULT_GRADING: GradingConfig = { fastMs: 4000, slowMs: 12000 };
 
+/**
+ * Time limits per question format (§5.1). Slower formats get more time, so
+ * a right answer is not graded "slow" just because the format takes longer:
+ * listening adds the audio, look-alikes need a closer look, and building a
+ * word takes one tap per tile.
+ */
+export function gradingFor(type: string, answer: string, base: GradingConfig = DEFAULT_GRADING): GradingConfig {
+  if (type === 'listen') return { fastMs: base.fastMs + 1500, slowMs: base.slowMs + 3000 };
+  if (type === 'lookalike') return { fastMs: base.fastMs + 1000, slowMs: base.slowMs + 2000 };
+  if (type === 'build') {
+    const tiles = [...answer].length;
+    return { fastMs: base.fastMs + 1200 * tiles, slowMs: base.slowMs + 2500 * tiles };
+  }
+  return base;
+}
+
 /** §5.4 default BKT parameters (per-skill overridable). */
 export const DEFAULT_BKT: BktParams = {
   pInit: 0.2,

@@ -222,7 +222,7 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
   const name = nameOf(item);
   return (
     <figure className="mem-graph">
-      <svg viewBox={`0 0 ${W + 2 * L} ${T + H + 22}`} role="img" aria-label={`Memory estimate for ${name}: ${item.recall}% now${item.dueAt ? `, due ${shortDay(due!)}` : ''}`}>
+      <svg viewBox={`0 0 ${W + 2 * L} ${T + H + 22}`} role="img" aria-label={`Memory estimate${compact ? '' : ` for ${name}`}: ${item.recall}% now${item.dueAt ? `, due ${shortDay(due!)}` : ''}`}>
         <line x1={L} x2={L + W} y1={y(0.5)} y2={y(0.5)} className="mg-half" />
         <text x={L + W} y={y(0.5) - 4} textAnchor="end" className="mg-half-label">50%: due</text>
         <polyline points={never.join(' ')} className="mg-never" />

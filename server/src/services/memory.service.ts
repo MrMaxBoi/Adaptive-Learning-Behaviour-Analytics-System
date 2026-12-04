@@ -300,9 +300,11 @@ export async function getMemoryPage(userId: string, now = new Date()): Promise<M
     now,
   });
 
-  // The fixed course is the static baseline's order: skill level, then question id (§5.7).
+  // The fixed course is the static baseline's order: skill level, then question id (§5.7),
+  // over the original multiple-choice course (the extra formats are the app's own).
   const level = new Map(skillDocs.map((s) => [s._id, s.level ?? 0]));
-  const courseOrder = [...qs]
+  const courseOrder = qs
+    .filter((q) => q.type === 'mcq')
     .sort((a, b) => (level.get(a.skillId) ?? 0) - (level.get(b.skillId) ?? 0) || (a._id < b._id ? -1 : a._id > b._id ? 1 : 0))
     .map((q) => q.conceptId);
   const memById = new Map(memDocs.map((m) => [m.conceptId, m]));

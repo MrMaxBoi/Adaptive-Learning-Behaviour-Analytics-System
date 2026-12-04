@@ -242,6 +242,7 @@ export function questionToPublic(q: Question, reason: string) {
     type: q.type,
     prompt: q.prompt,
     options: q.options,
+    say: q.say ?? null,
     difficulty: q.difficulty,
     reason,
   };

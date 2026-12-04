@@ -1690,3 +1690,57 @@ button:disabled { opacity: 0.55; cursor: default; }
 .engine-summary small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .es-icon { font-size: 16px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .reason-chip.pulse { animation: none; } }
+
+/* Question formats (Phase C). */
+.options-jp .option { font-size: 22px; }
+.q-type-tag { margin: -12px 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.listen { display: flex; align-items: center; gap: 14px; margin: -8px 0 18px; }
+.listen-btn {
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border: 1.5px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: var(--primary-soft);
+  box-shadow: none;
+  cursor: pointer;
+}
+.listen-btn:active { transform: scale(0.95); }
+.listen .muted { font-size: 13px; }
+.build { display: grid; gap: 14px; }
+.build-slots {
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.build-slots.ok { border-style: solid; border-color: var(--ok-border); background: var(--ok-soft); }
+.build-slots.no { border-style: solid; border-color: var(--no-border); background: var(--no-soft); }
+.build-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.build-tile {
+  min-width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: none;
+  cursor: pointer;
+}
+.build-tile:disabled { opacity: 0.3; cursor: default; }
+.build-tile.placed { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); opacity: 1; }
+.build-answer { margin: -6px 0 0; font-size: 14px; }
+.build-answer b { font-size: 20px; }
+.build-actions { justify-content: flex-end; }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role, SelectionReason, SkillIntro, SkillStatus, Stage, StrategyName } from './domain.js';
+import { QuestionType, Role, SelectionReason, SkillIntro, SkillStatus, Stage, StrategyName } from './domain.js';
 
 /**
  * API request/response contracts, derived from SPEC.md §9. Shared so the
@@ -53,9 +53,10 @@ export const PublicQuestion = z.object({
   _id: z.string(),
   skillId: z.string(),
   conceptId: z.string(),
-  type: z.literal('mcq'),
+  type: QuestionType,
   prompt: z.string(),
-  options: z.array(z.string()).length(4),
+  options: z.array(z.string()).min(2).max(12),
+  say: z.string().nullable().optional(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   reason: SelectionReason,
   /** Why the engine picked it and what the answer will change (defined below). */

@@ -10,7 +10,7 @@ import type {
   SubmitAnswerResponse,
   TopicsResponse,
 } from '@fyp/shared';
-import { DEFAULT_BKT } from '@fyp/shared';
+import { DEFAULT_BKT, gradingFor } from '@fyp/shared';
 import {
   adaptiveStrategy,
   availableSkillIds,
@@ -40,6 +40,7 @@ import {
   users as usersRepo,
 } from '../repositories/index.js';
 import { bankLabels, buildMemoryPage, gradeOf } from './memory.service.js';
+import { chooseFormats } from './formats.js';
 import { buildContexts, buildEngineSummary } from './practice-context.js';
 
 /**
@@ -107,9 +108,21 @@ export async function createSession(
       );
     }
   }
-  const plan = buildScopedSession(
+  const strategyPlan = buildScopedSession(
     strat, snapshot, bank, now, env.SESSION_SIZE, seed, scopeIds, unlock,
   );
+  // Adaptive sessions also pick each item's format by how well it is known
+  // (formats.ts). The baseline keeps its fixed question order.
+  const plan =
+    strategy === 'static'
+      ? strategyPlan
+      : chooseFormats(
+          strategyPlan,
+          bank,
+          new Map(snapshot.memories.map((m) => [m.conceptId, m])),
+          new Set(snapshot.recentlyShownQuestionIds),
+          seed,
+        );
 
   // Stage is recorded on the session (§4.4), computed on the same scoped
   // snapshot the strategy saw (cheap, pure).
@@ -290,7 +303,8 @@ export async function submitAnswer(
   if (!q) throw new NotFoundError('question not found');
 
   const correct = selectedOption === q.answer;
-  const grading = { fastMs: env.GRADING_FAST_MS, slowMs: env.GRADING_SLOW_MS };
+  // Each format gets its own time limits (§5.1), so slower formats aren't graded "slow".
+  const grading = gradingFor(q.type, q.answer, { fastMs: env.GRADING_FAST_MS, slowMs: env.GRADING_SLOW_MS });
   const quality = gradeAnswer(correct, responseTimeMs, grading);
 
   // --- Memory (SM-2, §5.2) ---

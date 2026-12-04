@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BktParams, SkillIntro } from './domain.js';
+import { BktParams, QuestionType, SkillIntro } from './domain.js';
 
 /**
  * Content file schema (§10). Authored JSON in `content/*.json`, validated on
@@ -24,9 +24,10 @@ export const ContentQuestion = z.object({
   id: z.string(),
   skillId: z.string(),
   conceptId: z.string(),
-  type: z.literal('mcq').default('mcq'),
+  type: QuestionType.default('mcq'),
   prompt: z.string(),
-  options: z.array(z.string()).length(4),
+  options: z.array(z.string()).min(2).max(12),
+  say: z.string().optional(),
   answer: z.string(),
   explanation: z.string(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
