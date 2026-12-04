@@ -1,5 +1,6 @@
 import type { MemoryRace } from '@fyp/shared';
 import { useMemo, useState } from 'react';
+import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
 import { CardHead } from './MetricCard.js';
 import { StepModal, type Step } from './memory.js';
 
@@ -31,33 +32,42 @@ const pctText = (x: number) => (x < 0.01 ? `${(x * 100).toFixed(2)}%` : `${(x * 
 
 /** Two lines: items still above 50% on each day, for the app and for the fixed course. */
 export function RaceChart({ race }: { race: MemoryRace }) {
+  const phone = useMediaQuery(PHONE);
   const n = race.items.length;
-  const W = 480, H = 120, L = 26, T = 10, R = 4;
+  // A narrower drawing on phones, so text and lines come out larger once scaled to the card.
+  const W = phone ? 340 : 640, H = phone ? 190 : 200, L = 28, T = 10, R = 6;
   const x = (d: number) => L + (d / race.days) * (W - L - R);
   const y = (v: number) => T + (1 - v / Math.max(n, 1)) * H;
   const line = (vals: number[]) => vals.map((v, d) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const a = race.app.remembered[race.days]!;
   const c = race.course.remembered[race.days]!;
-  // Keep the two end labels apart when the lines finish close together.
-  const ya = y(a) - 6;
-  const yc = Math.max(y(c) + 14, ya + 16);
+  const mid = Math.round(n / 2);
   return (
-    <svg
-      className="race-chart"
-      viewBox={`0 0 ${W} ${T + H + 20}`}
-      role="img"
-      aria-label={`Items remembered over ${race.days} days: this app ${a} of ${n}, fixed course ${c} of ${n}`}
-    >
-      <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="rc-axis" />
-      <text x={L - 6} y={y(n) + 4} textAnchor="end" className="rc-tick">{n}</text>
-      <text x={L - 6} y={y(0) + 4} textAnchor="end" className="rc-tick">0</text>
-      <text x={L} y={T + H + 16} className="rc-tick">Today</text>
-      <text x={W - R} y={T + H + 16} textAnchor="end" className="rc-tick">+{race.days} days</text>
-      <polyline points={line(race.course.remembered)} className="rc-course" />
-      <polyline points={line(race.app.remembered)} className="rc-app" />
-      <text x={W - R} y={ya} textAnchor="end" className="rc-label rc-label-app">This app: {a}</text>
-      <text x={W - R} y={Math.min(yc, T + H - 2)} textAnchor="end" className="rc-label rc-label-course">Fixed course: {c}</text>
-    </svg>
+    <>
+      <div className="race-legend">
+        <span className="race-legend-app"><i /> This app: <b>{a}</b> of {n}</span>
+        <span className="race-legend-course"><i /> Fixed course: <b>{c}</b> of {n}</span>
+      </div>
+      <svg
+        className="race-chart"
+        viewBox={`0 0 ${W} ${T + H + 24}`}
+        role="img"
+        aria-label={`Items remembered over ${race.days} days: this app ${a} of ${n}, fixed course ${c} of ${n}`}
+      >
+        {[0, mid, n].map((v) => (
+          <g key={v}>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={v === 0 ? 'rc-axis' : 'rc-grid'} />
+            <text x={L - 7} y={y(v) + 4} textAnchor="end" className="rc-tick">{v}</text>
+          </g>
+        ))}
+        <text x={L} y={T + H + 20} className="rc-tick">Today</text>
+        <text x={W - R} y={T + H + 20} textAnchor="end" className="rc-tick">+{race.days} days</text>
+        <polyline points={line(race.course.remembered)} className="rc-course" />
+        <polyline points={line(race.app.remembered)} className="rc-app" />
+        <circle cx={x(race.days)} cy={y(a)} r={5} className="rc-end-app" />
+        <circle cx={x(race.days)} cy={y(c)} r={4.5} className="rc-end-course" />
+      </svg>
+    </>
   );
 }
 

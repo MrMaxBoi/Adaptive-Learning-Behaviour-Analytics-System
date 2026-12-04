@@ -1400,15 +1400,23 @@ button:disabled { opacity: 0.55; cursor: default; }
 .mg-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
 
 /* This app vs a fixed course */
-.race-chart { width: 100%; height: auto; display: block; }
+.race-chart { width: 100%; max-width: 900px; height: auto; display: block; overflow: visible; }
 .rc-axis { stroke: var(--border-strong); }
-.rc-tick { fill: var(--muted); font-size: 10px; }
-.rc-app { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; }
-.rc-course { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
-.rc-label { font-size: 12px; font-weight: 800; }
-.rc-label-app { fill: var(--primary); }
-.rc-label-course { fill: var(--muted); }
-.race-foot { margin: 6px 0 0; font-size: 12px; }
+.rc-grid { stroke: var(--border); stroke-dasharray: 3 4; }
+.rc-tick { fill: var(--muted); font-size: 12px; }
+.rc-app { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linejoin: round; }
+.rc-course { fill: none; stroke: var(--muted); stroke-width: 3; stroke-dasharray: 7 5; stroke-linejoin: round; }
+.rc-end-app { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
+.rc-end-course { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
+.race-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2px 0 10px; font-size: 15px; font-weight: 700; }
+.race-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.race-legend b { font-size: 20px; }
+.race-legend i { display: inline-block; width: 22px; height: 0; }
+.race-legend-app { color: var(--primary); }
+.race-legend-app i { border-top: 3.5px solid var(--primary); }
+.race-legend-course { color: var(--muted); }
+.race-legend-course i { border-top: 3px dashed var(--muted); }
+.race-foot { margin: 8px 0 0; font-size: 13px; }
 .race-lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 4px 0 8px; }
 .race-lane { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; background: var(--surface-2); }
 .race-lane-app { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
