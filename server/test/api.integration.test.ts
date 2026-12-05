@@ -356,6 +356,20 @@ describe('practice flow', () => {
     expect(late.status).toBe(404);
   });
 
+  it('offers nothing to resume for a session with no answers', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    expect(create.status).toBe(201);
+
+    // Starting and quitting before the first answer leaves no progress, so the
+    // resume card must not appear for it.
+    const active = await request(app).get('/api/v1/practice/sessions/active');
+    expect(active.body.session).toBeNull();
+  });
+
   it('only ever exposes the newest unfinished session', async () => {
     await clearActiveSession();
     await openHiraganaVowels();
@@ -367,6 +381,13 @@ describe('practice flow', () => {
       .send({ strategy: 'adaptive' });
     expect(first.status).toBe(201);
     expect(second.status).toBe(201);
+
+    // An empty session is not resumable, so give the newest one an answer to
+    // make it the session the endpoint should return.
+    const q0 = second.body.questions[0];
+    await request(app)
+      .post(`/api/v1/practice/sessions/${second.body.sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: q0.options[0] ?? 'x', responseTimeMs: 900 });
 
     const active = await request(app).get('/api/v1/practice/sessions/active');
     expect(active.body.session.sessionId).toBe(second.body.sessionId);

@@ -314,12 +314,27 @@ export function PracticePage() {
     }
   }
 
-  /** X on the question screen: keep the session, return to Practice. */
-  function leaveSession() {
+  /**
+   * X on the question screen. A session with answers is kept so it can be
+   * resumed; an empty one is dropped -- it has nothing to resume, and leaving
+   * a ghost "session in progress" card was the bug. The server deletes a
+   * zero-answer session on abandon, so nothing is stored.
+   */
+  async function leaveSession() {
     setLeaveOpen(false);
+    const id = sessionId;
+    const empty = answeredCount === 0;
     reset();
     setFocus(null);
     setSummary(null);
+    if (id && empty) {
+      try {
+        await api.abandonSession(id);
+      } catch {
+        // Its card would let the learner discard it; nothing was answered.
+      }
+      clearActiveCache();
+    }
     refreshAfterSession();
   }
 
@@ -755,7 +770,7 @@ export function PracticePage() {
             <button className="primary" onClick={() => setLeaveOpen(false)}>
               Keep practising
             </button>
-            <button className="ghost" onClick={leaveSession}>
+            <button className="ghost" onClick={() => void leaveSession()}>
               Leave
             </button>
           </div>

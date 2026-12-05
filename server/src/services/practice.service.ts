@@ -210,6 +210,20 @@ export async function getActiveSession(
   const planned = plan
     .map((p) => ({ p, q: byId.get(p.questionId) }))
     .filter((x): x is { p: (typeof plan)[number]; q: Question } => x.q !== undefined);
+
+  // A session nobody answered holds no progress to resume. Treat it as absent:
+  // quitting or closing the tab before the first answer must not leave a
+  // "session in progress" card. The empty row is pruned when the next starts.
+  // An answer given twice before the client prevented it counts once, because
+  // the first attempt is the one that matches the session's progress.
+  const forSession = attemptDocs.filter((a) => String(a.sessionId) === String(session._id));
+  const firstByQuestion = new Map<string, (typeof forSession)[number]>();
+  for (const a of forSession) {
+    if (!firstByQuestion.has(a.questionId)) firstByQuestion.set(a.questionId, a);
+  }
+  const answered = planned.filter(({ q }) => firstByQuestion.has(q._id)).length;
+  if (answered === 0) return { session: null };
+
   const contexts = await loadContexts(
     userId,
     bank,
@@ -226,16 +240,6 @@ export async function getActiveSession(
     context: contexts[k],
   }));
 
-  // An answer may have been given twice before the client prevented it; the
-  // first attempt is the one that counts, matching the session's progress.
-  const forSession = attemptDocs.filter(
-    (a) => String(a.sessionId) === String(session._id),
-  );
-  const firstByQuestion = new Map<string, (typeof forSession)[number]>();
-  for (const a of forSession) {
-    if (!firstByQuestion.has(a.questionId)) firstByQuestion.set(a.questionId, a);
-  }
-  const answered = planned.filter(({ q }) => firstByQuestion.has(q._id)).length;
   const correct = planned.filter(
     ({ q }) => firstByQuestion.get(q._id)?.correct === true,
   ).length;
