@@ -404,6 +404,7 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
         <div><span>Right</span><b>{item.correct} of {item.attempts}</b><small>all your answers</small></div>
         <div><span>Usual speed</span><b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b><small>{last ? GRADE[last.grade].label + ' last time' : ''}</small></div>
       </div>
+      <SpeedBlock item={item} />
       <h4 className="mem-sheet-h">Memory over time</h4>
       <ItemMemoryGraph item={item} />
       <h4 className="mem-sheet-h">History</h4>
@@ -419,6 +420,67 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
         )}
       </div>}
     </Modal>
+  );
+}
+
+/**
+ * The item's reaction times, per answer: the usual, the extremes, and a strip
+ * where height is time and colour is the grade. The history already carries
+ * every response time; before this it was only a tooltip on a dot.
+ */
+function SpeedBlock({ item }: { item: MemoryItem }) {
+  const steps = item.history;
+  if (steps.length < 2) return null;
+  const times = steps.map((s) => s.responseTimeMs);
+  const fastest = Math.min(...times);
+  const slowest = Math.max(...times);
+  const max = Math.max(1, slowest);
+  const colour: Record<AnswerGrade, string> = {
+    fast: 'var(--ok)',
+    normal: 'var(--primary)',
+    slow: 'var(--warn)',
+    wrong: 'var(--no)',
+  };
+  const counts: Record<AnswerGrade, number> = { fast: 0, normal: 0, slow: 0, wrong: 0 };
+  for (const s of steps) counts[s.grade] += 1;
+  return (
+    <>
+      <h4 className="mem-sheet-h">Speed</h4>
+      <div className="mem-stats mem-speed-stats">
+        <div>
+          <span>Usual</span>
+          <b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b>
+          <small>middle answer</small>
+        </div>
+        <div>
+          <span>Fastest</span>
+          <b>{secs(fastest)}</b>
+          <small>quickest</small>
+        </div>
+        <div>
+          <span>Slowest</span>
+          <b>{secs(slowest)}</b>
+          <small>longest</small>
+        </div>
+      </div>
+      <div className="mem-speed-strip" aria-hidden="true">
+        {steps.slice(-12).map((s, k) => (
+          <span
+            key={`${s.at}-${k}`}
+            className="mem-speed-bar"
+            title={`${GRADE[s.grade].label} · ${secs(s.responseTimeMs)}`}
+            style={{
+              height: `${Math.max(10, Math.round((s.responseTimeMs / max) * 100))}%`,
+              background: colour[s.grade],
+            }}
+          />
+        ))}
+      </div>
+      <p className="muted mem-speed-note">
+        Height is time; colour is the answer: {counts.fast} fast, {counts.normal} right,{' '}
+        {counts.slow} slow, {counts.wrong} wrong.
+      </p>
+    </>
   );
 }
 

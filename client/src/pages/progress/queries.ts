@@ -33,9 +33,9 @@ export function useVerdicts() {
   const api = useApi();
   return useQuery({ queryKey: ['verdicts'], queryFn: () => api.getVerdicts() });
 }
-export function useMemory() {
+export function useMemory(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory() });
+  return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled });
 }
 /** The recent accuracy window and its cause breakdown, for Accuracy & speed. */
 export function useAccuracy() {

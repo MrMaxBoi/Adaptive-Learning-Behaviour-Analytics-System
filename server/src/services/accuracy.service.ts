@@ -1,7 +1,8 @@
 import type {
   AccuracyDiagnosisResponse,
   ConfusionPair,
-  DiagnosisItem,
+  DailyAccuracy,
+  ItemFinding,
 } from '@fyp/shared';
 import {
   attempts as attemptsRepo,
@@ -24,18 +25,19 @@ import { bankLabels } from './memory.service.js';
  * "Slow" is separate and relative to the learner's own correct pace: an item
  * is slow when it is right at least 70% of the time but its median is at least
  * 1.6x (and 2s above) the median of all their correct answers.
+ *
+ * Every cause carries the items behind it, not just a count, so the page can
+ * open any number down to the answers that produced it.
  */
 const DAY_MS = 86_400_000;
 export const DIAGNOSIS_WINDOW_DAYS = 7;
+const DAILY_DAYS = 14;
 const MIN_RECENT_ANSWERS = 10;
 const CARELESS_MS = 1500;
 const SLOW_FACTOR = 1.6;
 const MIN_SLOW_MS = 2000;
 const MIN_SLOW_ANSWERS = 2;
 const MIN_SLOW_ACCURACY = 70;
-const MAX_PAIRS = 3;
-const MAX_ITEMS = 3;
-const MAX_SLOW_TOPICS = 3;
 
 export interface DiagnosisAttempt {
   conceptId: string;
@@ -62,6 +64,23 @@ export interface DiagnosisInput {
   now: Date;
 }
 
+interface ConceptStat {
+  attempts: number;
+  correct: number;
+  times: number[];
+  correctTimes: number[];
+  lastAt: number;
+  lastCorrectAt: number | null;
+}
+
+interface WrongBucket {
+  count: number;
+  times: number[];
+  lastAt: number;
+  /** The last correct answer before the first miss in this bucket. */
+  lastCorrectAt: number | null;
+}
+
 /** Lower-case, wide-form and trimmed, so " Ne " and "ne" are the same answer. */
 export function normalizeAnswer(value: string): string {
   return value.normalize('NFKC').trim().toLowerCase();
@@ -80,11 +99,18 @@ function percent(correct: number, answers: number): number | null {
   return answers ? Math.round((correct / answers) * 100) : null;
 }
 
+function localDayKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function itemOf(
   conceptId: string,
   bank: Map<string, DiagnosisBankEntry>,
   skillNames: Map<string, string>,
-): DiagnosisItem | null {
+) {
   const b = bank.get(conceptId);
   if (!b) return null;
   return {
@@ -96,7 +122,27 @@ function itemOf(
   };
 }
 
-function stats(attempts: DiagnosisAttempt[]) {
+function statMap(attempts: DiagnosisAttempt[]): Map<string, ConceptStat> {
+  const map = new Map<string, ConceptStat>();
+  for (const a of attempts) {
+    const at = a.answeredAt.getTime();
+    const row =
+      map.get(a.conceptId) ??
+      ({ attempts: 0, correct: 0, times: [], correctTimes: [], lastAt: 0, lastCorrectAt: null } satisfies ConceptStat);
+    row.attempts += 1;
+    row.times.push(a.responseTimeMs);
+    row.lastAt = Math.max(row.lastAt, at);
+    if (a.correct) {
+      row.correct += 1;
+      row.correctTimes.push(a.responseTimeMs);
+      row.lastCorrectAt = Math.max(row.lastCorrectAt ?? 0, at);
+    }
+    map.set(a.conceptId, row);
+  }
+  return map;
+}
+
+function statsOf(attempts: DiagnosisAttempt[]) {
   const correct = attempts.filter((a) => a.correct).length;
   return {
     answers: attempts.length,
@@ -115,101 +161,133 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
   const previous = attempts.filter(
     (a) => a.answeredAt.getTime() >= previousSince && a.answeredAt.getTime() < since,
   );
-  const recentStats = stats(recent);
-  const previousStats = stats(previous);
+  const recentStats = statsOf(recent);
+  const previousStats = statsOf(previous);
+  const windowStats = statMap(recent);
 
-  const pairs = new Map<string, { expected: string; chosen: string; count: number }>();
-  const forgotten = new Map<string, number>();
-  let confusion = 0;
-  let careless = 0;
-  let unlearned = 0;
+  const pairMap = new Map<
+    string,
+    { expected: string; chosen: string; count: number; times: number[]; lastAt: number }
+  >();
+  const buckets = {
+    forgotten: new Map<string, WrongBucket>(),
+    careless: new Map<string, WrongBucket>(),
+    unlearned: new Map<string, WrongBucket>(),
+  };
+  const lastRightAt = new Map<string, number>();
   /** Concepts with a correct answer strictly before the attempt being read. */
   const wasRight = new Set<string>();
 
   for (const a of attempts) {
-    if (a.answeredAt.getTime() >= since && !a.correct) {
+    const at = a.answeredAt.getTime();
+    if (at >= since && !a.correct) {
       const chosen = answerIndex.get(normalizeAnswer(a.selected));
       if (chosen && chosen !== a.conceptId) {
-        confusion += 1;
         const key = `${a.conceptId}>${chosen}`;
-        const row = pairs.get(key) ?? { expected: a.conceptId, chosen, count: 0 };
+        const row =
+          pairMap.get(key) ?? { expected: a.conceptId, chosen, count: 0, times: [], lastAt: 0 };
         row.count += 1;
-        pairs.set(key, row);
+        row.times.push(a.responseTimeMs);
+        row.lastAt = Math.max(row.lastAt, at);
+        pairMap.set(key, row);
       } else if (a.responseTimeMs <= CARELESS_MS) {
-        careless += 1;
+        addWrong(buckets.careless, a.conceptId, a.responseTimeMs, at, null);
       } else if (wasRight.has(a.conceptId)) {
-        forgotten.set(a.conceptId, (forgotten.get(a.conceptId) ?? 0) + 1);
+        addWrong(buckets.forgotten, a.conceptId, a.responseTimeMs, at, lastRightAt.get(a.conceptId) ?? null);
       } else {
-        unlearned += 1;
+        addWrong(buckets.unlearned, a.conceptId, a.responseTimeMs, at, null);
       }
     }
-    if (a.correct) wasRight.add(a.conceptId);
+    if (a.correct) {
+      wasRight.add(a.conceptId);
+      lastRightAt.set(a.conceptId, at);
+    }
   }
 
-  const pairList: ConfusionPair[] = [...pairs.values()]
-    .sort((a, b) => b.count - a.count)
+  const finding = (
+    conceptId: string,
+    count: number,
+    times: number[],
+    lastAt: number,
+    lastCorrectAt: number | null,
+  ): ItemFinding | null => {
+    const id = itemOf(conceptId, bank, skillNames);
+    if (!id) return null;
+    const w = windowStats.get(conceptId);
+    return {
+      ...id,
+      count,
+      attempts: w?.attempts ?? 0,
+      correct: w?.correct ?? 0,
+      accuracy: w ? percent(w.correct, w.attempts) : null,
+      medianMs: median(times),
+      lastAt: new Date(lastAt).toISOString(),
+      lastCorrectAt: lastCorrectAt === null ? null : new Date(lastCorrectAt).toISOString(),
+    };
+  };
+
+  const bucketFindings = (bucket: Map<string, WrongBucket>): ItemFinding[] =>
+    [...bucket.entries()]
+      .map(([conceptId, row]) =>
+        finding(conceptId, row.count, row.times, row.lastAt, row.lastCorrectAt),
+      )
+      .filter((x): x is ItemFinding => x !== null)
+      .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
+
+  const pairs: ConfusionPair[] = [...pairMap.values()]
     .map((p) => {
       const expected = itemOf(p.expected, bank, skillNames);
       const chosen = itemOf(p.chosen, bank, skillNames);
-      return expected && chosen ? { expected, chosen, count: p.count } : null;
+      return expected && chosen
+        ? {
+            expected,
+            chosen,
+            count: p.count,
+            lastAt: new Date(p.lastAt).toISOString(),
+            medianMs: median(p.times),
+          }
+        : null;
     })
     .filter((p): p is ConfusionPair => p !== null)
-    .slice(0, MAX_PAIRS);
-
-  const forgottenItems = [...forgotten.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([conceptId]) => itemOf(conceptId, bank, skillNames))
-    .filter((x): x is DiagnosisItem => x !== null)
-    .slice(0, MAX_ITEMS);
+    .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
 
   // Slow, relative to this learner's own correct pace.
   const correctPace = median(recent.filter((a) => a.correct).map((a) => a.responseTimeMs));
-  const byConcept = new Map<
-    string,
-    { answers: number; correct: number; times: number[] }
-  >();
-  for (const a of recent) {
-    const row = byConcept.get(a.conceptId) ?? { answers: 0, correct: 0, times: [] };
-    row.answers += 1;
-    if (a.correct) {
-      row.correct += 1;
-      row.times.push(a.responseTimeMs);
-    }
-    byConcept.set(a.conceptId, row);
-  }
-
-  const slowBySkill = new Map<
-    string,
-    { times: number[]; answers: number; correct: number; items: number }
-  >();
   const slowThreshold = Math.max(MIN_SLOW_MS, (correctPace ?? 0) * SLOW_FACTOR);
-  for (const [conceptId, row] of byConcept) {
-    if (row.times.length < MIN_SLOW_ANSWERS) continue;
-    const accuracy = percent(row.correct, row.answers) ?? 0;
-    const pace = median(row.times);
+  const slowItems: ItemFinding[] = [];
+  for (const [conceptId, row] of windowStats) {
+    if (row.correctTimes.length < MIN_SLOW_ANSWERS) continue;
+    const accuracy = percent(row.correct, row.attempts) ?? 0;
+    const pace = median(row.correctTimes);
     if (pace === null || pace < slowThreshold || accuracy < MIN_SLOW_ACCURACY) continue;
-    const b = bank.get(conceptId);
-    if (!b) continue;
-    const topic = slowBySkill.get(b.skillId) ?? { times: [], answers: 0, correct: 0, items: 0 };
-    topic.times.push(...row.times);
-    topic.answers += row.answers;
-    topic.correct += row.correct;
-    topic.items += 1;
-    slowBySkill.set(b.skillId, topic);
+    const f = finding(conceptId, 1, row.correctTimes, row.lastAt, row.lastCorrectAt);
+    if (f) slowItems.push(f);
   }
+  slowItems.sort((a, b) => (b.medianMs ?? 0) - (a.medianMs ?? 0));
 
-  const slowTopics = [...slowBySkill.entries()]
-    .map(([skillId, row]) => ({
-      skillId,
-      name: skillNames.get(skillId) ?? skillId,
-      count: row.items,
-      medianMs: median(row.times) ?? 0,
-      accuracy: percent(row.correct, row.answers) ?? 0,
-    }))
-    .sort((a, b) => b.count - a.count || b.medianMs - a.medianMs)
-    .slice(0, MAX_SLOW_TOPICS);
+  // The hero line: the last 14 local days that had answers.
+  const dailyStart = new Date(now);
+  dailyStart.setHours(0, 0, 0, 0);
+  dailyStart.setDate(dailyStart.getDate() - (DAILY_DAYS - 1));
+  const byDay = new Map<string, { answered: number; correct: number }>();
+  for (const a of attempts) {
+    if (a.answeredAt.getTime() < dailyStart.getTime()) continue;
+    const key = localDayKey(a.answeredAt);
+    const row = byDay.get(key) ?? { answered: 0, correct: 0 };
+    row.answered += 1;
+    if (a.correct) row.correct += 1;
+    byDay.set(key, row);
+  }
+  const daily: DailyAccuracy[] = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, v]) => ({
+      date,
+      answered: v.answered,
+      correct: v.correct,
+      accuracy: percent(v.correct, v.answered) ?? 0,
+    }));
 
-  const slowCount = slowBySkill.size;
+  const allCorrect = attempts.filter((a) => a.correct).length;
 
   return {
     windowDays: DIAGNOSIS_WINDOW_DAYS,
@@ -227,18 +305,51 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
           ? recentStats.medianMs - previousStats.medianMs
           : null,
     },
+    allTime: {
+      answers: attempts.length,
+      correct: allCorrect,
+      accuracy: percent(allCorrect, attempts.length),
+    },
+    daily,
     misses: recent.filter((a) => !a.correct).length,
     causes: {
-      confusion: { count: confusion, pairs: pairList },
+      confusion: { count: pairs.reduce((n, p) => n + p.count, 0), pairs },
       forgotten: {
-        count: [...forgotten.values()].reduce((n, x) => n + x, 0),
-        items: forgottenItems,
+        count: sumCounts(buckets.forgotten),
+        items: bucketFindings(buckets.forgotten),
       },
-      careless: { count: careless },
-      unlearned: { count: unlearned },
+      careless: {
+        count: sumCounts(buckets.careless),
+        items: bucketFindings(buckets.careless),
+      },
+      unlearned: {
+        count: sumCounts(buckets.unlearned),
+        items: bucketFindings(buckets.unlearned),
+      },
     },
-    slow: { count: slowCount, topics: slowTopics },
+    slow: { count: slowItems.length, items: slowItems },
   };
+}
+
+function addWrong(
+  bucket: Map<string, WrongBucket>,
+  conceptId: string,
+  ms: number,
+  at: number,
+  lastCorrectAt: number | null,
+): void {
+  const row = bucket.get(conceptId) ?? { count: 0, times: [], lastAt: 0, lastCorrectAt };
+  row.count += 1;
+  row.times.push(ms);
+  row.lastAt = Math.max(row.lastAt, at);
+  if (lastCorrectAt !== null) row.lastCorrectAt = lastCorrectAt;
+  bucket.set(conceptId, row);
+}
+
+function sumCounts(bucket: Map<string, WrongBucket>): number {
+  let n = 0;
+  for (const row of bucket.values()) n += row.count;
+  return n;
 }
 
 /** GET /dashboard/accuracy */

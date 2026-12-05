@@ -89,6 +89,8 @@ describe('accuracy diagnosis', () => {
       expected: { conceptId: 'ne', display: 'ね' },
       chosen: { conceptId: 're', display: 'れ' },
     });
+    expect(d.causes.confusion.pairs[0]?.medianMs).toBe(4000);
+    expect(d.causes.confusion.pairs[0]?.lastAt).toBe(at(1).toISOString());
     expect(d.causes.careless.count).toBe(0);
     expect(d.causes.forgotten.count).toBe(0);
   });
@@ -100,25 +102,51 @@ describe('accuracy diagnosis', () => {
       attempt('mizu', 'みず', false, 5000, 1),
     ]);
     expect(d.causes.forgotten.count).toBe(1);
-    expect(d.causes.forgotten.items[0]?.conceptId).toBe('ne');
+    expect(d.causes.forgotten.items[0]).toMatchObject({
+      conceptId: 'ne',
+      count: 1,
+      lastCorrectAt: at(10).toISOString(),
+    });
     expect(d.causes.unlearned.count).toBe(1);
+    expect(d.causes.unlearned.items[0]?.conceptId).toBe('mizu');
   });
 
   it('counts a wrong answer under 1.5s as careless before anything else', () => {
     const d = run([attempt('ne', '???', false, 900, 1)]);
     expect(d.causes.careless.count).toBe(1);
+    expect(d.causes.careless.items[0]).toMatchObject({ conceptId: 'ne', count: 1, medianMs: 900 });
     expect(d.causes.unlearned.count).toBe(0);
   });
 
-  it('marks a slow but accurate topic, relative to the learner', () => {
+  it('marks a slow but accurate item, relative to the learner', () => {
     const attempts: DiagnosisAttempt[] = [];
     for (let i = 0; i < 10; i += 1) attempts.push(attempt('ne', 'ne', true, 2000, 2));
     attempts.push(attempt('mizu', 'みず', true, 6000, 2));
     attempts.push(attempt('mizu', 'みず', true, 6400, 1));
     const d = run(attempts);
     expect(d.slow.count).toBe(1);
-    expect(d.slow.topics[0]).toMatchObject({ name: 'N5 food', count: 1, accuracy: 100 });
-    expect(d.slow.topics[0]!.medianMs).toBeGreaterThanOrEqual(6000);
+    expect(d.slow.items[0]).toMatchObject({
+      conceptId: 'mizu',
+      skillName: 'N5 food',
+      count: 1,
+      accuracy: 100,
+    });
+    expect(d.slow.items[0]!.medianMs).toBeGreaterThanOrEqual(6000);
+  });
+
+  it('sends the daily line and all-time totals for the hero', () => {
+    const d = run([
+      attempt('ne', 'ne', true, 2000, 3),
+      attempt('ne', 're', false, 3000, 3),
+      attempt('ne', 'ne', true, 2000, 1),
+      attempt('ne', 'ne', true, 2000, 0),
+    ]);
+    expect(d.allTime).toMatchObject({ answers: 4, correct: 3, accuracy: 75 });
+    expect(d.daily).toHaveLength(3);
+    expect(d.daily[0]).toMatchObject({ answered: 2, correct: 1, accuracy: 50 });
+    expect(d.daily[2]).toMatchObject({ answered: 1, correct: 1, accuracy: 100 });
+    // Oldest first, so the chart reads left to right.
+    expect(d.daily.map((x) => x.date)).toEqual([...d.daily.map((x) => x.date)].sort());
   });
 
   it('keeps a small sample out of the headline', () => {
@@ -136,5 +164,7 @@ describe('accuracy diagnosis', () => {
     expect(d.recent.accuracy).toBeNull();
     expect(d.previous.accuracy).toBeNull();
     expect(d.delta.accuracy).toBeNull();
+    expect(d.allTime).toMatchObject({ answers: 0, correct: 0, accuracy: null });
+    expect(d.daily).toEqual([]);
   });
 });

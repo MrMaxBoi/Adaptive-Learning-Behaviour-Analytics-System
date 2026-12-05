@@ -500,6 +500,14 @@ describe('dashboard', () => {
       body.causes.unlearned.count;
     expect(causes).toBe(body.misses);
     expect(body.recent.answers).toBeGreaterThanOrEqual(body.misses);
+    expect(body.allTime.answers).toBeGreaterThanOrEqual(body.recent.answers);
+    // The hero line is oldest-first and carries right / total per day.
+    for (let i = 1; i < body.daily.length; i += 1) {
+      expect(body.daily[i]!.date >= body.daily[i - 1]!.date).toBe(true);
+    }
+    for (const day of body.daily) {
+      expect(day.correct).toBeLessThanOrEqual(day.answered);
+    }
   });
 
   it('returns a verdict for each pillar (dashboard + pillar pages)', async () => {

@@ -516,28 +516,49 @@ export const DiagnosisItem = z.object({
 });
 export type DiagnosisItem = z.infer<typeof DiagnosisItem>;
 
+/**
+ * One item inside a finding, so every count on the page can be opened down to
+ * the answers behind it. `count` is how many times this finding applies to the
+ * item; the rest are the item's stats inside the same window.
+ */
+export const ItemFinding = DiagnosisItem.extend({
+  count: z.number().int().positive(),
+  attempts: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+  medianMs: z.number().nonnegative().nullable(),
+  /** The last answer that produced this finding. */
+  lastAt: z.string(),
+  /** Last correct answer ever, so "forgotten" has a date to point at. */
+  lastCorrectAt: z.string().nullable(),
+});
+export type ItemFinding = z.infer<typeof ItemFinding>;
+
 /** A look-alike pair: `expected` was asked and `chosen` was answered instead. */
 export const ConfusionPair = z.object({
   expected: DiagnosisItem,
   chosen: DiagnosisItem,
   count: z.number().int().positive(),
+  lastAt: z.string(),
+  /** Median time of the wrong answers in this pair. */
+  medianMs: z.number().nonnegative().nullable(),
 });
 export type ConfusionPair = z.infer<typeof ConfusionPair>;
 
-/** A topic where correct answers are slower than the learner's own normal pace. */
-export const SlowTopic = z.object({
-  skillId: z.string(),
-  name: z.string(),
-  count: z.number().int().positive(),
-  medianMs: z.number().nonnegative(),
+/** One practised day in the hero's line. Only days with answers are sent. */
+export const DailyAccuracy = z.object({
+  /** Local YYYY-MM-DD. */
+  date: z.string(),
+  answered: z.number().int().positive(),
+  correct: z.number().int().nonnegative(),
   accuracy: z.number().min(0).max(100),
 });
-export type SlowTopic = z.infer<typeof SlowTopic>;
+export type DailyAccuracy = z.infer<typeof DailyAccuracy>;
 
 /**
  * GET /dashboard/accuracy — the diagnosis behind the Accuracy & speed page:
- * accuracy in a recent window against the one before it, plus the causes that
- * ate the misses. Counts, not verdicts; the page composes the sentences.
+ * accuracy in a recent window against the one before it, the daily line, and
+ * every cause with the items behind it. Counts, not verdicts.
  */
 export const AccuracyDiagnosisResponse = z.object({
   windowDays: z.number().int().positive(),
@@ -560,6 +581,14 @@ export const AccuracyDiagnosisResponse = z.object({
     accuracy: z.number().nullable(),
     medianMs: z.number().nullable(),
   }),
+  /** Lifetime totals, so the hero can keep all-time as a footnote. */
+  allTime: z.object({
+    answers: z.number().int().nonnegative(),
+    correct: z.number().int().nonnegative(),
+    accuracy: z.number().min(0).max(100).nullable(),
+  }),
+  /** The last 14 practised days, oldest first. */
+  daily: z.array(DailyAccuracy),
   /** Answers lost in the window, of any cause. */
   misses: z.number().int().nonnegative(),
   causes: z.object({
@@ -569,15 +598,20 @@ export const AccuracyDiagnosisResponse = z.object({
     }),
     forgotten: z.object({
       count: z.number().int().nonnegative(),
-      items: z.array(DiagnosisItem),
+      items: z.array(ItemFinding),
     }),
-    careless: z.object({ count: z.number().int().nonnegative() }),
-    unlearned: z.object({ count: z.number().int().nonnegative() }),
+    careless: z.object({
+      count: z.number().int().nonnegative(),
+      items: z.array(ItemFinding),
+    }),
+    unlearned: z.object({
+      count: z.number().int().nonnegative(),
+      items: z.array(ItemFinding),
+    }),
   }),
   slow: z.object({
-    /** How many topics have slow-but-right items; `topics` is the top few. */
     count: z.number().int().nonnegative(),
-    topics: z.array(SlowTopic),
+    items: z.array(ItemFinding),
   }),
 });
 export type AccuracyDiagnosisResponse = z.infer<typeof AccuracyDiagnosisResponse>;
