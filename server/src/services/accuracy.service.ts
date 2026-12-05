@@ -3,10 +3,12 @@ import type {
   ConfusionPair,
   DailyAccuracy,
   ItemFinding,
+  SessionContext,
 } from '@fyp/shared';
 import {
   attempts as attemptsRepo,
   questions as questionsRepo,
+  sessions as sessionsRepo,
   skills as skillsRepo,
 } from '../repositories/index.js';
 import { bankLabels } from './memory.service.js';
@@ -39,8 +41,13 @@ const MIN_SLOW_MS = 2000;
 const MIN_SLOW_ANSWERS = 2;
 const MIN_SLOW_ACCURACY = 70;
 
+/** The same thresholds the verdicts use for "watch" and "act". */
+export const ACCURACY_BANDS = { onTrackAt: 70, watchAt: 50 } as const;
+
 export interface DiagnosisAttempt {
   conceptId: string;
+  /** The session the answer came from, for "which lesson was this?". */
+  sessionId: string;
   skillId: string;
   selected: string;
   correct: boolean;
@@ -61,6 +68,8 @@ export interface DiagnosisInput {
   /** Normalised accepted answer -> concept, for look-alike matching. */
   answerIndex: Map<string, string>;
   skillNames: Map<string, string>;
+  /** Session id -> its focus skill (null = an "All topics" session). */
+  sessions: Map<string, { focusSkillId: string | null }>;
   now: Date;
 }
 
@@ -70,6 +79,7 @@ interface ConceptStat {
   times: number[];
   correctTimes: number[];
   lastAt: number;
+  lastSessionId: string | null;
   lastCorrectAt: number | null;
 }
 
@@ -77,6 +87,7 @@ interface WrongBucket {
   count: number;
   times: number[];
   lastAt: number;
+  lastSessionId: string;
   /** The last correct answer before the first miss in this bucket. */
   lastCorrectAt: number | null;
 }
@@ -128,10 +139,19 @@ function statMap(attempts: DiagnosisAttempt[]): Map<string, ConceptStat> {
     const at = a.answeredAt.getTime();
     const row =
       map.get(a.conceptId) ??
-      ({ attempts: 0, correct: 0, times: [], correctTimes: [], lastAt: 0, lastCorrectAt: null } satisfies ConceptStat);
+      ({
+        attempts: 0,
+        correct: 0,
+        times: [],
+        correctTimes: [],
+        lastAt: 0,
+        lastSessionId: null,
+        lastCorrectAt: null,
+      } satisfies ConceptStat);
     row.attempts += 1;
     row.times.push(a.responseTimeMs);
     row.lastAt = Math.max(row.lastAt, at);
+    row.lastSessionId = a.sessionId;
     if (a.correct) {
       row.correct += 1;
       row.correctTimes.push(a.responseTimeMs);
@@ -153,7 +173,7 @@ function statsOf(attempts: DiagnosisAttempt[]) {
 }
 
 export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosisResponse {
-  const { attempts, bank, answerIndex, skillNames, now } = input;
+  const { attempts, bank, answerIndex, skillNames, sessions, now } = input;
   const since = now.getTime() - DIAGNOSIS_WINDOW_DAYS * DAY_MS;
   const previousSince = since - DIAGNOSIS_WINDOW_DAYS * DAY_MS;
 
@@ -167,7 +187,14 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
 
   const pairMap = new Map<
     string,
-    { expected: string; chosen: string; count: number; times: number[]; lastAt: number }
+    {
+      expected: string;
+      chosen: string;
+      count: number;
+      times: number[];
+      lastAt: number;
+      lastSessionId: string;
+    }
   >();
   const buckets = {
     forgotten: new Map<string, WrongBucket>(),
@@ -185,17 +212,32 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
       if (chosen && chosen !== a.conceptId) {
         const key = `${a.conceptId}>${chosen}`;
         const row =
-          pairMap.get(key) ?? { expected: a.conceptId, chosen, count: 0, times: [], lastAt: 0 };
+          pairMap.get(key) ?? {
+            expected: a.conceptId,
+            chosen,
+            count: 0,
+            times: [],
+            lastAt: 0,
+            lastSessionId: a.sessionId,
+          };
         row.count += 1;
         row.times.push(a.responseTimeMs);
         row.lastAt = Math.max(row.lastAt, at);
+        row.lastSessionId = a.sessionId;
         pairMap.set(key, row);
       } else if (a.responseTimeMs <= CARELESS_MS) {
-        addWrong(buckets.careless, a.conceptId, a.responseTimeMs, at, null);
+        addWrong(buckets.careless, a.conceptId, a.responseTimeMs, at, null, a.sessionId);
       } else if (wasRight.has(a.conceptId)) {
-        addWrong(buckets.forgotten, a.conceptId, a.responseTimeMs, at, lastRightAt.get(a.conceptId) ?? null);
+        addWrong(
+          buckets.forgotten,
+          a.conceptId,
+          a.responseTimeMs,
+          at,
+          lastRightAt.get(a.conceptId) ?? null,
+          a.sessionId,
+        );
       } else {
-        addWrong(buckets.unlearned, a.conceptId, a.responseTimeMs, at, null);
+        addWrong(buckets.unlearned, a.conceptId, a.responseTimeMs, at, null, a.sessionId);
       }
     }
     if (a.correct) {
@@ -204,12 +246,23 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
     }
   }
 
+  /** The session an answer came from: mixed, or the focused topic's name. */
+  const contextOf = (sessionId: string | null): SessionContext | null => {
+    if (!sessionId) return null;
+    const s = sessions.get(sessionId);
+    if (!s) return null;
+    return s.focusSkillId
+      ? { mode: 'focused', skillName: skillNames.get(s.focusSkillId) ?? s.focusSkillId }
+      : { mode: 'mixed', skillName: null };
+  };
+
   const finding = (
     conceptId: string,
     count: number,
     times: number[],
     lastAt: number,
     lastCorrectAt: number | null,
+    lastSessionId: string | null,
   ): ItemFinding | null => {
     const id = itemOf(conceptId, bank, skillNames);
     if (!id) return null;
@@ -222,6 +275,7 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
       accuracy: w ? percent(w.correct, w.attempts) : null,
       medianMs: median(times),
       lastAt: new Date(lastAt).toISOString(),
+      lastSession: contextOf(lastSessionId),
       lastCorrectAt: lastCorrectAt === null ? null : new Date(lastCorrectAt).toISOString(),
     };
   };
@@ -229,7 +283,7 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
   const bucketFindings = (bucket: Map<string, WrongBucket>): ItemFinding[] =>
     [...bucket.entries()]
       .map(([conceptId, row]) =>
-        finding(conceptId, row.count, row.times, row.lastAt, row.lastCorrectAt),
+        finding(conceptId, row.count, row.times, row.lastAt, row.lastCorrectAt, row.lastSessionId),
       )
       .filter((x): x is ItemFinding => x !== null)
       .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
@@ -245,6 +299,7 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
             count: p.count,
             lastAt: new Date(p.lastAt).toISOString(),
             medianMs: median(p.times),
+            lastSession: contextOf(p.lastSessionId),
           }
         : null;
     })
@@ -260,7 +315,14 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
     const accuracy = percent(row.correct, row.attempts) ?? 0;
     const pace = median(row.correctTimes);
     if (pace === null || pace < slowThreshold || accuracy < MIN_SLOW_ACCURACY) continue;
-    const f = finding(conceptId, 1, row.correctTimes, row.lastAt, row.lastCorrectAt);
+    const f = finding(
+      conceptId,
+      1,
+      row.correctTimes,
+      row.lastAt,
+      row.lastCorrectAt,
+      row.lastSessionId,
+    );
     if (f) slowItems.push(f);
   }
   slowItems.sort((a, b) => (b.medianMs ?? 0) - (a.medianMs ?? 0));
@@ -289,10 +351,23 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
 
   const allCorrect = attempts.filter((a) => a.correct).length;
 
+  const status =
+    attempts.length === 0 ? 'new' : recent.length < MIN_RECENT_ANSWERS ? 'too_early' : 'ready';
+  // The band only means something once the window has a sample behind it.
+  const band =
+    status !== 'ready' || recentStats.accuracy === null
+      ? null
+      : recentStats.accuracy >= ACCURACY_BANDS.onTrackAt
+        ? 'on_track'
+        : recentStats.accuracy >= ACCURACY_BANDS.watchAt
+          ? 'watch'
+          : 'needs_work';
+
   return {
     windowDays: DIAGNOSIS_WINDOW_DAYS,
-    status:
-      attempts.length === 0 ? 'new' : recent.length < MIN_RECENT_ANSWERS ? 'too_early' : 'ready',
+    status,
+    band,
+    rules: { onTrackAt: ACCURACY_BANDS.onTrackAt, watchAt: ACCURACY_BANDS.watchAt },
     recent: recentStats,
     previous: previousStats,
     delta: {
@@ -337,11 +412,15 @@ function addWrong(
   ms: number,
   at: number,
   lastCorrectAt: number | null,
+  sessionId: string,
 ): void {
-  const row = bucket.get(conceptId) ?? { count: 0, times: [], lastAt: 0, lastCorrectAt };
+  const row =
+    bucket.get(conceptId) ??
+    ({ count: 0, times: [], lastAt: 0, lastSessionId: sessionId, lastCorrectAt } satisfies WrongBucket);
   row.count += 1;
   row.times.push(ms);
   row.lastAt = Math.max(row.lastAt, at);
+  row.lastSessionId = sessionId;
   if (lastCorrectAt !== null) row.lastCorrectAt = lastCorrectAt;
   bucket.set(conceptId, row);
 }
@@ -362,6 +441,17 @@ export async function getAccuracyDiagnosis(
     skillsRepo.all(),
     attemptsRepo.listForUser(userId),
   ]);
+  const attempts = attemptDocs.map((a) => ({ ...a, sessionId: String(a.sessionId) }));
+  // One query for the sessions behind the answers, so the page can say whether
+  // a miss came from an "All topics" session or a focused topic.
+  const sessionIds = [...new Set(attempts.map((a) => a.sessionId))];
+  const sessionDocs = sessionIds.length ? await sessionsRepo.byIds(sessionIds) : [];
+  const sessions = new Map(
+    sessionDocs.map((s) => [
+      String(s._id),
+      { focusSkillId: s.focusSkillId ? String(s.focusSkillId) : null },
+    ]),
+  );
 
   const bank = new Map<string, DiagnosisBankEntry>();
   for (const [conceptId, b] of bankLabels(qs)) {
@@ -376,10 +466,11 @@ export async function getAccuracyDiagnosis(
   }
 
   return buildAccuracyDiagnosis({
-    attempts: attemptDocs,
+    attempts,
     bank,
     answerIndex,
     skillNames: new Map(skillDocs.map((s) => [s._id, s.name])),
+    sessions,
     now,
   });
 }

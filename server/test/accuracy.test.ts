@@ -31,15 +31,23 @@ const skillNames = new Map([
   ['n5-food', 'N5 food'],
 ]);
 
+const sessions = new Map([
+  ['s-mixed', { focusSkillId: null }],
+  ['s-hira', { focusSkillId: 'hira-n' }],
+  ['s-food', { focusSkillId: 'n5-food' }],
+]);
+
 function attempt(
   conceptId: string,
   selected: string,
   correct: boolean,
   responseTimeMs: number,
   daysAgo: number,
+  sessionId = 's-mixed',
 ): DiagnosisAttempt {
   return {
     conceptId,
+    sessionId,
     skillId: bank.get(conceptId)?.skillId ?? 'unknown',
     selected,
     correct,
@@ -54,6 +62,7 @@ function run(attempts: DiagnosisAttempt[], over: Partial<DiagnosisInput> = {}) {
     bank,
     answerIndex,
     skillNames,
+    sessions,
     now,
     ...over,
   });
@@ -156,6 +165,34 @@ describe('accuracy diagnosis', () => {
     ]);
     expect(d.status).toBe('too_early');
     expect(d.recent.answers).toBe(2);
+  });
+
+  it('names the session a miss came from', () => {
+    const focused = run([
+      attempt('ne', 'ne', true, 2000, 3),
+      attempt('ne', 'れ', false, 4000, 1, 's-hira'),
+    ]);
+    expect(focused.causes.confusion.pairs[0]?.lastSession).toEqual({
+      mode: 'focused',
+      skillName: 'Hiragana N row',
+    });
+
+    const mixed = run([attempt('ne', 'れ', false, 4000, 1)]);
+    expect(mixed.causes.confusion.pairs[0]?.lastSession).toEqual({
+      mode: 'mixed',
+      skillName: null,
+    });
+  });
+
+  it('bands a ready window and stays null while the sample is small', () => {
+    const many = (correct: number) =>
+      Array.from({ length: 12 }, (_, k) => attempt('ne', 'ne', k < correct, 2000, 2));
+
+    expect(run(many(10)).band).toBe('on_track');
+    expect(run(many(8)).band).toBe('watch');
+    expect(run(many(5)).band).toBe('needs_work');
+    expect(run([attempt('ne', 'ne', true, 2000, 2)]).band).toBeNull();
+    expect(run(many(10)).rules).toEqual({ onTrackAt: 70, watchAt: 50 });
   });
 
   it('is "new" with no answers at all', () => {

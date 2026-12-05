@@ -517,6 +517,16 @@ export const DiagnosisItem = z.object({
 export type DiagnosisItem = z.infer<typeof DiagnosisItem>;
 
 /**
+ * Where the answer came from: an "All topics" session or a focused one, named
+ * after the topic. Null when the session row is missing.
+ */
+export const SessionContext = z.object({
+  mode: z.enum(['mixed', 'focused']),
+  skillName: z.string().nullable(),
+});
+export type SessionContext = z.infer<typeof SessionContext>;
+
+/**
  * One item inside a finding, so every count on the page can be opened down to
  * the answers behind it. `count` is how many times this finding applies to the
  * item; the rest are the item's stats inside the same window.
@@ -529,6 +539,8 @@ export const ItemFinding = DiagnosisItem.extend({
   medianMs: z.number().nonnegative().nullable(),
   /** The last answer that produced this finding. */
   lastAt: z.string(),
+  /** The session that answer came from, so "which lesson?" is answerable. */
+  lastSession: SessionContext.nullable(),
   /** Last correct answer ever, so "forgotten" has a date to point at. */
   lastCorrectAt: z.string().nullable(),
 });
@@ -542,6 +554,7 @@ export const ConfusionPair = z.object({
   lastAt: z.string(),
   /** Median time of the wrong answers in this pair. */
   medianMs: z.number().nonnegative().nullable(),
+  lastSession: SessionContext.nullable(),
 });
 export type ConfusionPair = z.infer<typeof ConfusionPair>;
 
@@ -564,6 +577,10 @@ export const AccuracyDiagnosisResponse = z.object({
   windowDays: z.number().int().positive(),
   /** `new` = no answers yet; `too_early` = fewer than 10 in the window. */
   status: z.enum(['new', 'too_early', 'ready']),
+  /** The accuracy band for the window; null while the sample is too small. */
+  band: z.enum(['on_track', 'watch', 'needs_work']).nullable(),
+  /** The band thresholds, so the page never hardcodes them. */
+  rules: z.object({ onTrackAt: z.number(), watchAt: z.number() }),
   recent: z.object({
     answers: z.number().int().nonnegative(),
     correct: z.number().int().nonnegative(),

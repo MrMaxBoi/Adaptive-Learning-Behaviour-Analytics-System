@@ -1,10 +1,16 @@
-import type { ConfusionPair, DailyAccuracy, ItemFinding } from '@fyp/shared';
+import type {
+  ConfusionPair,
+  DailyAccuracy,
+  ItemFinding,
+  SessionContext,
+} from '@fyp/shared';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -38,6 +44,25 @@ function shortDay(key: string): string {
   return `${Number(d)}/${Number(m)}`;
 }
 
+/** "in Mixed session" / "in N5 family", the answer's origin. */
+function sessionLabel(ctx: SessionContext | null): string | null {
+  if (!ctx) return null;
+  return ctx.mode === 'mixed' ? 'in Mixed session' : `in ${ctx.skillName ?? 'a focused session'}`;
+}
+
+/** Join only the parts that exist, so no meta line has a dangling separator. */
+function metaLine(parts: Array<string | null>): string {
+  return parts.filter((p): p is string => Boolean(p)).join(' · ');
+}
+
+/**
+ * A face is a circle for one kana and a capsule for a word. Fixed circles made
+ * よう and きゅう wrap outside their own medal.
+ */
+function faceClass(text: string): string {
+  return `acc-face${Array.from(text).length > 1 ? ' is-word' : ''}`;
+}
+
 export function AccuracyPage() {
   const diagnosis = useAccuracy();
   const [open, setOpen] = useState<CauseKey | null>(null);
@@ -54,6 +79,26 @@ export function AccuracyPage() {
   const ready = d.status === 'ready';
   const toggle = (key: CauseKey) => setOpen((cur) => (cur === key ? null : key));
   const pace = d.recent.medianMs;
+  const onTrack = d.rules.onTrackAt;
+  const distance =
+    d.band !== null && d.recent.accuracy !== null
+      ? d.recent.accuracy < onTrack
+        ? `${onTrack - d.recent.accuracy} pt${onTrack - d.recent.accuracy === 1 ? '' : 's'} to on track`
+        : d.recent.accuracy > onTrack
+          ? `${d.recent.accuracy - onTrack} pt${d.recent.accuracy - onTrack === 1 ? '' : 's'} above the line`
+          : 'on the line'
+      : null;
+  const comparison =
+    d.delta.accuracy !== null
+      ? `vs the ${d.windowDays} days before`
+      : d.previous.answers === 0
+        ? 'no earlier window to compare'
+        : null;
+  const sub =
+    d.status === 'too_early'
+      ? `${d.recent.answers} answers so far · the breakdown starts at 10`
+      : [distance, comparison].filter(Boolean).join(' · ');
+  const daysAbove = d.daily.filter((day) => day.accuracy >= onTrack).length;
 
   return (
     <div className="dash pillar acc-page">
@@ -74,8 +119,10 @@ export function AccuracyPage() {
               read: (
                 <>
                   The big number is that window. The line is daily accuracy over the last 14
-                  practised days; each point is that day&apos;s right ÷ answers. All-time is the
-                  footnote, for context.
+                  practised days; each point is that day&apos;s right ÷ answers. The chip uses the
+                  app&apos;s own line: {d.rules.onTrackAt}% or more is on track, {d.rules.watchAt}-
+                  {d.rules.onTrackAt - 1}% is watch, below {d.rules.watchAt}% needs work. All-time is
+                  the footnote, for context.
                 </>
               ),
               todo: 'Tap or hover a day to see exactly how many you got right.',
@@ -85,6 +132,15 @@ export function AccuracyPage() {
 
         <div className="acc-hero-number">
           <b>{percent(d.recent.accuracy)}</b>
+          {d.band && (
+            <span
+              className={`acc-band ${
+                d.band === 'on_track' ? 'ok' : d.band === 'watch' ? 'warn' : 'no'
+              }`}
+            >
+              {d.band === 'on_track' ? 'ON TRACK' : d.band === 'watch' ? 'WATCH' : 'NEEDS WORK'}
+            </span>
+          )}
           {d.status === 'too_early' && <span className="acc-early-chip">early</span>}
           {d.delta.accuracy !== null && (
             <span className={`acc-delta ${d.delta.accuracy >= 0 ? 'up' : 'down'}`}>
@@ -92,17 +148,13 @@ export function AccuracyPage() {
               {Math.abs(d.delta.accuracy)} pts
             </span>
           )}
-          <small>
-            {d.previous.answers > 0
-              ? `vs the ${d.windowDays} days before`
-              : 'no earlier window to compare'}
-          </small>
         </div>
+        {sub && <p className="acc-hero-sub">{sub}</p>}
 
         {d.daily.length > 1 ? (
           <div className="acc-chart">
             <ResponsiveContainer width="100%" height={150}>
-              <LineChart data={d.daily} margin={{ top: 6, right: 8, left: -22, bottom: 0 }}>
+              <LineChart data={d.daily} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="date"
@@ -118,12 +170,23 @@ export function AccuracyPage() {
                   unit="%"
                   tickLine={false}
                   axisLine={false}
-                  width={40}
+                  width={42}
                   tick={{ fill: 'var(--muted)', fontSize: 10 }}
+                />
+                <ReferenceLine
+                  y={onTrack}
+                  stroke="var(--warn)"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `on track ${onTrack}%`,
+                    position: 'insideTopRight',
+                    fill: 'var(--warn)',
+                    fontSize: 9,
+                  }}
                 />
                 <Tooltip content={<DayTooltip />} cursor={{ stroke: 'var(--border)' }} />
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="accuracy"
                   stroke="var(--primary)"
                   strokeWidth={2.4}
@@ -152,6 +215,14 @@ export function AccuracyPage() {
                 </em>
               )}
           </span>
+          {d.daily.length > 0 && (
+            <span>
+              <b>
+                {daysAbove} of {d.daily.length}
+              </b>{' '}
+              days above the line
+            </span>
+          )}
           <span>
             All-time <b>{percent(d.allTime.accuracy)}</b> · {d.allTime.answers} answers
           </span>
@@ -225,7 +296,11 @@ export function AccuracyPage() {
                       >
                         <PairChip pair={p} onOpen={setOpenConcept} />
                         <span className="acc-meta">
-                          last {shortDate(p.lastAt)} · {seconds(p.medianMs)}
+                          {metaLine([
+                            `last ${shortDate(p.lastAt)}`,
+                            sessionLabel(p.lastSession),
+                            seconds(p.medianMs),
+                          ])}
                         </span>
                       </li>
                     ))}
@@ -260,7 +335,11 @@ export function AccuracyPage() {
                     items={d.causes.forgotten.items}
                     onOpen={setOpenConcept}
                     meta={(i) =>
-                      `${i.count}× · last right ${i.lastCorrectAt ? shortDate(i.lastCorrectAt) : '—'}`
+                      metaLine([
+                        `${i.count}×`,
+                        sessionLabel(i.lastSession),
+                        i.lastCorrectAt ? `last right ${shortDate(i.lastCorrectAt)}` : 'never right',
+                      ])
                     }
                   />
                 )}
@@ -299,7 +378,12 @@ export function AccuracyPage() {
                     onOpen={setOpenConcept}
                     meta={(i) => {
                       const factor = pace && i.medianMs ? i.medianMs / pace : null;
-                      return `${seconds(i.medianMs)}${factor ? ` · ${factor.toFixed(1)}× usual` : ''} · ${percent(i.accuracy)} right`;
+                      return metaLine([
+                        seconds(i.medianMs),
+                        factor ? `${factor.toFixed(1)}× usual` : null,
+                        `${percent(i.accuracy)} right`,
+                        sessionLabel(i.lastSession),
+                      ]);
                     }}
                   />
                 )}
@@ -332,7 +416,12 @@ export function AccuracyPage() {
                     items={d.causes.careless.items}
                     onOpen={setOpenConcept}
                     meta={(i) =>
-                      `${i.count}× · ${seconds(i.medianMs)} · last ${shortDate(i.lastAt)}`
+                      metaLine([
+                        `${i.count}×`,
+                        sessionLabel(i.lastSession),
+                        seconds(i.medianMs),
+                        `last ${shortDate(i.lastAt)}`,
+                      ])
                     }
                   />
                 )}
@@ -365,7 +454,12 @@ export function AccuracyPage() {
                     items={d.causes.unlearned.items}
                     onOpen={setOpenConcept}
                     meta={(i) =>
-                      `${i.count}× · ${i.correct}/${i.attempts} right · last ${shortDate(i.lastAt)}`
+                      metaLine([
+                        `${i.count}×`,
+                        sessionLabel(i.lastSession),
+                        `${i.correct}/${i.attempts} right`,
+                        `last ${shortDate(i.lastAt)}`,
+                      ])
                     }
                   />
                 )}
@@ -443,26 +537,28 @@ function PairChip({
   pair: ConfusionPair;
   onOpen: (conceptId: string) => void;
 }) {
+  const expected = pair.expected.display ?? pair.expected.label;
+  const chosen = pair.chosen.display ?? pair.chosen.label;
   return (
     <span className="acc-pair">
       <button
         type="button"
-        className="acc-face"
+        className={faceClass(expected)}
         title={`${pair.expected.label} · ${pair.expected.skillName}`}
         onClick={() => onOpen(pair.expected.conceptId)}
       >
-        {pair.expected.display ?? pair.expected.label}
+        {expected}
       </button>
       <span className="acc-x" aria-label="read as">
         →
       </span>
       <button
         type="button"
-        className="acc-face wrong"
+        className={`${faceClass(chosen)} wrong`}
         title={`${pair.chosen.label} · ${pair.chosen.skillName}`}
         onClick={() => onOpen(pair.chosen.conceptId)}
       >
-        {pair.chosen.display ?? pair.chosen.label}
+        {chosen}
       </button>
       <span className="acc-mult">×{pair.count}</span>
     </span>
@@ -523,23 +619,26 @@ function FindingList({
 }) {
   return (
     <ul className="acc-list">
-      {items.map((i) => (
-        <li key={i.conceptId}>
-          <button
-            type="button"
-            className="acc-list-row"
-            onClick={() => onOpen(i.conceptId)}
-            title={`Open ${i.label}`}
-          >
-            <span className="acc-list-name">
-              <span className="acc-face">{i.display ?? i.label}</span>
-              <b>{i.label}</b>
-              <small>{i.skillName}</small>
-            </span>
-            <span className="acc-meta">{meta(i)}</span>
-          </button>
-        </li>
-      ))}
+      {items.map((i) => {
+        const face = i.display ?? i.label;
+        return (
+          <li key={i.conceptId}>
+            <button
+              type="button"
+              className="acc-list-row"
+              onClick={() => onOpen(i.conceptId)}
+              title={`Open ${i.label}`}
+            >
+              <span className="acc-list-name">
+                <span className={faceClass(face)}>{face}</span>
+                <b>{i.label}</b>
+                <small>{i.skillName}</small>
+              </span>
+              <span className="acc-meta">{meta(i)}</span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

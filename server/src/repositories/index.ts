@@ -57,6 +57,9 @@ export const questions = {
 export const sessions = {
   create: (doc: Record<string, unknown>) => SessionModel.create(doc),
   byId: (id: string) => SessionModel.findById(id).lean(),
+  /** Focus mode for a set of sessions (read models that need the context). */
+  byIds: (ids: unknown[]) =>
+    SessionModel.find({ _id: { $in: ids } }, { focusSkillId: 1 }).lean(),
   listForUser: (userId: string, limit = 50) =>
     SessionModel.find({ userId }).sort({ startedAt: -1 }).limit(limit).lean(),
   /** The stage of each learner's most recent session. */
