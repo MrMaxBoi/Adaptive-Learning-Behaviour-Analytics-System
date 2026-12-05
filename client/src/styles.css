@@ -2366,6 +2366,98 @@ button.item-tile { cursor: pointer; }
 .acc-move.bad { color: var(--no); }
 .acc-move.good { color: var(--ok); }
 .acc-move.same { color: var(--muted); }
+
+/* The walkthrough's steps use the page's own visuals, not paragraphs. */
+.acc-step-hero {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 4px;
+}
+.acc-step-hero b { font-size: 44px; line-height: 1; letter-spacing: -0.04em; }
+.acc-step-sample { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.acc-step-line { width: 100%; height: auto; margin: 6px 0 2px; }
+.acc-step-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.acc-step-stats > div { display: grid; gap: 2px; }
+.acc-step-stats span { font-size: 10px; color: var(--muted); }
+.acc-step-stats b { font-size: 13px; }
+.acc-step-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.acc-step-miss {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.acc-step-mix {
+  display: flex;
+  height: 11px;
+  margin-top: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.acc-step-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.acc-step-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.acc-step-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.acc-step-scale { position: relative; margin-top: 10px; }
+.acc-step-zones {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.acc-step-zones > span { height: 100%; opacity: 0.85; }
+.acc-step-zones .no { background: var(--no); }
+.acc-step-zones .warn { background: var(--warn); }
+.acc-step-zones .ok { background: var(--ok); }
+.acc-step-marker {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+.acc-step-marker::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+.acc-step-scale-labels {
+  position: relative;
+  height: 14px;
+  margin-top: 5px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.acc-step-scale-labels .l0 { position: absolute; left: 0; }
+.acc-step-scale-labels .l100 { position: absolute; right: 0; }
+.acc-step-scale-labels .lmid { position: absolute; transform: translateX(-50%); }
 .acc-body { flex: 1; min-width: 0; }
 .acc-body > b { display: block; font-size: 13px; }
 .acc-body > p {

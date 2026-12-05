@@ -146,15 +146,7 @@ export function AccuracyPage() {
 
         <div className="acc-hero-number">
           <b>{percent(d.recent.accuracy)}</b>
-          {d.band && (
-            <span
-              className={`acc-band ${
-                d.band === 'on_track' ? 'ok' : d.band === 'watch' ? 'warn' : 'no'
-              }`}
-            >
-              {d.band === 'on_track' ? 'ON TRACK' : d.band === 'watch' ? 'WATCH' : 'NEEDS WORK'}
-            </span>
-          )}
+          <BandChip band={d.band} />
           {d.status === 'too_early' && <span className="acc-early-chip">early</span>}
           {d.delta.accuracy !== null && (
             <span className={`acc-delta ${d.delta.accuracy >= 0 ? 'up' : 'down'}`}>
@@ -496,7 +488,15 @@ export function AccuracyPage() {
       {sheetItem && (
         <ItemSheet item={sheetItem} onClose={() => setOpenConcept(null)} actions={false} />
       )}
-      {walkthrough && <StepModal steps={buildSteps(d)} onClose={() => setWalkthrough(false)} />}
+      {walkthrough && (
+        <StepModal
+          steps={buildSteps(d, (conceptId) => {
+            setWalkthrough(false);
+            setOpenConcept(conceptId);
+          })}
+          onClose={() => setWalkthrough(false)}
+        />
+      )}
     </div>
   );
 }
@@ -521,67 +521,154 @@ function DayTooltip({
   );
 }
 
-/** The "How it works" walkthrough: the window, one real miss, the groups, the band. */
-function buildSteps(d: AccuracyDiagnosisResponse): Step[] {
+function BandChip({ band }: { band: AccuracyDiagnosisResponse['band'] }) {
+  if (!band) return null;
+  return (
+    <span className={`acc-band ${band === 'on_track' ? 'ok' : band === 'watch' ? 'warn' : 'no'}`}>
+      {band === 'on_track' ? 'ON TRACK' : band === 'watch' ? 'WATCH' : 'NEEDS WORK'}
+    </span>
+  );
+}
+
+/** A compact version of the hero line for the walkthrough. */
+function MiniAccuracyLine({
+  daily,
+  onTrack,
+}: {
+  daily: DailyAccuracy[];
+  onTrack: number;
+}) {
+  if (daily.length < 2) {
+    return <p className="acc-step-note">The line starts after two days of practice.</p>;
+  }
+  const W = 320;
+  const H = 78;
+  const P = 6;
+  const x = (i: number) => P + (i * (W - P * 2)) / (daily.length - 1);
+  const y = (v: number) => P + ((100 - v) / 100) * (H - P * 2);
+  return (
+    <svg
+      className="acc-step-line"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label="Daily accuracy with the on-track line"
+    >
+      <line
+        x1={P}
+        y1={y(onTrack)}
+        x2={W - P}
+        y2={y(onTrack)}
+        stroke="var(--warn)"
+        strokeDasharray="4 4"
+        opacity="0.8"
+      />
+      <polyline
+        points={daily.map((day, k) => `${x(k)},${y(day.accuracy)}`).join(' ')}
+        fill="none"
+        stroke="var(--primary)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {daily.map((day, k) => (
+        <circle key={day.date} cx={x(k)} cy={y(day.accuracy)} r="2.5" fill="var(--primary)" />
+      ))}
+    </svg>
+  );
+}
+
+const CAUSE_COLOURS = {
+  confusion: 'var(--no)',
+  forgotten: 'var(--warn)',
+  careless: 'var(--primary)',
+  unlearned: 'var(--muted)',
+} as const;
+
+/** The four buckets as one bar and a legend, for the "group" step. */
+function CauseMix({ d }: { d: AccuracyDiagnosisResponse }) {
+  const groups = [
+    { key: 'confusion' as const, label: 'look-alike', count: d.causes.confusion.count },
+    { key: 'forgotten' as const, label: 'forgotten', count: d.causes.forgotten.count },
+    { key: 'careless' as const, label: 'careless', count: d.causes.careless.count },
+    { key: 'unlearned' as const, label: 'still learning', count: d.causes.unlearned.count },
+  ].filter((g) => g.count > 0);
+  if (groups.length === 0) return <p className="acc-step-note">No misses to group.</p>;
+  return (
+    <>
+      <div className="acc-step-mix" aria-hidden="true">
+        {groups.map((g) => (
+          <span
+            key={g.key}
+            style={{ flexGrow: g.count, background: CAUSE_COLOURS[g.key] }}
+          />
+        ))}
+      </div>
+      <div className="acc-step-legend">
+        {groups.map((g) => (
+          <span key={g.key}>
+            <i style={{ background: CAUSE_COLOURS[g.key] }} />
+            {g.count} {g.label}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** 0-100 with the three bands, and a marker where the learner sits. */
+function BandScale({
+  accuracy,
+  onTrack,
+  watchAt,
+}: {
+  accuracy: number | null;
+  onTrack: number;
+  watchAt: number;
+}) {
+  const at = accuracy === null ? 0 : Math.max(0, Math.min(100, accuracy));
+  return (
+    <div className="acc-step-scale">
+      <div className="acc-step-zones">
+        <span className="no" style={{ width: `${watchAt}%` }} />
+        <span className="warn" style={{ width: `${onTrack - watchAt}%` }} />
+        <span className="ok" style={{ flex: 1 }} />
+      </div>
+      {accuracy !== null && <i className="acc-step-marker" style={{ left: `${at}%` }} />}
+      <div className="acc-step-scale-labels" aria-hidden="true">
+        <span className="l0">0%</span>
+        <span className="lmid" style={{ left: `${watchAt}%` }}>{watchAt}%</span>
+        <span className="lmid" style={{ left: `${onTrack}%` }}>{onTrack}%</span>
+        <span className="l100">100%</span>
+      </div>
+    </div>
+  );
+}
+
+/** The "How it works" walkthrough, built from the page's own visuals. */
+function buildSteps(
+  d: AccuracyDiagnosisResponse,
+  onOpenItem: (conceptId: string) => void,
+): Step[] {
   const pair = d.causes.confusion.pairs[0];
   const forgotten = d.causes.forgotten.items[0];
-  const band =
+  const bandName =
     d.band === 'on_track'
-      ? 'On track'
+      ? 'on track'
       : d.band === 'watch'
-        ? 'Watch'
+        ? 'on watch'
         : d.band === 'needs_work'
-          ? 'Needs work'
+          ? 'needs work'
           : null;
-
-  const windowText =
-    d.status === 'new'
-      ? 'No answers yet, so there is nothing to measure.'
-      : d.previous.answers > 0
-        ? `${d.recent.correct} of ${d.recent.answers} right. The ${d.windowDays} days before had ${d.previous.correct} of ${d.previous.answers} (${percent(d.previous.accuracy)}).`
-        : `${d.recent.correct} of ${d.recent.answers} right. There is no earlier window yet, so there is no change to compare.`;
-
-  const miss = pair ? (
-    <>
-      On {shortDate(pair.lastAt)}
-      {pair.lastSession ? `, ${sessionLabel(pair.lastSession)}` : ''}, you were asked{' '}
-      <b>{pair.expected.display ?? pair.expected.label}</b> and chose{' '}
-      <b>{pair.chosen.display ?? pair.chosen.label}</b>. That second answer belongs to a different
-      item in the bank, so this is a <b>look-alike pair</b> -- the knowledge is there, the two items
-      were mixed up. The wrong answers took {seconds(pair.medianMs)}.
-    </>
-  ) : forgotten ? (
-    <>
-      You missed <b>{forgotten.display ?? forgotten.label}</b> {forgotten.count}× in this window. It
-      had a correct answer before, so it is <b>forgotten</b>, not still-learning.
-    </>
-  ) : d.misses > 0 ? (
-    <>The misses here are careless or still being learned; open their rows to see the items.</>
-  ) : (
-    <>There were no misses in this window, so there is nothing to trace.</>
-  );
-
-  const groups = [
-    d.causes.confusion.count > 0 ? `${d.causes.confusion.count} look-alike` : null,
-    d.causes.forgotten.count > 0 ? `${d.causes.forgotten.count} forgotten` : null,
-    d.causes.careless.count > 0 ? `${d.causes.careless.count} careless` : null,
-    d.causes.unlearned.count > 0 ? `${d.causes.unlearned.count} still learning` : null,
-  ].filter((x): x is string => x !== null);
-
-  const bandText =
-    band === null
-      ? `With ${d.recent.answers} answers in the window the band stays off. It turns on at 10, so one round cannot define you.`
-      : `${percent(d.recent.accuracy)} puts you in ${band}. The dashed line is ${d.rules.onTrackAt}%: ${
-          d.recent.accuracy !== null && d.recent.accuracy < d.rules.onTrackAt
-            ? `${d.rules.onTrackAt - d.recent.accuracy} ${
-                d.rules.onTrackAt - d.recent.accuracy === 1 ? 'point' : 'points'
-              } to go.`
-            : d.recent.accuracy !== null && d.recent.accuracy > d.rules.onTrackAt
-              ? `${d.recent.accuracy - d.rules.onTrackAt} ${
-                  d.recent.accuracy - d.rules.onTrackAt === 1 ? 'point' : 'points'
-                } above it.`
-              : 'you are on it.'
-        } It is the same line the verdicts use.`;
+  const gap = d.recent.accuracy !== null ? Math.abs(d.rules.onTrackAt - d.recent.accuracy) : null;
+  const distance =
+    gap === null
+      ? ''
+      : d.recent.accuracy! < d.rules.onTrackAt
+        ? `${gap} ${gap === 1 ? 'point' : 'points'} to go`
+        : d.recent.accuracy! > d.rules.onTrackAt
+          ? `${gap} ${gap === 1 ? 'point' : 'points'} above`
+          : 'on the line';
+  const delta =
+    d.delta.accuracy === null ? '—' : `${d.delta.accuracy > 0 ? '+' : ''}${d.delta.accuracy} pts`;
 
   return [
     {
@@ -589,36 +676,117 @@ function buildSteps(d: AccuracyDiagnosisResponse): Step[] {
       short: 'The window',
       title: 'The window',
       body: (
-        <p>
-          Accuracy here is the last {d.windowDays} days, not all time. {windowText}
-        </p>
+        <>
+          <div className="acc-step-hero">
+            <b>{percent(d.recent.accuracy)}</b>
+            <BandChip band={d.band} />
+            <span className="acc-step-sample">{d.recent.answers} answers</span>
+          </div>
+          <MiniAccuracyLine daily={d.daily} onTrack={d.rules.onTrackAt} />
+          <div className="acc-step-stats">
+            <div>
+              <span>This window</span>
+              <b>
+                {d.recent.correct} of {d.recent.answers}
+              </b>
+            </div>
+            <div>
+              <span>Before</span>
+              <b>{d.previous.answers ? `${d.previous.correct} of ${d.previous.answers}` : '—'}</b>
+            </div>
+            <div>
+              <span>Change</span>
+              <b>{delta}</b>
+            </div>
+          </div>
+          <p className="acc-step-note">
+            The last {d.windowDays} days, not all time.{' '}
+            {d.previous.answers === 0
+              ? 'No earlier window to compare yet.'
+              : 'The dashed line is the on-track line.'}
+          </p>
+        </>
       ),
     },
     {
       icon: '🔍',
       short: 'One miss',
       title: 'One miss, traced',
-      body: <p>{miss}</p>,
+      body: pair ? (
+        <>
+          <div className="acc-step-miss">
+            <PairChip pair={pair} onOpen={onOpenItem} />
+            <span className="acc-step-sample">
+              {shortDate(pair.lastAt)} · {sessionLabel(pair.lastSession) ?? 'in a session'} ·{' '}
+              {seconds(pair.medianMs)}
+            </span>
+          </div>
+          <p className="acc-step-note">
+            You were asked <b>{pair.expected.label}</b> and chose <b>{pair.chosen.label}</b>. That
+            answer belongs to a different item, so this is a look-alike pair — not a gap in
+            knowledge.
+          </p>
+        </>
+      ) : forgotten ? (
+        <>
+          <div className="acc-step-miss">
+            <button
+              type="button"
+              className={faceClass(forgotten.display ?? forgotten.label)}
+              onClick={() => onOpenItem(forgotten.conceptId)}
+            >
+              {forgotten.display ?? forgotten.label}
+            </button>
+            <span className="acc-step-sample">
+              {forgotten.skillName} · {forgotten.count}× · last right{' '}
+              {forgotten.lastCorrectAt ? shortDate(forgotten.lastCorrectAt) : '—'}
+            </span>
+          </div>
+          <p className="acc-step-note">
+            It had a correct answer before, so it is forgotten rather than still learning.
+          </p>
+        </>
+      ) : (
+        <p className="acc-step-note">
+          {d.misses > 0
+            ? 'The misses here are careless or still being learned; the rows below show the items.'
+            : 'No misses in this window, so there is nothing to trace.'}
+        </p>
+      ),
     },
     {
       icon: '🧩',
       short: 'The group',
       title: 'The group',
       body: (
-        <p>
-          {d.misses === 0
-            ? 'No misses to group.'
-            : `Of ${d.misses} ${d.misses === 1 ? 'miss' : 'misses'}: ${
-                groups.length ? groups.join(', ') : 'none traceable to an item'
-              }. They add up to the misses in the window.`}
-        </p>
+        <>
+          <CauseMix d={d} />
+          <p className="acc-step-note">
+            {d.misses === 0
+              ? 'No misses to group.'
+              : `All ${d.misses} misses, split by cause. They add up to the total.`}
+          </p>
+        </>
       ),
     },
     {
       icon: '📏',
       short: 'The band',
       title: 'The band',
-      body: <p>{bandText}</p>,
+      body: (
+        <>
+          <BandScale
+            accuracy={d.recent.accuracy}
+            onTrack={d.rules.onTrackAt}
+            watchAt={d.rules.watchAt}
+          />
+          <p className="acc-step-note">
+            {bandName === null
+              ? `The band turns on at 10 answers; ${d.recent.answers} so far.`
+              : `${percent(d.recent.accuracy)} is ${bandName}, ${distance}. ${d.rules.onTrackAt}% is the same line the verdicts use.`}
+          </p>
+        </>
+      ),
     },
   ];
 }
