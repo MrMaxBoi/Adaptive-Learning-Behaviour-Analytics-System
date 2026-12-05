@@ -9,6 +9,7 @@ import { loadEnv, resetEnvCache } from '../src/config.js';
 import { loadContentFiles } from '../src/db/seed.js';
 import { QuestionModel, SkillModel } from '../src/db/models/index.js';
 import {
+  AccuracyDiagnosisResponse,
   ActiveSessionResponse,
   DashboardSummaryResponse,
   InsightResponse,
@@ -484,6 +485,21 @@ describe('dashboard', () => {
       if (i.history.length) expect(i.history[i.history.length - 1]!.gapAfterDays).toBe(i.gapDays);
     }
     expect(body.exampleId).not.toBeNull();
+  });
+
+  it('returns the accuracy diagnosis (Accuracy & speed pillar)', async () => {
+    const res = await request(app).get('/api/v1/dashboard/accuracy');
+    expect(res.status).toBe(200);
+    const body = AccuracyDiagnosisResponse.parse(res.body);
+    expect(body.windowDays).toBe(7);
+    // Every miss is assigned exactly one cause, so the buckets add up to misses.
+    const causes =
+      body.causes.confusion.count +
+      body.causes.forgotten.count +
+      body.causes.careless.count +
+      body.causes.unlearned.count;
+    expect(causes).toBe(body.misses);
+    expect(body.recent.answers).toBeGreaterThanOrEqual(body.misses);
   });
 
   it('returns a verdict for each pillar (dashboard + pillar pages)', async () => {

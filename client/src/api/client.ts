@@ -1,5 +1,6 @@
 import type {
   AbandonSessionResponse,
+  AccuracyDiagnosisResponse,
   ActiveSessionResponse,
   CreateSessionResponse,
   DashboardSummaryResponse,
@@ -143,6 +144,7 @@ export function makeApi(getToken: GetToken) {
     getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
     getItems: () => request<ItemsResponse>(getToken, '/dashboard/items'),
     getMemory: () => request<MemoryPageResponse>(getToken, '/dashboard/memory'),
+    getAccuracy: () => request<AccuracyDiagnosisResponse>(getToken, '/dashboard/accuracy'),
     getVerdicts: () => request<VerdictsResponse>(getToken, '/dashboard/verdicts'),
 
     getClassOverview: (classCode: string) =>

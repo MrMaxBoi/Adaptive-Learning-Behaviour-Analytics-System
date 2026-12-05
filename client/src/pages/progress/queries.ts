@@ -37,6 +37,11 @@ export function useMemory() {
   const api = useApi();
   return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory() });
 }
+/** The recent accuracy window and its cause breakdown, for Accuracy & speed. */
+export function useAccuracy() {
+  const api = useApi();
+  return useQuery({ queryKey: ['accuracy'], queryFn: () => api.getAccuracy() });
+}
 /**
  * The session left midway, if any. Same key as Practice's own lookup, so both
  * pages see one answer: the topic detail must not offer "Practise" while a

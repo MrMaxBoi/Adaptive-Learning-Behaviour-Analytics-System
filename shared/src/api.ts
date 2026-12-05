@@ -506,6 +506,82 @@ export const Verdict = z.object({
 });
 export type Verdict = z.infer<typeof Verdict>;
 
+/** One item named in an accuracy finding, with the topic it lives in. */
+export const DiagnosisItem = z.object({
+  conceptId: z.string(),
+  label: z.string(),
+  display: z.string().nullable(),
+  skillId: z.string(),
+  skillName: z.string(),
+});
+export type DiagnosisItem = z.infer<typeof DiagnosisItem>;
+
+/** A look-alike pair: `expected` was asked and `chosen` was answered instead. */
+export const ConfusionPair = z.object({
+  expected: DiagnosisItem,
+  chosen: DiagnosisItem,
+  count: z.number().int().positive(),
+});
+export type ConfusionPair = z.infer<typeof ConfusionPair>;
+
+/** A topic where correct answers are slower than the learner's own normal pace. */
+export const SlowTopic = z.object({
+  skillId: z.string(),
+  name: z.string(),
+  count: z.number().int().positive(),
+  medianMs: z.number().nonnegative(),
+  accuracy: z.number().min(0).max(100),
+});
+export type SlowTopic = z.infer<typeof SlowTopic>;
+
+/**
+ * GET /dashboard/accuracy — the diagnosis behind the Accuracy & speed page:
+ * accuracy in a recent window against the one before it, plus the causes that
+ * ate the misses. Counts, not verdicts; the page composes the sentences.
+ */
+export const AccuracyDiagnosisResponse = z.object({
+  windowDays: z.number().int().positive(),
+  /** `new` = no answers yet; `too_early` = fewer than 10 in the window. */
+  status: z.enum(['new', 'too_early', 'ready']),
+  recent: z.object({
+    answers: z.number().int().nonnegative(),
+    correct: z.number().int().nonnegative(),
+    accuracy: z.number().min(0).max(100).nullable(),
+    medianMs: z.number().nonnegative().nullable(),
+  }),
+  previous: z.object({
+    answers: z.number().int().nonnegative(),
+    correct: z.number().int().nonnegative(),
+    accuracy: z.number().min(0).max(100).nullable(),
+    medianMs: z.number().nonnegative().nullable(),
+  }),
+  /** recent - previous; null when either side has no answers. */
+  delta: z.object({
+    accuracy: z.number().nullable(),
+    medianMs: z.number().nullable(),
+  }),
+  /** Answers lost in the window, of any cause. */
+  misses: z.number().int().nonnegative(),
+  causes: z.object({
+    confusion: z.object({
+      count: z.number().int().nonnegative(),
+      pairs: z.array(ConfusionPair),
+    }),
+    forgotten: z.object({
+      count: z.number().int().nonnegative(),
+      items: z.array(DiagnosisItem),
+    }),
+    careless: z.object({ count: z.number().int().nonnegative() }),
+    unlearned: z.object({ count: z.number().int().nonnegative() }),
+  }),
+  slow: z.object({
+    /** How many topics have slow-but-right items; `topics` is the top few. */
+    count: z.number().int().nonnegative(),
+    topics: z.array(SlowTopic),
+  }),
+});
+export type AccuracyDiagnosisResponse = z.infer<typeof AccuracyDiagnosisResponse>;
+
 const TimelineItem = z.object({ conceptId: z.string(), label: z.string(), skillId: z.string(), days: z.number().int().nullable() });
 
 export const VerdictsResponse = z.object({

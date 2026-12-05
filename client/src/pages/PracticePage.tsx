@@ -262,6 +262,7 @@ export function PracticePage() {
       'projection',
       'verdicts',
       'memory',
+      'accuracy',
     ]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
