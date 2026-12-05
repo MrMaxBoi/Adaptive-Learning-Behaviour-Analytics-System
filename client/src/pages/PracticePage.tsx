@@ -8,7 +8,7 @@ import type {
 } from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { ItemSheet } from '../components/memory.js';
@@ -17,7 +17,7 @@ import { Modal } from '../components/Modal.js';
 import { STATUS_LABEL } from '../components/metrics.js';
 import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
 import { QuestionBody } from '../components/questionTypes.js';
-import { TopicMedal } from '../components/topics.js';
+import { TopicBadge, TopicMedal } from '../components/topics.js';
 import { usePractice } from '../store/practice.js';
 import { useVerdicts } from './progress/queries.js';
 
@@ -81,6 +81,7 @@ export function PracticePage() {
     then: StrategyName;
   } | null>(null);
 
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const topics = useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
   /**
@@ -132,7 +133,7 @@ export function PracticePage() {
   /** After answering, "See its card" opens the item's full card from the Memory page. */
   const [cardOpen, setCardOpen] = useState(false);
   /** The idle page's two disclosures: Continue's "why", All topics' "what's inside". */
-  const [panel, setPanel] = useState<'continue' | 'all' | null>(null);
+  const [panel, setPanel] = useState<'continue' | null>(null);
   /** Resuming and discarding the unfinished session. */
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -141,7 +142,9 @@ export function PracticePage() {
   const memory = useQuery({
     queryKey: ['memory'],
     queryFn: () => api.getMemory(),
-    enabled: cardOpen || panel === 'all',
+    // The mix preview is shown by default on the idle page; still lazily
+    // fetched by the item card during a session.
+    enabled: cardOpen || uncoveredCount > 0,
   });
   const cardItem = cardOpen && current ? memory.data?.items.find((i) => i.conceptId === current.conceptId) ?? null : null;
   /** One-time hint by the chip, until the learner taps it once. */
@@ -576,35 +579,35 @@ export function PracticePage() {
             {loading ? 'Starting…' : 'Start mixed session →'}
           </button>
           {uncoveredCount > 0 ? (
-            <>
-              <button
-                type="button"
-                className="practice-more"
-                aria-expanded={panel === 'all'}
-                onClick={() => setPanel(panel === 'all' ? null : 'all')}
-              >
-                What&apos;s inside? <span aria-hidden="true">{panel === 'all' ? '▴' : '▾'}</span>
-              </button>
-              {panel === 'all' && (
-                <div className="practice-detail">
-                  {memory.isLoading && <p className="muted">Reading your mix…</p>}
-                  {memory.isError && <p className="muted">Could not read the mix; you can still start.</p>}
-                  {memory.data && (
-                    <MixPreview session={memory.data.session} topics={topics.data?.topics ?? []} />
-                  )}
-                  {SHOW_BASELINE && (
-                    <button
-                      className="link-btn"
-                      disabled={loading || sessionLocked}
-                      onClick={() => void beginWith(null, 'static')}
-                      title="Research baseline: a fixed sequence, not chosen for you"
-                    >
-                      Start a baseline set (research)
-                    </button>
-                  )}
-                </div>
-              )}
-            </>
+            // One DOM, two layouts: on a wide screen CSS forces this open and
+            // hides the summary, so the mix shows by default; on a narrow
+            // phone it stays a tap-to-open disclosure.
+            <details className="practice-mix-fold" open>
+              <summary className="practice-more">
+                What&apos;s inside? <span aria-hidden="true">▾</span>
+              </summary>
+              <div className="practice-detail">
+                {memory.isLoading && <p className="muted">Reading your mix…</p>}
+                {memory.isError && <p className="muted">Could not read the mix; you can still start.</p>}
+                {memory.data && (
+                  <MixPreview
+                    session={memory.data.session}
+                    topics={topics.data?.topics ?? []}
+                    onOpenTopic={(t) => navigate(`/progress/topics/${t.skillId}`)}
+                  />
+                )}
+                {SHOW_BASELINE && (
+                  <button
+                    className="link-btn"
+                    disabled={loading || sessionLocked}
+                    onClick={() => void beginWith(null, 'static')}
+                    title="Research baseline: a fixed sequence, not chosen for you"
+                  >
+                    Start a baseline set (research)
+                  </button>
+                )}
+              </div>
+            </details>
           ) : (
             <p className="practice-line practice-locked">
               <Link to="/progress/topics">Open a lesson in Topics →</Link>
@@ -769,9 +772,11 @@ const MIX_ROWS = [
 function MixPreview({
   session,
   topics,
+  onOpenTopic,
 }: {
   session: MemoryPageResponse['session'];
   topics: TopicOption[];
+  onOpenTopic: (topic: TopicOption) => void;
 }) {
   const mix = MIX_ROWS.filter((r) => session.shares[r.key] > 0);
   const opened = topics.filter((t) => t.uncovered);
@@ -795,10 +800,14 @@ function MixPreview({
         ))}
       </div>
       {opened.length > 0 && (
-        <div className="practice-faces" aria-label="Topics in this session">
-          {opened.slice(0, 10).map((t) => (
-            <TopicMedal key={t.skillId} topic={t} size="sm" />
-          ))}
+        <div className="practice-mix-topics">
+          <div className="practice-eyebrow">Topics in this session</div>
+          <div className="topic-wall">
+            {opened.map((t) => (
+              <TopicBadge key={t.skillId} topic={t} onOpen={onOpenTopic} />
+            ))}
+          </div>
+          <p className="practice-line practice-mix-hint">Tap a topic to see what&apos;s in it.</p>
         </div>
       )}
     </>

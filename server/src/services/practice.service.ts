@@ -142,9 +142,11 @@ export async function createSession(
   );
 
   // A learner can only be in one session at a time. Starting a new one
-  // explicitly replaces any unfinished session (a second tab, a double tap);
-  // the client normally asks the learner to resume or discard first.
-  await sessionsRepo.abandonInProgress(userId, now);
+  // replaces any unfinished session (a second tab, a double tap); the client
+  // normally asks the learner to resume or discard first. A replaced session
+  // that was never answered holds no data, so it is deleted rather than kept
+  // as an abandoned ghost row; one with answers is abandoned and kept.
+  await closeOpenSessions(userId, now);
 
   const session = await sessionsRepo.create({
     userId,
@@ -268,8 +270,32 @@ export async function abandonSession(
   if (session.endedAt) {
     throw new ConflictError('session_finished', 'This session is already finished.');
   }
-  if (!session.abandonedAt) await sessionsRepo.abandon(sessionId, now);
+  // Discarding a session that holds no answers deletes it outright; one with
+  // at least one answer keeps its row (the answers are mastery data).
+  const withAttempts = await sessionsRepo.idsWithAttempts([session._id]);
+  if (withAttempts.has(String(session._id))) {
+    if (!session.abandonedAt) await sessionsRepo.abandon(sessionId, now);
+  } else {
+    await sessionsRepo.delete(sessionId);
+  }
   return { abandoned: true };
+}
+
+/**
+ * End every open session for this learner, pruning the empty ones: a session
+ * with no answers is deleted, a session with answers is abandoned and kept.
+ */
+async function closeOpenSessions(userId: string, now: Date): Promise<void> {
+  const open = await sessionsRepo.openForUser(userId);
+  if (open.length === 0) return;
+  const withAttempts = await sessionsRepo.idsWithAttempts(open.map((s) => s._id));
+  await Promise.all(
+    open.map((s) =>
+      withAttempts.has(String(s._id))
+        ? sessionsRepo.abandon(String(s._id), now)
+        : sessionsRepo.delete(String(s._id)),
+    ),
+  );
 }
 
 /** Reason-chip data for each planned question: the Memory page's read model, cut to these concepts. */

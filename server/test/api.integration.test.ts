@@ -300,7 +300,38 @@ describe('practice flow', () => {
     expect(body.session!.index).toBe(1);
   });
 
-  it('discards an unfinished session and refuses answers to it', async () => {
+  it('discards a session with answers, keeps the row and refuses later answers', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    const sessionId: string = create.body.sessionId;
+    const q0 = create.body.questions[0];
+
+    // One answer makes this session carry real data, so discarding keeps the row.
+    await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: q0.options[0] ?? 'x', responseTimeMs: 1000 });
+
+    const abandoned = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/abandon`)
+      .send({});
+    expect(abandoned.status).toBe(200);
+    expect(abandoned.body.abandoned).toBe(true);
+
+    const active = await request(app).get('/api/v1/practice/sessions/active');
+    expect(active.body.session).toBeNull();
+
+    const q1 = create.body.questions[1];
+    const late = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/answers`)
+      .send({ questionId: q1._id, selectedOption: q1.options[0] ?? 'x', responseTimeMs: 800 });
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('session_abandoned');
+  });
+
+  it('prunes a discarded session that holds no answers', async () => {
     await clearActiveSession();
     await openHiraganaVowels();
     const create = await request(app)
@@ -313,16 +344,16 @@ describe('practice flow', () => {
       .post(`/api/v1/practice/sessions/${sessionId}/abandon`)
       .send({});
     expect(abandoned.status).toBe(200);
-    expect(abandoned.body.abandoned).toBe(true);
 
     const active = await request(app).get('/api/v1/practice/sessions/active');
     expect(active.body.session).toBeNull();
 
+    // The empty session was deleted, not kept as an abandoned ghost: the row
+    // is gone, so a later answer finds no session at all.
     const late = await request(app)
       .post(`/api/v1/practice/sessions/${sessionId}/answers`)
       .send({ questionId: q0._id, selectedOption: q0.options[0] ?? 'x', responseTimeMs: 800 });
-    expect(late.status).toBe(409);
-    expect(late.body.error.code).toBe('session_abandoned');
+    expect(late.status).toBe(404);
   });
 
   it('only ever exposes the newest unfinished session', async () => {

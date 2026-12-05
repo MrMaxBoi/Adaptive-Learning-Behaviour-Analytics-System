@@ -1802,7 +1802,6 @@ button:disabled { opacity: 0.55; cursor: default; }
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 .topic-group-face {
   display: grid;
@@ -1972,6 +1971,17 @@ button.item-tile { cursor: pointer; }
 .item-tile.is-new b,
 .item-tile.is-new small { opacity: 0.45; }
 .item-tile.is-new .bar > i { background: transparent; }
+.item-tile { position: relative; }
+.item-tile.is-due { border-color: var(--no); }
+.item-due-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--no);
+}
 
 .topic-badge:focus-visible,
 .topic-group-head:focus-visible,
@@ -2177,6 +2187,23 @@ button.item-tile { cursor: pointer; }
 .practice-faces { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
 .practice-locked { margin-top: 8px; }
 .practice-locked a { color: var(--primary); font-weight: 700; }
+
+/* "What's inside": a native disclosure, forced open on wide screens. */
+.practice-mix-fold > summary { list-style: none; }
+.practice-mix-fold > summary::-webkit-details-marker { display: none; }
+/* The full-size, tappable topic wall inside the mix preview. */
+.practice-mix-topics { margin-top: 12px; }
+.practice-mix-topics .topic-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 6px;
+}
+.practice-mix-hint { margin-top: 8px; color: var(--muted); font-size: 11px; }
+/* On a wide screen the mix shows by default; the summary tap is hidden. */
+@media (min-width: 640px) {
+  .practice-mix-fold > summary { display: none; }
+}
 
 /* An unfinished session held at the top of Practice. */
 .practice-card.is-resume {

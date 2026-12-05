@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { TopicOption } from '@fyp/shared';
 import { InfoButton } from '../../components/MetricCard.js';
@@ -17,7 +16,6 @@ export function TopicsPage() {
   const navigate = useNavigate();
   const verdicts = useVerdicts();
   const topics = useTopics();
-  const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
 
   if (verdicts.isLoading || topics.isLoading) return <p className="muted">Loading…</p>;
   if (!verdicts.data || !topics.data) return <p className="error">Could not load your topics.</p>;
@@ -26,8 +24,9 @@ export function TopicsPage() {
   const verdict = verdicts.data.topics;
   const focusId = verdict.action.to.match(/[?&]focus=([^&]+)/)?.[1];
   const next =
-    list.find((t) => t.skillId === focusId) ?? list.find((t) => t.uncovered && t.dueCount > 0) ?? list.find((t) => !t.uncovered);
-  const activeGroup = openGroup === undefined ? next?.topic ?? 'hiragana' : openGroup;
+    list.find((t) => t.skillId === focusId) ??
+    list.find((t) => t.uncovered && t.dueCount > 0) ??
+    list.find((t) => !t.uncovered);
 
   // Four real badges from this learner's wall, used as the "?" legend.
   const legend: Array<{ topic: TopicOption; caption: string }> = [];
@@ -86,16 +85,9 @@ export function TopicsPage() {
           if (!items.length) return null;
           const mastered = items.filter((t) => t.status === 'mastered').length;
           const due = items.reduce((n, t) => n + t.dueCount, 0);
-          const open = activeGroup === group;
           return (
             <div className="topic-group" key={group}>
-              <button
-                type="button"
-                className="topic-group-head"
-                aria-expanded={open}
-                aria-controls={`topic-group-${group}`}
-                onClick={() => setOpenGroup(open ? null : group)}
-              >
+              <div className="topic-group-head">
                 <span className="topic-group-face" aria-hidden="true">
                   {group === 'hiragana' ? 'あ' : group === 'katakana' ? 'ア' : '📚'}
                 </span>
@@ -104,17 +96,12 @@ export function TopicsPage() {
                 <span className="topic-group-count">
                   {mastered}/{items.length}
                 </span>
-                <span className="topic-group-chev" aria-hidden="true">
-                  {open ? '▾' : '▸'}
-                </span>
-              </button>
-              {open && (
-                <div className="topic-badges" id={`topic-group-${group}`}>
-                  {items.map((t) => (
-                    <TopicBadge key={t.skillId} topic={t} onOpen={(x) => navigate(`/progress/topics/${x.skillId}`)} />
-                  ))}
-                </div>
-              )}
+              </div>
+              <div className="topic-badges" id={`topic-group-${group}`}>
+                {items.map((t) => (
+                  <TopicBadge key={t.skillId} topic={t} onOpen={(x) => navigate(`/progress/topics/${x.skillId}`)} />
+                ))}
+              </div>
             </div>
           );
         })}

@@ -26,13 +26,22 @@ export function TopicDetailPage() {
   const mine = (items.data?.items ?? []).filter((i) => i.skillId === skillId);
   const total = mine.length || t.questionCount;
   const seen = mine.filter((i) => i.seen).length;
+  const isDue = (i: (typeof mine)[number]) => i.seen && i.dueInDays !== null && i.dueInDays <= 0;
+  const dueItems = mine.filter(isDue).length;
   const selected = openId ? memory.data?.items.find((i) => i.conceptId === openId) ?? null : null;
   const state = t.uncovered ? STATUS_LABEL[t.status] : 'New';
+  // Always say where this topic stands for review: how much is seen, and
+  // whether anything is due. This window is reached from the map and from the
+  // mixed-session preview, so "what do I need here?" must be answerable.
   const seenLine = items.isLoading
     ? ''
-    : seen < total || t.dueCount > 0
-      ? `${seen} of ${total} seen${t.dueCount > 0 ? ` · ${t.dueCount} due` : ''}`
-      : '';
+    : seen < total
+      ? `${seen} of ${total} seen${dueItems > 0 ? ` · ${dueItems} due` : ''}`
+      : dueItems > 0
+        ? `All ${total} seen · ${dueItems} due for review`
+        : t.uncovered
+          ? `All ${total} seen · nothing due`
+          : '';
 
   return (
     <div className="dash pillar topic-page">
@@ -91,8 +100,10 @@ export function TopicDetailPage() {
           <div className="item-tiles">
             {mine.map((i) => {
               const memo = i.seen ? memory.data?.items.find((x) => x.conceptId === i.conceptId) : undefined;
+              const due = isDue(i);
               const body = (
                 <>
+                  {due && <i className="item-due-dot" aria-hidden="true" />}
                   <b>{i.display ?? i.label}</b>
                   <small>{i.display && i.display !== i.label ? i.label : i.skillName}</small>
                   <span className={`bar ${i.band ?? ''}`} aria-hidden="true">
@@ -104,14 +115,14 @@ export function TopicDetailPage() {
                 <button
                   key={i.conceptId}
                   type="button"
-                  className="item-tile"
+                  className={`item-tile ${due ? 'is-due' : ''}`}
                   onClick={() => setOpenId(i.conceptId)}
-                  aria-label={`${i.label}: ${i.recall ?? 0}% memory`}
+                  aria-label={`${i.label}: ${i.recall ?? 0}% memory${due ? ', due for review' : ''}`}
                 >
                   {body}
                 </button>
               ) : (
-                <div key={i.conceptId} className={`item-tile ${i.seen ? '' : 'is-new'}`}>
+                <div key={i.conceptId} className={`item-tile ${i.seen ? '' : 'is-new'} ${due ? 'is-due' : ''}`}>
                   {body}
                 </div>
               );

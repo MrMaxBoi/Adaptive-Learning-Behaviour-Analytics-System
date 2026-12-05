@@ -89,6 +89,23 @@ export const sessions = {
     ),
   abandon: (id: string, at: Date) =>
     SessionModel.findByIdAndUpdate(id, { abandonedAt: at }, { new: true }).lean(),
+  /** Every session still open (not finished, not abandoned) for this learner. */
+  openForUser: (userId: string) =>
+    SessionModel.find({ userId, endedAt: null, abandonedAt: null }, { _id: 1 }).lean(),
+  /** Delete one session row outright (used to prune a session that holds no answers). */
+  delete: (id: string) => SessionModel.findByIdAndDelete(id).lean(),
+  /**
+   * Of the given session ids, the ones that have at least one answer recorded
+   * against them. A session not in this set carries no data worth keeping.
+   */
+  idsWithAttempts: async (ids: unknown[]): Promise<Set<string>> => {
+    if (ids.length === 0) return new Set();
+    const rows = await AttemptModel.aggregate<{ _id: unknown }>([
+      { $match: { sessionId: { $in: ids } } },
+      { $group: { _id: '$sessionId' } },
+    ]);
+    return new Set(rows.map((r) => String(r._id)));
+  },
 };
 
 export const attempts = {
