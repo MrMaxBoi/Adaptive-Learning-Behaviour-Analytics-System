@@ -611,23 +611,29 @@ export const AccuracyDiagnosisResponse = z.object({
   causes: z.object({
     confusion: z.object({
       count: z.number().int().nonnegative(),
+      /** The same count in the window before, for the movement beside it. */
+      previousCount: z.number().int().nonnegative(),
       pairs: z.array(ConfusionPair),
     }),
     forgotten: z.object({
       count: z.number().int().nonnegative(),
+      previousCount: z.number().int().nonnegative(),
       items: z.array(ItemFinding),
     }),
     careless: z.object({
       count: z.number().int().nonnegative(),
+      previousCount: z.number().int().nonnegative(),
       items: z.array(ItemFinding),
     }),
     unlearned: z.object({
       count: z.number().int().nonnegative(),
+      previousCount: z.number().int().nonnegative(),
       items: z.array(ItemFinding),
     }),
   }),
   slow: z.object({
     count: z.number().int().nonnegative(),
+    previousCount: z.number().int().nonnegative(),
     items: z.array(ItemFinding),
   }),
 });

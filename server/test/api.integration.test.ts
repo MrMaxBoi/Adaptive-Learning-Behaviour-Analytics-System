@@ -501,6 +501,18 @@ describe('dashboard', () => {
     expect(causes).toBe(body.misses);
     expect(body.recent.answers).toBeGreaterThanOrEqual(body.misses);
     expect(body.allTime.answers).toBeGreaterThanOrEqual(body.recent.answers);
+    for (const cause of [
+      body.causes.confusion,
+      body.causes.forgotten,
+      body.causes.careless,
+      body.causes.unlearned,
+      body.slow,
+    ]) {
+      expect(cause.previousCount).toBeGreaterThanOrEqual(0);
+    }
+    if (body.previous.answers === 0) {
+      expect(body.causes.confusion.previousCount).toBe(0);
+    }
     // The band follows the thresholds the response itself carries.
     if (body.band !== null && body.recent.accuracy !== null) {
       const expected =

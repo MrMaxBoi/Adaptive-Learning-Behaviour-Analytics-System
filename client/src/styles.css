@@ -2355,6 +2355,17 @@ button.item-tile { cursor: pointer; }
   letter-spacing: 0.05em;
   color: var(--muted);
 }
+.acc-move {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.acc-move.bad { color: var(--no); }
+.acc-move.good { color: var(--ok); }
+.acc-move.same { color: var(--muted); }
 .acc-body { flex: 1; min-width: 0; }
 .acc-body > b { display: block; font-size: 13px; }
 .acc-body > p {

@@ -184,6 +184,9 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
   const recentStats = statsOf(recent);
   const previousStats = statsOf(previous);
   const windowStats = statMap(recent);
+  const previousWindowStats = statMap(previous);
+  /** Previous-window misses per cause, so the page can show movement. */
+  const prevCounts = { confusion: 0, careless: 0, forgotten: 0, unlearned: 0 };
 
   const pairMap = new Map<
     string,
@@ -207,27 +210,42 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
 
   for (const a of attempts) {
     const at = a.answeredAt.getTime();
-    if (at >= since && !a.correct) {
+    const inRecent = at >= since;
+    const inPrevious = at >= previousSince && at < since;
+    if ((inRecent || inPrevious) && !a.correct) {
       const chosen = answerIndex.get(normalizeAnswer(a.selected));
-      if (chosen && chosen !== a.conceptId) {
-        const key = `${a.conceptId}>${chosen}`;
-        const row =
-          pairMap.get(key) ?? {
-            expected: a.conceptId,
-            chosen,
-            count: 0,
-            times: [],
-            lastAt: 0,
-            lastSessionId: a.sessionId,
-          };
-        row.count += 1;
-        row.times.push(a.responseTimeMs);
-        row.lastAt = Math.max(row.lastAt, at);
-        row.lastSessionId = a.sessionId;
-        pairMap.set(key, row);
-      } else if (a.responseTimeMs <= CARELESS_MS) {
+      const cause: keyof typeof prevCounts =
+        chosen && chosen !== a.conceptId
+          ? 'confusion'
+          : a.responseTimeMs <= CARELESS_MS
+            ? 'careless'
+            : wasRight.has(a.conceptId)
+              ? 'forgotten'
+              : 'unlearned';
+
+      if (inPrevious) {
+        prevCounts[cause] += 1;
+      } else if (cause === 'confusion') {
+        if (chosen && chosen !== a.conceptId) {
+          const key = `${a.conceptId}>${chosen}`;
+          const row =
+            pairMap.get(key) ?? {
+              expected: a.conceptId,
+              chosen,
+              count: 0,
+              times: [],
+              lastAt: 0,
+              lastSessionId: a.sessionId,
+            };
+          row.count += 1;
+          row.times.push(a.responseTimeMs);
+          row.lastAt = Math.max(row.lastAt, at);
+          row.lastSessionId = a.sessionId;
+          pairMap.set(key, row);
+        }
+      } else if (cause === 'careless') {
         addWrong(buckets.careless, a.conceptId, a.responseTimeMs, at, null, a.sessionId);
-      } else if (wasRight.has(a.conceptId)) {
+      } else if (cause === 'forgotten') {
         addWrong(
           buckets.forgotten,
           a.conceptId,
@@ -327,6 +345,21 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
   }
   slowItems.sort((a, b) => (b.medianMs ?? 0) - (a.medianMs ?? 0));
 
+  // The previous window's slow items, on its own pace, for the row's movement.
+  const prevCorrectPace = median(
+    previous.filter((a) => a.correct).map((a) => a.responseTimeMs),
+  );
+  const prevSlowThreshold = Math.max(MIN_SLOW_MS, (prevCorrectPace ?? 0) * SLOW_FACTOR);
+  let previousSlow = 0;
+  for (const row of previousWindowStats.values()) {
+    if (row.correctTimes.length < MIN_SLOW_ANSWERS) continue;
+    const accuracy = percent(row.correct, row.attempts) ?? 0;
+    const pace = median(row.correctTimes);
+    if (pace !== null && pace >= prevSlowThreshold && accuracy >= MIN_SLOW_ACCURACY) {
+      previousSlow += 1;
+    }
+  }
+
   // The hero line: the last 14 local days that had answers.
   const dailyStart = new Date(now);
   dailyStart.setHours(0, 0, 0, 0);
@@ -388,21 +421,28 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
     daily,
     misses: recent.filter((a) => !a.correct).length,
     causes: {
-      confusion: { count: pairs.reduce((n, p) => n + p.count, 0), pairs },
+      confusion: {
+        count: pairs.reduce((n, p) => n + p.count, 0),
+        previousCount: prevCounts.confusion,
+        pairs,
+      },
       forgotten: {
         count: sumCounts(buckets.forgotten),
+        previousCount: prevCounts.forgotten,
         items: bucketFindings(buckets.forgotten),
       },
       careless: {
         count: sumCounts(buckets.careless),
+        previousCount: prevCounts.careless,
         items: bucketFindings(buckets.careless),
       },
       unlearned: {
         count: sumCounts(buckets.unlearned),
+        previousCount: prevCounts.unlearned,
         items: bucketFindings(buckets.unlearned),
       },
     },
-    slow: { count: slowItems.length, items: slowItems },
+    slow: { count: slowItems.length, previousCount: previousSlow, items: slowItems },
   };
 }
 

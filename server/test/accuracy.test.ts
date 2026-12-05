@@ -184,6 +184,18 @@ describe('accuracy diagnosis', () => {
     });
   });
 
+  it('counts the previous window for the movement beside each cause', () => {
+    const d = run([
+      attempt('ne', 'れ', false, 4000, 9),
+      attempt('ne', 'れ', false, 4000, 8),
+      attempt('ne', 'ne', true, 2000, 2),
+      attempt('ne', 'れ', false, 4000, 1),
+    ]);
+    expect(d.previous.answers).toBe(2);
+    expect(d.causes.confusion.count).toBe(1);
+    expect(d.causes.confusion.previousCount).toBe(2);
+  });
+
   it('bands a ready window and stays null while the sample is small', () => {
     const many = (correct: number) =>
       Array.from({ length: 12 }, (_, k) => attempt('ne', 'ne', k < correct, 2000, 2));

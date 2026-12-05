@@ -1,4 +1,5 @@
 import type {
+  AccuracyDiagnosisResponse,
   ConfusionPair,
   DailyAccuracy,
   ItemFinding,
@@ -18,7 +19,12 @@ import {
 } from 'recharts';
 import type { InfoSpec } from '../../components/cardInfo.js';
 import { InfoButton } from '../../components/MetricCard.js';
-import { ItemSheet } from '../../components/memory.js';
+import {
+  HowItWorksButton,
+  ItemSheet,
+  StepModal,
+  type Step,
+} from '../../components/memory.js';
 import { useAccuracy, useMemory } from './queries.js';
 
 /**
@@ -67,6 +73,7 @@ export function AccuracyPage() {
   const diagnosis = useAccuracy();
   const [open, setOpen] = useState<CauseKey | null>(null);
   const [openConcept, setOpenConcept] = useState<string | null>(null);
+  const [walkthrough, setWalkthrough] = useState(false);
   // The full item statistics are only loaded once an item is opened.
   const memory = useMemory(openConcept !== null);
   const sheetItem = openConcept
@@ -98,20 +105,26 @@ export function AccuracyPage() {
     d.status === 'too_early'
       ? `${d.recent.answers} answers so far · the breakdown starts at 10`
       : [distance, comparison].filter(Boolean).join(' · ');
-  const daysAbove = d.daily.filter((day) => day.accuracy >= onTrack).length;
+  // A one-answer day is not evidence of consistency; require five answers.
+  const countedDays = d.daily.filter((day) => day.answered >= 5);
+  const daysAbove = countedDays.filter((day) => day.accuracy >= onTrack).length;
 
   return (
     <div className="dash pillar acc-page">
       <Link to="/" className="back-link">
         ← Dashboard
       </Link>
-      <header className="dash-head">
+      <header className="dash-head dash-head-row">
         <h1>Accuracy &amp; speed</h1>
+        <HowItWorksButton onClick={() => setWalkthrough(true)} />
       </header>
 
       <section className="acc-hero-card" aria-label="Accuracy over time">
         <div className="acc-hero-head">
-          <span className="acc-eyebrow">ACCURACY · LAST {d.windowDays} DAYS</span>
+          <span className="acc-eyebrow">
+            ACCURACY · LAST {d.windowDays} DAYS · {d.recent.answers}{' '}
+            {d.recent.answers === 1 ? 'ANSWER' : 'ANSWERS'}
+          </span>
           <InfoButton
             title="How accuracy is measured"
             info={{
@@ -122,7 +135,8 @@ export function AccuracyPage() {
                   practised days; each point is that day&apos;s right ÷ answers. The chip uses the
                   app&apos;s own line: {d.rules.onTrackAt}% or more is on track, {d.rules.watchAt}-
                   {d.rules.onTrackAt - 1}% is watch, below {d.rules.watchAt}% needs work. All-time is
-                  the footnote, for context.
+                  the footnote, for context. A day counts toward the consistency line only with at
+                  least 5 answers, so a one-answer day cannot flatter it.
                 </>
               ),
               todo: 'Tap or hover a day to see exactly how many you got right.',
@@ -215,10 +229,10 @@ export function AccuracyPage() {
                 </em>
               )}
           </span>
-          {d.daily.length > 0 && (
-            <span>
+          {countedDays.length > 0 && (
+            <span title="Only days with at least 5 answers count">
               <b>
-                {daysAbove} of {d.daily.length}
+                {daysAbove} of {countedDays.length}
               </b>{' '}
               days above the line
             </span>
@@ -256,6 +270,8 @@ export function AccuracyPage() {
             {d.causes.confusion.count > 0 && (
               <RowShell
                 count={d.causes.confusion.count}
+                previousCount={d.causes.confusion.previousCount}
+                showDelta={d.previous.answers > 0}
                 unit="MISSES"
                 title="Look-alike pairs"
                 sub="Not a gap in knowledge: your wrong answer is a specific other item, again and again."
@@ -312,6 +328,8 @@ export function AccuracyPage() {
             {d.causes.forgotten.count > 0 && (
               <RowShell
                 count={d.causes.forgotten.count}
+                previousCount={d.causes.forgotten.previousCount}
+                showDelta={d.previous.answers > 0}
                 unit="MISSES"
                 title="Forgotten"
                 sub="You had these right before. They decayed rather than never landing."
@@ -349,6 +367,8 @@ export function AccuracyPage() {
             {d.slow.count > 0 && (
               <RowShell
                 count={d.slow.count}
+                previousCount={d.slow.previousCount}
+                showDelta={d.previous.answers > 0}
                 unit={d.slow.count === 1 ? 'ITEM' : 'ITEMS'}
                 title="Slow, not wrong"
                 sub="Mostly right, but slower than your own pace. The cost is time, not a gap in knowledge."
@@ -393,6 +413,8 @@ export function AccuracyPage() {
             {d.causes.careless.count > 0 && (
               <RowShell
                 count={d.causes.careless.count}
+                previousCount={d.causes.careless.previousCount}
+                showDelta={d.previous.answers > 0}
                 unit="MISSES"
                 title="Careless"
                 sub="Wrong before you had read it. Slowing down on the answer screen is the whole fix."
@@ -431,6 +453,8 @@ export function AccuracyPage() {
             {d.causes.unlearned.count > 0 && (
               <RowShell
                 count={d.causes.unlearned.count}
+                previousCount={d.causes.unlearned.previousCount}
+                showDelta={d.previous.answers > 0}
                 unit="MISSES"
                 title="Still learning"
                 sub="New items that have never been right yet. These aren't a problem; they're the material."
@@ -472,6 +496,7 @@ export function AccuracyPage() {
       {sheetItem && (
         <ItemSheet item={sheetItem} onClose={() => setOpenConcept(null)} actions={false} />
       )}
+      {walkthrough && <StepModal steps={buildSteps(d)} onClose={() => setWalkthrough(false)} />}
     </div>
   );
 }
@@ -496,12 +521,116 @@ function DayTooltip({
   );
 }
 
+/** The "How it works" walkthrough: the window, one real miss, the groups, the band. */
+function buildSteps(d: AccuracyDiagnosisResponse): Step[] {
+  const pair = d.causes.confusion.pairs[0];
+  const forgotten = d.causes.forgotten.items[0];
+  const band =
+    d.band === 'on_track'
+      ? 'On track'
+      : d.band === 'watch'
+        ? 'Watch'
+        : d.band === 'needs_work'
+          ? 'Needs work'
+          : null;
+
+  const windowText =
+    d.status === 'new'
+      ? 'No answers yet, so there is nothing to measure.'
+      : d.previous.answers > 0
+        ? `${d.recent.correct} of ${d.recent.answers} right. The ${d.windowDays} days before had ${d.previous.correct} of ${d.previous.answers} (${percent(d.previous.accuracy)}).`
+        : `${d.recent.correct} of ${d.recent.answers} right. There is no earlier window yet, so there is no change to compare.`;
+
+  const miss = pair ? (
+    <>
+      On {shortDate(pair.lastAt)}
+      {pair.lastSession ? `, ${sessionLabel(pair.lastSession)}` : ''}, you were asked{' '}
+      <b>{pair.expected.display ?? pair.expected.label}</b> and chose{' '}
+      <b>{pair.chosen.display ?? pair.chosen.label}</b>. That second answer belongs to a different
+      item in the bank, so this is a <b>look-alike pair</b> -- the knowledge is there, the two items
+      were mixed up. The wrong answers took {seconds(pair.medianMs)}.
+    </>
+  ) : forgotten ? (
+    <>
+      You missed <b>{forgotten.display ?? forgotten.label}</b> {forgotten.count}× in this window. It
+      had a correct answer before, so it is <b>forgotten</b>, not still-learning.
+    </>
+  ) : d.misses > 0 ? (
+    <>The misses here are careless or still being learned; open their rows to see the items.</>
+  ) : (
+    <>There were no misses in this window, so there is nothing to trace.</>
+  );
+
+  const groups = [
+    d.causes.confusion.count > 0 ? `${d.causes.confusion.count} look-alike` : null,
+    d.causes.forgotten.count > 0 ? `${d.causes.forgotten.count} forgotten` : null,
+    d.causes.careless.count > 0 ? `${d.causes.careless.count} careless` : null,
+    d.causes.unlearned.count > 0 ? `${d.causes.unlearned.count} still learning` : null,
+  ].filter((x): x is string => x !== null);
+
+  const bandText =
+    band === null
+      ? `With ${d.recent.answers} answers in the window the band stays off. It turns on at 10, so one round cannot define you.`
+      : `${percent(d.recent.accuracy)} puts you in ${band}. The dashed line is ${d.rules.onTrackAt}%: ${
+          d.recent.accuracy !== null && d.recent.accuracy < d.rules.onTrackAt
+            ? `${d.rules.onTrackAt - d.recent.accuracy} ${
+                d.rules.onTrackAt - d.recent.accuracy === 1 ? 'point' : 'points'
+              } to go.`
+            : d.recent.accuracy !== null && d.recent.accuracy > d.rules.onTrackAt
+              ? `${d.recent.accuracy - d.rules.onTrackAt} ${
+                  d.recent.accuracy - d.rules.onTrackAt === 1 ? 'point' : 'points'
+                } above it.`
+              : 'you are on it.'
+        } It is the same line the verdicts use.`;
+
+  return [
+    {
+      icon: '🗓️',
+      short: 'The window',
+      title: 'The window',
+      body: (
+        <p>
+          Accuracy here is the last {d.windowDays} days, not all time. {windowText}
+        </p>
+      ),
+    },
+    {
+      icon: '🔍',
+      short: 'One miss',
+      title: 'One miss, traced',
+      body: <p>{miss}</p>,
+    },
+    {
+      icon: '🧩',
+      short: 'The group',
+      title: 'The group',
+      body: (
+        <p>
+          {d.misses === 0
+            ? 'No misses to group.'
+            : `Of ${d.misses} ${d.misses === 1 ? 'miss' : 'misses'}: ${
+                groups.length ? groups.join(', ') : 'none traceable to an item'
+              }. They add up to the misses in the window.`}
+        </p>
+      ),
+    },
+    {
+      icon: '📏',
+      short: 'The band',
+      title: 'The band',
+      body: <p>{bandText}</p>,
+    },
+  ];
+}
+
 function RowShell({
   count,
   unit,
   title,
   sub,
   info,
+  previousCount,
+  showDelta,
   children,
 }: {
   count: number;
@@ -509,13 +638,25 @@ function RowShell({
   title: string;
   sub: string;
   info: ReactNode | InfoSpec;
+  /** The same count in the window before, when there is one. */
+  previousCount?: number;
+  showDelta?: boolean;
   children?: ReactNode;
 }) {
+  const diff = previousCount === undefined ? null : count - previousCount;
   return (
     <div className="acc-row">
       <div className="acc-count">
         {count}
         <small>{unit}</small>
+        {showDelta && diff !== null && (
+          <em
+            className={`acc-move ${diff > 0 ? 'bad' : diff < 0 ? 'good' : 'same'}`}
+            title="compared with the window before"
+          >
+            {diff > 0 ? `↑${diff}` : diff < 0 ? `↓${Math.abs(diff)}` : '→0'}
+          </em>
+        )}
       </div>
       <div className="acc-body">
         <div className="acc-row-top">
