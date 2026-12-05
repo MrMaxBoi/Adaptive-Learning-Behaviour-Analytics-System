@@ -9,6 +9,7 @@ import { loadEnv, resetEnvCache } from '../src/config.js';
 import { loadContentFiles } from '../src/db/seed.js';
 import { QuestionModel, SkillModel } from '../src/db/models/index.js';
 import {
+  ActiveSessionResponse,
   DashboardSummaryResponse,
   InsightResponse,
   ItemsResponse,
@@ -30,6 +31,20 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = resolve(__dirname, '../../content');
+
+/** Leave the suite in a clean state: no unfinished session for the current test. */
+async function clearActiveSession() {
+  const active = await request(app).get('/api/v1/practice/sessions/active');
+  const session = active.body.session;
+  if (session) {
+    await request(app).post(`/api/v1/practice/sessions/${session.sessionId}/abandon`);
+  }
+}
+
+/** A mixed session needs at least one opened topic; idempotent. */
+async function openHiraganaVowels() {
+  await request(app).post('/api/v1/practice/topics/hira-vowels/intro-seen');
+}
 
 let mongo: MongoMemoryServer;
 let app: Express;
@@ -226,6 +241,121 @@ describe('practice flow', () => {
     };
     const res = await request(app)
       .post(`/api/v1/practice/sessions/${sessionId}/finish`)
+      .send({});
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('forbidden');
+  });
+
+  it('resumes a mixed session at its first unanswered question', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    expect(create.status).toBe(201);
+    const sessionId: string = create.body.sessionId;
+    const q0 = create.body.questions[0];
+
+    const answer = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/answers`)
+      .send({
+        questionId: q0._id,
+        selectedOption: q0.options[0] ?? 'x',
+        responseTimeMs: 1200,
+      });
+    expect(answer.status).toBe(200);
+
+    const res = await request(app).get('/api/v1/practice/sessions/active');
+    expect(res.status).toBe(200);
+    const body = ActiveSessionResponse.parse(res.body);
+    expect(body.session).not.toBeNull();
+    expect(body.session!.sessionId).toBe(sessionId);
+    expect(body.session!.focusSkillId).toBeNull();
+    expect(body.session!.index).toBe(1);
+    expect(body.session!.answered).toBe(1);
+    expect(body.session!.questions).toHaveLength(create.body.questions.length);
+    // The resumed plan is the same one, not a newly generated set.
+    expect(body.session!.questions[0]?._id).toBe(q0._id);
+  });
+
+  it('resumes a focused session with its topic name and progress', async () => {
+    await clearActiveSession();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ focusSkillId: 'n5-food' });
+    expect(create.status).toBe(201);
+    const q0 = create.body.questions[0];
+    await request(app)
+      .post(`/api/v1/practice/sessions/${create.body.sessionId}/answers`)
+      .send({
+        questionId: q0._id,
+        selectedOption: q0.options[0] ?? 'x',
+        responseTimeMs: 900,
+      });
+
+    const res = await request(app).get('/api/v1/practice/sessions/active');
+    const body = ActiveSessionResponse.parse(res.body);
+    expect(body.session!.focusSkillId).toBe('n5-food');
+    expect(body.session!.focusName).toBe('N5 food');
+    expect(body.session!.index).toBe(1);
+  });
+
+  it('discards an unfinished session and refuses answers to it', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    const sessionId: string = create.body.sessionId;
+    const q0 = create.body.questions[0];
+
+    const abandoned = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/abandon`)
+      .send({});
+    expect(abandoned.status).toBe(200);
+    expect(abandoned.body.abandoned).toBe(true);
+
+    const active = await request(app).get('/api/v1/practice/sessions/active');
+    expect(active.body.session).toBeNull();
+
+    const late = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: q0.options[0] ?? 'x', responseTimeMs: 800 });
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('session_abandoned');
+  });
+
+  it('only ever exposes the newest unfinished session', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const first = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    const second = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+
+    const active = await request(app).get('/api/v1/practice/sessions/active');
+    expect(active.body.session.sessionId).toBe(second.body.sessionId);
+  });
+
+  it('blocks another learner from abandoning your session (NFR-05)', async () => {
+    await clearActiveSession();
+    await openHiraganaVowels();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    const sessionId: string = create.body.sessionId;
+
+    currentIdentity = {
+      clerkUserId: 'clerk_bob',
+      email: 'bob@example.com',
+      displayName: 'Bob',
+    };
+    const res = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/abandon`)
       .send({});
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('forbidden');

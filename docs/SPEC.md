@@ -507,6 +507,8 @@ All routes are prefixed with `/api/v1`. All routes require a valid Clerk session
 |---|---|---|---|
 | GET | /me | profile (JIT-provisioned on first call) | FR-01, FR-03 |
 | POST | /practice/sessions | build a session `{strategy?, focusSkillId?}`; each question carries `context` (why the engine picked it, the item's memory read model, the gap if right / if wrong) | FR-40–46, FR-42 |
+| GET | /practice/sessions/active | the unfinished session the learner can resume: the stored plan, `index` at the first unanswered question, answers already given; null when nothing is in progress or it is older than 24 hours | FR-12 |
+| POST | /practice/sessions/:id/abandon | discard an unfinished session (answers already given stay recorded; idempotent) | FR-12 |
 | GET | /practice/topics | topics with status, mastery, due count, uncovered flag | FR-44, FR-46 |
 | GET | /practice/topics/:skillId/intro | a topic's teaching lesson | FR-45 |
 | POST | /practice/topics/:skillId/intro-seen | mark a topic uncovered (idempotent) | FR-45, FR-46 |

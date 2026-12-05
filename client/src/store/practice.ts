@@ -21,6 +21,14 @@ interface PracticeState {
   correctCount: number;
 
   startSession: (sessionId: string, questions: PublicQuestion[]) => void;
+  /** Restore a persisted session at its first unanswered question. */
+  hydrateSession: (
+    sessionId: string,
+    questions: PublicQuestion[],
+    index: number,
+    answeredCount: number,
+    correctCount: number,
+  ) => void;
   markShown: () => void;
   recordResult: (result: AnswerResult, selectedOption: string) => void;
   next: () => void;
@@ -43,6 +51,8 @@ export const usePractice = create<PracticeState>((set) => ({
 
   startSession: (sessionId, questions) =>
     set({ ...EMPTY, sessionId, questions }),
+  hydrateSession: (sessionId, questions, index, answeredCount, correctCount) =>
+    set({ ...EMPTY, sessionId, questions, index, answeredCount, correctCount }),
   markShown: () => set({ questionShownAt: Date.now() }),
   recordResult: (result, selectedOption) =>
     set((s) => ({

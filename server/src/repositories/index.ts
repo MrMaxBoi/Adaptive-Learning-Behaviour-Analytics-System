@@ -71,6 +71,24 @@ export const sessions = {
     SessionModel.find({ _id: { $in: ids } }, { strategy: 1, focusSkillId: 1, stage: 1 }).lean(),
   finish: (id: string, summary: unknown, endedAt: Date) =>
     SessionModel.findByIdAndUpdate(id, { summary, endedAt }, { new: true }).lean(),
+  /** The most recent unfinished session still worth resuming, if any. */
+  findActive: (userId: string, since: Date) =>
+    SessionModel.findOne({
+      userId,
+      endedAt: null,
+      abandonedAt: null,
+      startedAt: { $gte: since },
+    })
+      .sort({ startedAt: -1 })
+      .lean(),
+  /** End every session still open for this learner (a new session replaces them). */
+  abandonInProgress: (userId: string, at: Date) =>
+    SessionModel.updateMany(
+      { userId, endedAt: null, abandonedAt: null },
+      { abandonedAt: at },
+    ),
+  abandon: (id: string, at: Date) =>
+    SessionModel.findByIdAndUpdate(id, { abandonedAt: at }, { new: true }).lean(),
 };
 
 export const attempts = {

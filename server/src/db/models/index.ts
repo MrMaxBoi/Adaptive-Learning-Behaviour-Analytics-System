@@ -85,6 +85,8 @@ const sessionSchema = new Schema(
     ],
     startedAt: { type: Date, required: true },
     endedAt: { type: Date, default: null },
+    /** Set when the learner discards an unfinished session (kept for analytics). */
+    abandonedAt: { type: Date, default: null },
     summary: {
       answered: { type: Number, default: 0 },
       correct: { type: Number, default: 0 },

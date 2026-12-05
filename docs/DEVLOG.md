@@ -487,3 +487,17 @@ Kept for the planned recommendations page: gap trend, ease as Hard / OK / Easy, 
 **Known data caveat:** topics skipped before this change are still in `uncoveredSkillIds` and look taught. The rule applies to new skips; a clean test account (or clearing those ids) shows it best.
 
 **Verified:** server and client `tsc -b`; `focus.test.ts` (12), `adaptive.test.ts` (11), `practice-context.test.ts` (5) and `api.integration.test.ts` (21) pass. Not run: full suite and `vite build` (host memory low).
+
+## 2026-12-05: Resume a session where it stopped; discard or leave from the session itself
+
+**Why:** quitting a mixed session midway and coming back showed the ordinary Practice page (Continue on a freshly recommended topic), and pressing it started a different, topic-only session. The session was stored server-side, but nothing looked it up, and the in-memory store vanished on reload. The lesson also had no exit, so the only way out was to finish or skip.
+
+**Done:**
+- **One session at a time, server-side.** `GET /practice/sessions/active` returns the stored plan with `index` at the first unanswered question, plus `answered`/`correct`. It is the source of truth across reloads, tabs and devices. Sessions older than 24 hours are not offered (the plan's mastery snapshot is stale).
+- **Resume card first.** Practice shows a "Session in progress" card above Continue and All topics: the topic face (or the mixed-session stack), `4 of 10 answered · 6 left`, a progress bar, **Resume session** and **Discard**. Both start cards are disabled while it exists, with a note explaining why.
+- **Starting a new session replaces the old one** server-side (`abandonInProgress`), as a second-tab/double-tap safety net; the client normally blocks it.
+- **Discard is the cancel action**, inside the resume card, not beside each Start (those are disabled). It confirms first: answers are already saved, unanswered questions are not asked.
+- **X on the question screen** leaves the session in place, and Practice then shows the resume card. **X on the lesson** exits without recording a lesson or starting anything.
+- **No new engine work.** A resumed session replays the stored plan and the contexts are rebuilt from current memory; answers already given are never asked again.
+
+**Verified:** server and client `tsc -b`; `api.integration.test.ts` 26/26 including 5 new resume/discard/ownership tests. Not run: full suite and `vite build` (host memory low).

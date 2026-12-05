@@ -1,4 +1,6 @@
 import type {
+  AbandonSessionResponse,
+  ActiveSessionResponse,
   CreateSessionResponse,
   DashboardSummaryResponse,
   EducatorOverviewResponse,
@@ -103,6 +105,14 @@ export function makeApi(getToken: GetToken) {
           ...(focusSkillId ? { focusSkillId } : {}),
         }),
       }),
+    getActiveSession: () =>
+      request<ActiveSessionResponse>(getToken, '/practice/sessions/active'),
+    abandonSession: (sessionId: string) =>
+      request<AbandonSessionResponse>(
+        getToken,
+        `/practice/sessions/${sessionId}/abandon`,
+        { method: 'POST' },
+      ),
     getTopics: () => request<TopicsResponse>(getToken, '/practice/topics'),
     getIntro: (skillId: string) =>
       request<IntroResponse>(getToken, `/practice/topics/${encodeURIComponent(skillId)}/intro`),

@@ -73,6 +73,37 @@ export const CreateSessionResponse = z.object({
 });
 export type CreateSessionResponse = z.infer<typeof CreateSessionResponse>;
 
+/**
+ * An unfinished session the learner can pick up again. The server is the
+ * source of truth: a reload, a second device or a closed tab all find the same
+ * plan, because the session (and every answer already given) is persisted.
+ */
+export const ActiveSession = z.object({
+  sessionId: z.string(),
+  strategy: StrategyName,
+  /** The focused skill, or null for a mixed session. */
+  focusSkillId: z.string().nullable(),
+  /** Display name for the focused skill; null for a mixed session. */
+  focusName: z.string().nullable(),
+  /** The full plan, in order. `index` is the first question without an answer. */
+  questions: z.array(PublicQuestion),
+  index: z.number().int().nonnegative(),
+  answered: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  startedAt: z.string(),
+});
+export type ActiveSession = z.infer<typeof ActiveSession>;
+
+export const ActiveSessionResponse = z.object({
+  /** null when nothing is in progress (or the session is older than 24 hours). */
+  session: ActiveSession.nullable(),
+});
+export type ActiveSessionResponse = z.infer<typeof ActiveSessionResponse>;
+
+/** POST /practice/sessions/:id/abandon */
+export const AbandonSessionResponse = z.object({ abandoned: z.boolean() });
+export type AbandonSessionResponse = z.infer<typeof AbandonSessionResponse>;
+
 /** GET /practice/topics: the units a learner can choose to focus on. */
 export const TopicOption = z.object({
   skillId: z.string(),

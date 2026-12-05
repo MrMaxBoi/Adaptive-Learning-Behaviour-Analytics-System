@@ -13,6 +13,7 @@ export function IntroLesson({
   intro,
   onDone,
   onSkip,
+  onExit,
   busy,
 }: {
   name: string;
@@ -21,6 +22,8 @@ export function IntroLesson({
   onDone: () => void;
   /** Called on "Skip": starts the exercises without recording the lesson. */
   onSkip: () => void;
+  /** Called on the X: leave the lesson without recording anything. */
+  onExit: () => void;
   busy: boolean;
 }) {
   const [i, setI] = useState(0);
@@ -61,9 +64,21 @@ export function IntroLesson({
     <section className="card intro" aria-roledescription="lesson">
       <div className="intro-head">
         <span className="pill">Lesson · {name}</span>
-        <button type="button" className="link-btn" disabled={busy} onClick={onSkip}>
-          Skip to exercises
-        </button>
+        <div className="intro-head-actions">
+          <button type="button" className="link-btn" disabled={busy} onClick={onSkip}>
+            Skip to exercises
+          </button>
+          <button
+            type="button"
+            className="intro-exit"
+            aria-label="Quit lesson"
+            title="Quit lesson (nothing is recorded until you finish)"
+            disabled={busy}
+            onClick={onExit}
+          >
+            ×
+          </button>
+        </div>
       </div>
       {i === 0 && <p className="intro-summary">{intro.summary}</p>}
 

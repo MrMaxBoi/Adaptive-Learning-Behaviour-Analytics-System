@@ -1,4 +1,5 @@
 import type {
+  ActiveSession,
   FinishSessionResponse,
   MemoryPageResponse,
   SkillIntro,
@@ -12,6 +13,7 @@ import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { ItemSheet } from '../components/memory.js';
 import { InfoButton } from '../components/MetricCard.js';
+import { Modal } from '../components/Modal.js';
 import { STATUS_LABEL } from '../components/metrics.js';
 import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
 import { QuestionBody } from '../components/questionTypes.js';
@@ -44,6 +46,7 @@ export function PracticePage() {
     selectedOption,
     answeredCount,
     startSession,
+    hydrateSession,
     markShown,
     recordResult,
     next,
@@ -80,9 +83,25 @@ export function PracticePage() {
 
   const queryClient = useQueryClient();
   const topics = useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
+  /**
+   * The server-side session left midway. This is what makes a reload or a
+   * closed tab resume the same plan; the in-memory store alone cannot.
+   */
+  const active = useQuery({
+    queryKey: ['active-session'],
+    queryFn: () => api.getActiveSession(),
+    enabled: !sessionId,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+  const activeSession = !sessionId ? (active.data?.session ?? null) : null;
+  /** Both start cards are held until the learner resumes or discards. */
+  const sessionLocked = active.isLoading || !!activeSession;
   const verdicts = useVerdicts();
   const focusTopic = focus ? topics.data?.topics.find((t) => t.skillId === focus) : undefined;
-  const focusName = focus ? focusTopic?.name ?? focus : null;
+  const focusName = focus
+    ? (focusTopic?.name ?? activeSession?.focusName ?? focus)
+    : null;
   const uncoveredCount = topics.data?.uncoveredCount ?? 0;
   const recommendationId = verdicts.data?.topics.action.to.match(/[?&]focus=([^&]+)/)?.[1];
   const recommended =
@@ -114,6 +133,11 @@ export function PracticePage() {
   const [cardOpen, setCardOpen] = useState(false);
   /** The idle page's two disclosures: Continue's "why", All topics' "what's inside". */
   const [panel, setPanel] = useState<'continue' | 'all' | null>(null);
+  /** Resuming and discarding the unfinished session. */
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  /** The question screen's X: leave while keeping the session resumable. */
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const memory = useQuery({
     queryKey: ['memory'],
     queryFn: () => api.getMemory(),
@@ -139,6 +163,7 @@ export function PracticePage() {
    * the lesson's last card (or Skip) then starts the session.
    */
   async function start(strategy: StrategyName) {
+    if (sessionLocked) return;
     if (focusTopic && !focusTopic.uncovered && focusTopic.hasIntro) {
       await openLesson(focusTopic.skillId, strategy);
       return;
@@ -172,14 +197,22 @@ export function PracticePage() {
   // (its lesson if it is new, a session if it is opened) instead of the picker.
   useEffect(() => {
     if (!booting || !topics.data || bootedRef.current) return;
+    // Wait for the active-session check first: an unfinished session wins over
+    // a fresh start, even when the link asked for a specific topic.
+    if (active.isLoading) return;
+    bootedRef.current = true;
+    if (activeSession) {
+      setBooting(false);
+      setFocus(activeSession.focusSkillId);
+      return;
+    }
     if (!focusTopic) {
       setBooting(false);
       return;
     }
-    bootedRef.current = true;
     void start('adaptive').finally(() => setBooting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booting, topics.data, focusTopic]);
+  }, [booting, topics.data, focusTopic, active.isLoading, activeSession]);
 
   async function finishLesson() {
     if (!lesson) return;
@@ -201,6 +234,90 @@ export function PracticePage() {
     const then = lesson.then;
     setLesson(null);
     await begin(then);
+  }
+
+  /** X on the lesson: leave without recording a lesson or starting a session. */
+  function exitLesson() {
+    setLesson(null);
+    setFocus(null);
+    setError(null);
+  }
+
+  /** The session is over; drop it from the resume card immediately. */
+  function clearActiveCache() {
+    queryClient.setQueryData(['active-session'], { session: null });
+  }
+
+  /** Mastery and due counts changed; refresh every surface that reads them. */
+  function refreshAfterSession() {
+    for (const key of [
+      'active-session',
+      'topics',
+      'summary',
+      'next-up',
+      'items',
+      'projection',
+      'verdicts',
+      'memory',
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  }
+
+  /** Resume the server-held session at its first unanswered question. */
+  function resume(s: ActiveSession) {
+    setError(null);
+    setSummary(null);
+    setPanel(null);
+    setFocus(s.focusSkillId);
+    if (s.index >= s.questions.length) {
+      void finishResumed(s.sessionId);
+      return;
+    }
+    hydrateSession(s.sessionId, s.questions, s.index, s.answered, s.correct);
+  }
+
+  /** Every question was answered before the learner quit: close it and show the summary. */
+  async function finishResumed(sessionId: string) {
+    setLoading(true);
+    try {
+      const res = await api.finishSession(sessionId);
+      setSummary(res);
+      reset();
+      clearActiveCache();
+      refreshAfterSession();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not finish the session.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function discardSession() {
+    if (!activeSession) return;
+    setDiscarding(true);
+    setError(null);
+    try {
+      await api.abandonSession(activeSession.sessionId);
+      setDiscardOpen(false);
+      setFocus(null);
+      reset();
+      clearActiveCache();
+      refreshAfterSession();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not discard the session.');
+    } finally {
+      setDiscarding(false);
+    }
+  }
+
+  /** X on the question screen: keep the session, return to Practice. */
+  function leaveSession() {
+    setLeaveOpen(false);
+    reset();
+    setFocus(null);
+    setSummary(null);
+    refreshAfterSession();
   }
 
   async function begin(strategy: StrategyName) {
@@ -225,6 +342,7 @@ export function PracticePage() {
   /** The Continue card: start the recommended topic, lesson first if it is new. */
   async function startTopic(topic: TopicOption) {
     setPanel(null);
+    if (sessionLocked) return;
     if (!topic.uncovered && topic.hasIntro) {
       setFocus(topic.skillId);
       await openLesson(topic.skillId, 'adaptive');
@@ -256,14 +374,8 @@ export function PracticePage() {
         const s = await api.finishSession(sessionId);
         setSummary(s);
         reset();
-        // Mastery and due counts changed; refresh the picker and dashboard.
-        void queryClient.invalidateQueries({ queryKey: ['topics'] });
-        void queryClient.invalidateQueries({ queryKey: ['summary'] });
-        void queryClient.invalidateQueries({ queryKey: ['next-up'] });
-        void queryClient.invalidateQueries({ queryKey: ['items'] });
-        void queryClient.invalidateQueries({ queryKey: ['projection'] });
-        void queryClient.invalidateQueries({ queryKey: ['verdicts'] });
-        void queryClient.invalidateQueries({ queryKey: ['memory'] });
+        clearActiveCache();
+        refreshAfterSession();
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not finish the session.');
       }
@@ -290,6 +402,7 @@ export function PracticePage() {
         busy={loading}
         onDone={() => void finishLesson()}
         onSkip={() => void skipLesson()}
+        onExit={exitLesson}
       />
     );
   }
@@ -325,9 +438,10 @@ export function PracticePage() {
           <InfoButton
             title="Practice"
             info={{
-              shows: 'Two ways to start: the topic the app recommends, or a mixed session.',
+              shows: 'How to resume a session you left, or start a new one.',
               read: (
                 <>
+                  If you left a session midway, it appears above these cards: resume it, or discard it first.{' '}
                   <strong>Continue</strong> is the topic the app would pick next. <strong>All topics</strong> mixes
                   due reviews, weak spots and new items from the topics you have opened.
                 </>
@@ -341,9 +455,65 @@ export function PracticePage() {
         {topics.isLoading && <p className="muted">Loading topics…</p>}
         {topics.isError && <p className="error">Could not load topics.</p>}
 
+        {activeSession && (
+          <section className="practice-card is-resume">
+            <div className="practice-eyebrow">Session in progress</div>
+            <div className="practice-topic">
+              {activeSession.focusSkillId && focusTopic ? (
+                <TopicMedal topic={focusTopic} />
+              ) : (
+                <div className="practice-stack" aria-hidden="true">
+                  <span>あ</span>
+                  <span>ア</span>
+                  <span>語</span>
+                </div>
+              )}
+              <div className="practice-copy">
+                <div className="practice-name">{activeSession.focusName ?? 'Mixed session'}</div>
+                <div className="practice-line">
+                  {activeSession.answered} of {activeSession.questions.length} answered ·{' '}
+                  {Math.max(0, activeSession.questions.length - activeSession.answered)} left
+                </div>
+              </div>
+            </div>
+            <div className="practice-progress" aria-hidden="true">
+              <span
+                style={{
+                  width: `${Math.round(
+                    (activeSession.answered / Math.max(1, activeSession.questions.length)) * 100,
+                  )}%`,
+                }}
+              />
+            </div>
+            <div className="practice-resume-actions">
+              <button
+                className="primary practice-start"
+                disabled={loading}
+                onClick={() => resume(activeSession)}
+              >
+                {loading
+                  ? 'Opening…'
+                  : activeSession.index >= activeSession.questions.length
+                    ? 'See summary →'
+                    : 'Resume session →'}
+              </button>
+              <button
+                type="button"
+                className="practice-discard"
+                onClick={() => setDiscardOpen(true)}
+              >
+                Discard
+              </button>
+            </div>
+            <p className="practice-note">
+              Your answers are saved. New sessions are paused until this one ends.
+            </p>
+          </section>
+        )}
+
         {recommended && (
-          <section className="practice-card is-primary">
-            <div className="practice-eyebrow">Continue</div>
+          <section className={`practice-card is-primary${activeSession ? ' is-paused' : ''}`}>
+            <div className="practice-eyebrow">{activeSession ? 'Next up' : 'Continue'}</div>
             <div className="practice-topic">
               <TopicMedal topic={recommended} />
               <div className="practice-copy">
@@ -353,7 +523,8 @@ export function PracticePage() {
             </div>
             <button
               className="primary practice-start"
-              disabled={loading}
+              disabled={loading || sessionLocked}
+              title={activeSession ? 'Finish or discard the session above first' : undefined}
               onClick={() => void startTopic(recommended)}
             >
               {loading ? 'Starting…' : 'Practise →'}
@@ -398,7 +569,8 @@ export function PracticePage() {
           </div>
           <button
             className="practice-start is-alt"
-            disabled={loading || uncoveredCount === 0}
+            disabled={loading || sessionLocked || uncoveredCount === 0}
+            title={activeSession ? 'Finish or discard the session above first' : undefined}
             onClick={() => void beginWith(null)}
           >
             {loading ? 'Starting…' : 'Start mixed session →'}
@@ -423,7 +595,7 @@ export function PracticePage() {
                   {SHOW_BASELINE && (
                     <button
                       className="link-btn"
-                      disabled={loading}
+                      disabled={loading || sessionLocked}
                       onClick={() => void beginWith(null, 'static')}
                       title="Research baseline: a fixed sequence, not chosen for you"
                     >
@@ -439,6 +611,32 @@ export function PracticePage() {
             </p>
           )}
         </section>
+
+        {discardOpen && activeSession && (
+          <Modal onClose={() => setDiscardOpen(false)} labelledBy="discard-session-title">
+            <h3 id="discard-session-title">Discard this session?</h3>
+            <p className="muted">
+              Your {activeSession.answered === 1 ? 'answer is' : `${activeSession.answered} answers are`}{' '}
+              already saved. The questions you haven&apos;t answered won&apos;t be asked.
+            </p>
+            <div className="row">
+              <button
+                className="primary"
+                disabled={discarding}
+                onClick={() => setDiscardOpen(false)}
+              >
+                Keep practising
+              </button>
+              <button
+                className="ghost danger-btn"
+                disabled={discarding}
+                onClick={() => void discardSession()}
+              >
+                {discarding ? 'Discarding…' : 'Discard session'}
+              </button>
+            </div>
+          </Modal>
+        )}
       </div>
     );
   }
@@ -466,7 +664,19 @@ export function PracticePage() {
           Question {index + 1} of {questions.length}
           {focusName && <span className="pill focus-pill">{focusName}</span>}
         </span>
-        <span>{answeredCount} answered</span>
+        <div className="progress-right">
+          <span>{answeredCount} answered</span>
+          <button
+            type="button"
+            className="session-exit"
+            aria-label="Leave session"
+            title="Leave session (your answers are saved)"
+            disabled={submitting}
+            onClick={() => setLeaveOpen(true)}
+          >
+            ×
+          </button>
+        </div>
       </div>
       <div className="progress-bar">
         <span style={{ width: `${pctThrough}%` }} />
@@ -519,6 +729,22 @@ export function PracticePage() {
       )}
       {whyOpen && ctx && <QuestionSheet question={current} onClose={closeWhy} />}
       {cardOpen && cardItem && <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} />}
+      {leaveOpen && (
+        <Modal onClose={() => setLeaveOpen(false)} labelledBy="leave-session-title">
+          <h3 id="leave-session-title">Leave this session?</h3>
+          <p className="muted">
+            Your answers are saved. Practice will show a Continue card so you can pick up here.
+          </p>
+          <div className="row">
+            <button className="primary" onClick={() => setLeaveOpen(false)}>
+              Keep practising
+            </button>
+            <button className="ghost" onClick={leaveSession}>
+              Leave
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

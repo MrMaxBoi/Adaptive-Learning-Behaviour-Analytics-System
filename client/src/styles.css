@@ -2077,6 +2077,11 @@ button.item-tile { cursor: pointer; }
   border-color: var(--primary);
   box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm);
 }
+/* While a session is in progress, only the resume card is primary. */
+.practice-card.is-paused {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
 .practice-eyebrow {
   margin-bottom: 8px;
   color: var(--muted);
@@ -2172,3 +2177,76 @@ button.item-tile { cursor: pointer; }
 .practice-faces { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
 .practice-locked { margin-top: 8px; }
 .practice-locked a { color: var(--primary); font-weight: 700; }
+
+/* An unfinished session held at the top of Practice. */
+.practice-card.is-resume {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, var(--primary-soft), var(--surface) 72%);
+  box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm);
+}
+.practice-progress {
+  height: 5px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.practice-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.3s var(--ease);
+}
+.practice-resume-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+.practice-resume-actions .practice-start { flex: 1; margin-top: 0; }
+.practice-discard {
+  flex: none;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.practice-discard:hover:not(:disabled) {
+  color: var(--no);
+  border-color: var(--no-border);
+}
+.practice-card.is-resume > .practice-note { margin: 8px 0 0; }
+.danger-btn { color: var(--no); border-color: var(--no-border); }
+.danger-btn:hover:not(:disabled) { background: var(--no-soft); }
+
+/* The question screen's exit, and the lesson's. */
+.progress-right { display: flex; align-items: center; gap: 8px; }
+.session-exit,
+.intro-exit {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
+.intro-exit { width: 30px; height: 30px; }
+.session-exit:hover:not(:disabled),
+.intro-exit:hover:not(:disabled) {
+  color: var(--no);
+  border-color: var(--no-border);
+  background: var(--no-soft);
+}
+.intro-head-actions { display: flex; align-items: center; gap: 6px; }

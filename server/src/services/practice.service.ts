@@ -1,4 +1,7 @@
 import type {
+  AbandonSessionResponse,
+  ActiveSession,
+  ActiveSessionResponse,
   CreateSessionResponse,
   FinishSessionResponse,
   PlannedItem,
@@ -64,6 +67,9 @@ export class ConflictError extends Error {
     super(message);
   }
 }
+
+/** A session left open longer than this is not offered for resume. */
+const ACTIVE_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * POST /practice/sessions (FR-40..43). Build and persist a planned session.
@@ -135,6 +141,11 @@ export async function createSession(
     env.SESSION_SIZE,
   );
 
+  // A learner can only be in one session at a time. Starting a new one
+  // explicitly replaces any unfinished session (a second tab, a double tap);
+  // the client normally asks the learner to resume or discard first.
+  await sessionsRepo.abandonInProgress(userId, now);
+
   const session = await sessionsRepo.create({
     userId,
     strategy,
@@ -143,6 +154,7 @@ export async function createSession(
     plan,
     startedAt: now,
     endedAt: null,
+    abandonedAt: null,
     summary: { answered: 0, correct: 0, avgResponseMs: 0 },
   });
 
@@ -164,6 +176,100 @@ export async function createSession(
     focusSkillId,
     questions: questions as CreateSessionResponse['questions'],
   };
+}
+
+/**
+ * GET /practice/sessions/active. The session the learner left midway, with
+ * every answer already given intact and `index` at the first unanswered
+ * question. The plan is stored server-side, so a reload or another device
+ * resumes the same session rather than starting a different one.
+ *
+ * Sessions older than a day are not offered: the plan was built from a
+ * mastery snapshot that is now stale, so a fresh plan is the better answer.
+ */
+export async function getActiveSession(
+  userId: string,
+  now: Date = new Date(),
+): Promise<ActiveSessionResponse> {
+  const session = await sessionsRepo.findActive(
+    userId,
+    new Date(now.getTime() - ACTIVE_SESSION_TTL_MS),
+  );
+  if (!session) return { session: null };
+
+  const [bankDocs, skillDocs, attemptDocs] = await Promise.all([
+    questionsRepo.all(),
+    skillsRepo.all(),
+    attemptsRepo.listForUser(userId),
+  ]);
+  const bank = bankDocs as unknown as Question[];
+  const byId = new Map(bank.map((q) => [q._id, q]));
+  const plan = session.plan ?? [];
+  const planned = plan
+    .map((p) => ({ p, q: byId.get(p.questionId) }))
+    .filter((x): x is { p: (typeof plan)[number]; q: Question } => x.q !== undefined);
+  const contexts = await loadContexts(
+    userId,
+    bank,
+    planned.map(({ p, q }) => ({
+      questionId: p.questionId,
+      reason: p.reason as PlannedItem['reason'],
+      conceptId: q.conceptId,
+      skillId: q.skillId,
+    })),
+    now,
+  );
+  const questions = planned.map(({ p, q }, k) => ({
+    ...questionToPublic(q, p.reason),
+    context: contexts[k],
+  }));
+
+  // An answer may have been given twice before the client prevented it; the
+  // first attempt is the one that counts, matching the session's progress.
+  const forSession = attemptDocs.filter(
+    (a) => String(a.sessionId) === String(session._id),
+  );
+  const firstByQuestion = new Map<string, (typeof forSession)[number]>();
+  for (const a of forSession) {
+    if (!firstByQuestion.has(a.questionId)) firstByQuestion.set(a.questionId, a);
+  }
+  const answered = planned.filter(({ q }) => firstByQuestion.has(q._id)).length;
+  const correct = planned.filter(
+    ({ q }) => firstByQuestion.get(q._id)?.correct === true,
+  ).length;
+  const firstUnanswered = planned.findIndex(({ q }) => !firstByQuestion.has(q._id));
+  const focusName = session.focusSkillId
+    ? (skillDocs.find((s) => s._id === session.focusSkillId)?.name ?? null)
+    : null;
+
+  const active: ActiveSession = {
+    sessionId: String(session._id),
+    strategy: session.strategy as StrategyName,
+    focusSkillId: session.focusSkillId ?? null,
+    focusName,
+    questions: questions as ActiveSession['questions'],
+    index: firstUnanswered === -1 ? planned.length : firstUnanswered,
+    answered,
+    correct,
+    startedAt: new Date(session.startedAt).toISOString(),
+  };
+  return { session: active };
+}
+
+/** POST /practice/sessions/:id/abandon. Ends an unfinished session; idempotent. */
+export async function abandonSession(
+  userId: string,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<AbandonSessionResponse> {
+  const session = await sessionsRepo.byId(sessionId);
+  if (!session) throw new NotFoundError('session not found');
+  if (String(session.userId) !== userId) throw new ForbiddenError('not your session');
+  if (session.endedAt) {
+    throw new ConflictError('session_finished', 'This session is already finished.');
+  }
+  if (!session.abandonedAt) await sessionsRepo.abandon(sessionId, now);
+  return { abandoned: true };
 }
 
 /** Reason-chip data for each planned question: the Memory page's read model, cut to these concepts. */
@@ -304,6 +410,12 @@ export async function submitAnswer(
   ]);
   if (!session) throw new NotFoundError('session not found');
   if (String(session.userId) !== userId) throw new ForbiddenError('not your session');
+  if (session.abandonedAt) {
+    throw new ConflictError(
+      'session_abandoned',
+      'This session was discarded. Start a new one from Practice.',
+    );
+  }
   if (!q) throw new NotFoundError('question not found');
 
   // Type it: fair spelling variants count (romaji.ts); everything else is an exact pick.
@@ -389,6 +501,12 @@ export async function finishSession(
   const session = await sessionsRepo.byId(sessionId);
   if (!session) throw new NotFoundError('session not found');
   if (String(session.userId) !== userId) throw new ForbiddenError('not your session');
+  if (session.abandonedAt) {
+    throw new ConflictError(
+      'session_abandoned',
+      'This session was discarded. Start a new one from Practice.',
+    );
+  }
 
   const all = await attemptsRepo.listForUser(userId);
   const forSession = all.filter((a) => String(a.sessionId) === sessionId);

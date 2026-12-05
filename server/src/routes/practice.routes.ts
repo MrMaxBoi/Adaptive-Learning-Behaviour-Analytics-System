@@ -3,8 +3,10 @@ import { CreateSessionRequest, SubmitAnswerRequest } from '@fyp/shared';
 import type { Env } from '../config.js';
 import { validateBody } from '../middleware/validate.js';
 import {
+  abandonSession,
   createSession,
   finishSession,
+  getActiveSession,
   getIntro,
   listTopics,
   markIntroSeen,
@@ -34,6 +36,26 @@ export function practiceRouter(env: Env): Router {
         focusSkillId,
       );
       res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /practice/sessions/active  (resume where the learner left off)
+  r.get('/sessions/active', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getActiveSession(userId));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /practice/sessions/:id/abandon  (discard an unfinished session)
+  r.post('/sessions/:id/abandon', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await abandonSession(userId, String(req.params.id)));
     } catch (err) {
       next(err);
     }
