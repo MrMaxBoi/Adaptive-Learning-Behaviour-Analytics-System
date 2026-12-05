@@ -2390,6 +2390,20 @@ button.item-tile { cursor: pointer; }
 .acc-step-stats span { font-size: 10px; color: var(--muted); }
 .acc-step-stats b { font-size: 13px; }
 .acc-step-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+/*
+ * The shared stepper body is a grid with `justify-items: start`, so every
+ * block shrinks to its content. An empty bar and percentage-width zones have
+ * no content width, which is why they collapsed to a line. They must span the
+ * step.
+ */
+.acc-step-hero,
+.acc-step-line,
+.acc-step-stats,
+.acc-step-miss,
+.acc-step-mix,
+.acc-step-legend,
+.acc-step-scale,
+.acc-step-note { width: 100%; }
 .acc-step-miss {
   display: flex;
   align-items: center;
