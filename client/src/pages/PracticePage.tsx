@@ -615,7 +615,9 @@ export function PracticePage() {
                   <MixPreview
                     session={memory.data.session}
                     topics={topics.data?.topics ?? []}
-                    onOpenTopic={(t) => navigate(`/progress/topics/${t.skillId}`)}
+                    onOpenTopic={(t) =>
+                      navigate(`/progress/topics/${t.skillId}`, { state: { from: 'practice' } })
+                    }
                   />
                 )}
                 {SHOW_BASELINE && (

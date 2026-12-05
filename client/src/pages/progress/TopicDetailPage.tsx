@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { InfoButton } from '../../components/MetricCard.js';
 import { STATUS_LABEL } from '../../components/metrics.js';
 import { ItemSheet } from '../../components/memory.js';
@@ -14,7 +14,17 @@ import { useActiveSession, useItems, useMemory, useTopics } from './queries.js';
 export function TopicDetailPage() {
   const { skillId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const topics = useTopics();
+  /**
+   * The mix preview opens this page from Practice; the map opens it from
+   * Topics. Return the learner where they came from, and fall back to the map
+   * for a deep link, a pasted URL or a fresh tab (no router state to read).
+   */
+  const fromPractice = (location.state as { from?: string } | null)?.from === 'practice';
+  const back = fromPractice
+    ? { to: '/practice', label: 'Practice' }
+    : { to: '/progress/topics', label: 'Topics' };
   const items = useItems();
   const memory = useMemory();
   const active = useActiveSession();
@@ -47,8 +57,8 @@ export function TopicDetailPage() {
 
   return (
     <div className="dash pillar topic-page">
-      <Link to="/progress/topics" className="back-link">
-        ← Topics
+      <Link to={back.to} className="back-link">
+        ← {back.label}
       </Link>
 
       <section className="topic-hero">
