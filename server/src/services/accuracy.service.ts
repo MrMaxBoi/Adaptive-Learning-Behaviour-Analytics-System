@@ -52,6 +52,8 @@ export interface DiagnosisAttempt {
   selected: string;
   correct: boolean;
   responseTimeMs: number;
+  /** SM-2 quality: 5 = fast, 4 = normal, 3 = slow, 1 = wrong. */
+  quality: number;
   answeredAt: Date;
 }
 
@@ -383,6 +385,12 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
     }));
 
   const allCorrect = attempts.filter((a) => a.correct).length;
+  // Quality 5 is the per-format "fast" grade the answer was stored with, so
+  // this never has to guess a single threshold for typing vs multiple choice.
+  const quickCorrect = recent.filter((a) => a.correct && a.quality === 5).length;
+  const quickShare = recentStats.correct
+    ? Math.round((quickCorrect / recentStats.correct) * 100)
+    : null;
 
   const status =
     attempts.length === 0 ? 'new' : recent.length < MIN_RECENT_ANSWERS ? 'too_early' : 'ready';
@@ -401,7 +409,7 @@ export function buildAccuracyDiagnosis(input: DiagnosisInput): AccuracyDiagnosis
     status,
     band,
     rules: { onTrackAt: ACCURACY_BANDS.onTrackAt, watchAt: ACCURACY_BANDS.watchAt },
-    recent: recentStats,
+    recent: { ...recentStats, quickShare },
     previous: previousStats,
     delta: {
       accuracy:

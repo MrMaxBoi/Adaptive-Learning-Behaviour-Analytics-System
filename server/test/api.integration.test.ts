@@ -501,6 +501,11 @@ describe('dashboard', () => {
     expect(causes).toBe(body.misses);
     expect(body.recent.answers).toBeGreaterThanOrEqual(body.misses);
     expect(body.allTime.answers).toBeGreaterThanOrEqual(body.recent.answers);
+    if (body.recent.correct > 0) {
+      expect(body.recent.quickShare).not.toBeNull();
+      expect(body.recent.quickShare!).toBeGreaterThanOrEqual(0);
+      expect(body.recent.quickShare!).toBeLessThanOrEqual(100);
+    }
     for (const cause of [
       body.causes.confusion,
       body.causes.forgotten,

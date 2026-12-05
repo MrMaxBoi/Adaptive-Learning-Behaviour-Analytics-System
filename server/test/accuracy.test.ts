@@ -44,6 +44,7 @@ function attempt(
   responseTimeMs: number,
   daysAgo: number,
   sessionId = 's-mixed',
+  quality = correct ? 5 : 1,
 ): DiagnosisAttempt {
   return {
     conceptId,
@@ -52,6 +53,7 @@ function attempt(
     selected,
     correct,
     responseTimeMs,
+    quality,
     answeredAt: at(daysAgo),
   };
 }
@@ -184,6 +186,16 @@ describe('accuracy diagnosis', () => {
     });
   });
 
+  it('counts quick correct answers for the speed share', () => {
+    const attempts = [
+      ...Array.from({ length: 6 }, () => attempt('ne', 'ne', true, 2000, 2, 's-mixed', 5)),
+      ...Array.from({ length: 4 }, () => attempt('ne', 'ne', true, 5000, 2, 's-mixed', 4)),
+    ];
+    const d = run(attempts);
+    expect(d.recent.correct).toBe(10);
+    expect(d.recent.quickShare).toBe(60);
+  });
+
   it('counts the previous window for the movement beside each cause', () => {
     const d = run([
       attempt('ne', 'れ', false, 4000, 9),
@@ -211,6 +223,7 @@ describe('accuracy diagnosis', () => {
     const d = run([]);
     expect(d.status).toBe('new');
     expect(d.recent.accuracy).toBeNull();
+    expect(d.recent.quickShare).toBeNull();
     expect(d.previous.accuracy).toBeNull();
     expect(d.delta.accuracy).toBeNull();
     expect(d.allTime).toMatchObject({ answers: 0, correct: 0, accuracy: null });

@@ -11,6 +11,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -108,6 +109,12 @@ export function AccuracyPage() {
   // A one-answer day is not evidence of consistency; require five answers.
   const countedDays = d.daily.filter((day) => day.answered >= 5);
   const daysAbove = countedDays.filter((day) => day.accuracy >= onTrack).length;
+  // The chart runs 14 practised days; shade the 7 that feed the number.
+  const lastDay = d.daily[d.daily.length - 1]?.date;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - (d.windowDays - 1));
+  const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+  const windowStart = d.daily.find((day) => day.date >= cutoffKey)?.date;
 
   return (
     <div className="dash pillar acc-page">
@@ -136,7 +143,9 @@ export function AccuracyPage() {
                   app&apos;s own line: {d.rules.onTrackAt}% or more is on track, {d.rules.watchAt}-
                   {d.rules.onTrackAt - 1}% is watch, below {d.rules.watchAt}% needs work. All-time is
                   the footnote, for context. A day counts toward the consistency line only with at
-                  least 5 answers, so a one-answer day cannot flatter it.
+                  least 5 answers, so a one-answer day cannot flatter it. Quick is the share of
+                  correct answers at or under the fast line for that question&apos;s format; wrong
+                  answers are not counted.
                 </>
               ),
               todo: 'Tap or hover a day to see exactly how many you got right.',
@@ -162,6 +171,15 @@ export function AccuracyPage() {
             <ResponsiveContainer width="100%" height={150}>
               <LineChart data={d.daily} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                {windowStart && lastDay && windowStart !== lastDay && (
+                  <ReferenceArea
+                    x1={windowStart}
+                    x2={lastDay}
+                    fill="var(--primary)"
+                    fillOpacity={0.1}
+                    stroke="none"
+                  />
+                )}
                 <XAxis
                   dataKey="date"
                   tickFormatter={shortDay}
@@ -202,6 +220,11 @@ export function AccuracyPage() {
                 />
               </LineChart>
             </ResponsiveContainer>
+            {windowStart && lastDay && (
+              <p className="acc-chart-note">
+                Shaded: the last {d.windowDays} days, the window behind the number.
+              </p>
+            )}
           </div>
         ) : (
           <p className="acc-empty-line">
@@ -220,6 +243,9 @@ export function AccuracyPage() {
                   {Math.abs(d.delta.medianMs / 1000).toFixed(1)}s
                 </em>
               )}
+          </span>
+          <span title="Correct answers at or under the fast line for their format. Wrong answers are not counted.">
+            Quick <b>{d.recent.quickShare === null ? '—' : `${d.recent.quickShare}%`}</b>
           </span>
           {countedDays.length > 0 && (
             <span title="Only days with at least 5 answers count">

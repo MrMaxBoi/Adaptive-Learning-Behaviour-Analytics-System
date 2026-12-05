@@ -586,6 +586,8 @@ export const AccuracyDiagnosisResponse = z.object({
     correct: z.number().int().nonnegative(),
     accuracy: z.number().min(0).max(100).nullable(),
     medianMs: z.number().nonnegative().nullable(),
+    /** Share of correct answers at or under the fast line for their format. */
+    quickShare: z.number().min(0).max(100).nullable(),
   }),
   previous: z.object({
     answers: z.number().int().nonnegative(),
