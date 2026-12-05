@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { InfoButton } from '../../components/MetricCard.js';
 import { STATUS_LABEL } from '../../components/metrics.js';
 import { ItemSheet } from '../../components/memory.js';
-import { TopicItemLegend, TopicMedal } from '../../components/topics.js';
-import { useItems, useMemory, useTopics } from './queries.js';
+import { TopicItemLegend, TopicMedal, topicStartLabel } from '../../components/topics.js';
+import { useActiveSession, useItems, useMemory, useTopics } from './queries.js';
 
 /**
  * One topic, practice-first: the face, the name, one status chip, what you've
@@ -17,6 +17,8 @@ export function TopicDetailPage() {
   const topics = useTopics();
   const items = useItems();
   const memory = useMemory();
+  const active = useActiveSession();
+  const openSession = active.data?.session ?? null;
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (topics.isLoading) return <p className="muted">Loading…</p>;
@@ -82,10 +84,19 @@ export function TopicDetailPage() {
       </section>
 
       <div className="topic-actions">
-        <button className="primary" onClick={() => navigate(`/practice?focus=${t.skillId}&start=1`)}>
-          {t.uncovered ? 'Practise →' : 'Start the lesson →'}
+        <button
+          className="primary"
+          onClick={() => navigate(openSession ? '/practice' : `/practice?focus=${t.skillId}&start=1`)}
+        >
+          {openSession ? 'Resume your session →' : topicStartLabel(t)}
         </button>
       </div>
+      {openSession && (
+        <p className="topic-session-note">
+          You have a session in progress{openSession.focusName ? ` in ${openSession.focusName}` : ''}. Resuming keeps
+          your place; starting this topic would replace it.
+        </p>
+      )}
 
       <section className="topic-items">
         <div className="ihead">

@@ -1928,6 +1928,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 .topic-actions { display: flex; gap: 8px; }
 .topic-actions .primary { flex: 1; }
+.topic-session-note { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
 
 .topic-items { display: grid; gap: 8px; }
 .topic-items .ihead { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
@@ -2187,6 +2188,10 @@ button.item-tile { cursor: pointer; }
 .practice-faces { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
 .practice-locked { margin-top: 8px; }
 .practice-locked a { color: var(--primary); font-weight: 700; }
+/* The way back to the map now that the picker is gone. */
+.practice-browse { margin: 2px 0 0; text-align: center; }
+.practice-browse a { color: var(--muted); font-size: 11px; font-weight: 700; }
+.practice-browse a:hover { color: var(--primary); }
 
 /* "What's inside": a native disclosure, forced open on wide screens. */
 .practice-mix-fold > summary { list-style: none; }

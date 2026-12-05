@@ -64,6 +64,15 @@ const RING: Record<TopicOption['status'], string> = {
   not_started: 'var(--border)',
 };
 
+/**
+ * The one label for "begin this topic", used by the Practice card and the
+ * topic detail. A topic that was never opened starts with its lesson, so the
+ * label must say so; "Practise" alone promised a question straight away.
+ */
+export function topicStartLabel(topic: Pick<TopicOption, 'uncovered' | 'hasIntro'>): string {
+  return !topic.uncovered && topic.hasIntro ? 'Start the lesson →' : 'Practise →';
+}
+
 /** The face plus its mastery ring. Presentational: the badge/link is the button. */
 export function TopicMedal({ topic, size = 'md' }: { topic: TopicOption; size?: 'sm' | 'md' | 'lg' }) {
   const unopened = !topic.uncovered;

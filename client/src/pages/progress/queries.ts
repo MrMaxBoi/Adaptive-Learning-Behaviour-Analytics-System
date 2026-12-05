@@ -37,3 +37,17 @@ export function useMemory() {
   const api = useApi();
   return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory() });
 }
+/**
+ * The session left midway, if any. Same key as Practice's own lookup, so both
+ * pages see one answer: the topic detail must not offer "Practise" while a
+ * session is open, or its tap would replace the session the learner is in.
+ */
+export function useActiveSession() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['active-session'],
+    queryFn: () => api.getActiveSession(),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}

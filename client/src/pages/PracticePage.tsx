@@ -17,7 +17,7 @@ import { Modal } from '../components/Modal.js';
 import { STATUS_LABEL } from '../components/metrics.js';
 import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
 import { QuestionBody } from '../components/questionTypes.js';
-import { TopicBadge, TopicMedal } from '../components/topics.js';
+import { TopicBadge, TopicMedal, topicStartLabel } from '../components/topics.js';
 import { usePractice } from '../store/practice.js';
 import { useVerdicts } from './progress/queries.js';
 
@@ -425,8 +425,15 @@ export function PracticePage() {
           <button className="primary" onClick={() => begin('adaptive')}>
             {focusName ? `Practise ${focusName} again` : 'Practise again'}
           </button>
-          <button className="ghost" onClick={() => { setSummary(null); setFocus(null); }}>
-            Choose another topic
+          <button
+            className="ghost"
+            onClick={() => {
+              setSummary(null);
+              setFocus(null);
+              navigate('/progress/topics');
+            }}
+          >
+            Browse topics →
           </button>
         </div>
       </section>
@@ -530,7 +537,7 @@ export function PracticePage() {
               title={activeSession ? 'Finish or discard the session above first' : undefined}
               onClick={() => void startTopic(recommended)}
             >
-              {loading ? 'Starting…' : 'Practise →'}
+              {loading ? 'Starting…' : topicStartLabel(recommended)}
             </button>
             <button
               type="button"
@@ -564,7 +571,7 @@ export function PracticePage() {
               <div className="practice-line">
                 {uncoveredCount > 0
                   ? memory.data
-                    ? `${memory.data.session.size} questions · ${uncoveredCount} topics`
+                    ? `${memory.data.session.size} questions · drawn from ${uncoveredCount} topics`
                     : `${uncoveredCount} topics opened`
                   : 'Open a lesson to unlock'}
               </div>
@@ -584,7 +591,7 @@ export function PracticePage() {
             // phone it stays a tap-to-open disclosure.
             <details className="practice-mix-fold" open>
               <summary className="practice-more">
-                What&apos;s inside? <span aria-hidden="true">▾</span>
+                Your next session <span aria-hidden="true">▾</span>
               </summary>
               <div className="practice-detail">
                 {memory.isLoading && <p className="muted">Reading your mix…</p>}
@@ -614,6 +621,12 @@ export function PracticePage() {
             </p>
           )}
         </section>
+
+        {uncoveredCount > 0 && (
+          <p className="practice-browse">
+            <Link to="/progress/topics">Browse all topics →</Link>
+          </p>
+        )}
 
         {discardOpen && activeSession && (
           <Modal onClose={() => setDiscardOpen(false)} labelledBy="discard-session-title">
@@ -801,7 +814,7 @@ function MixPreview({
       </div>
       {opened.length > 0 && (
         <div className="practice-mix-topics">
-          <div className="practice-eyebrow">Topics in this session</div>
+          <div className="practice-eyebrow">Drawn from these topics</div>
           <div className="topic-wall">
             {opened.map((t) => (
               <TopicBadge key={t.skillId} topic={t} onOpen={onOpenTopic} />
