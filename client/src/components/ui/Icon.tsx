@@ -34,6 +34,7 @@ export type IconName =
   | 'gear'
   | 'target'
   | 'spark'
+  | 'flame'
   | 'trend'
   | 'undo'
   | 'pause'
@@ -172,6 +173,11 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   spark: <path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3z" />,
+  flame: (
+    <>
+      <path d="M12 3c2.2 3 5 4.4 5 8a5 5 0 0 1-10 0c0-2 1-3.2 2.2-4.2 0 2 .8 3.2 1.8 3.2.9 0 1.4-.8 1-3z" />
+    </>
+  ),
   trend: (
     <>
       <path d="M4 17l6-6 4 4 6-8" />

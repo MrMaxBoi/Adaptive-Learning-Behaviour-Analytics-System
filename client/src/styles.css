@@ -1,7 +1,6 @@
 /* =========================================================================
-   Design tokens. Light by default, dark via prefers-color-scheme. Every
-   surface sets a background together with its text colour so nothing renders
-   unreadable in either mode.
+   Design tokens. The app is warm light; there is no dark variant. Every
+   surface sets a background together with its text colour.
    ========================================================================= */
 :root {
   --bg: #faf3e6;
@@ -26,6 +25,7 @@
   --no-border: #e3b4a7;
   --warn: #a8741a;
   --warn-soft: #f3e6cc;
+  --overlay: color-mix(in srgb, #020617 72%, transparent);
 
   --shadow-sm: none;
   --shadow: none;
@@ -107,10 +107,7 @@ body {
   margin: 0 0 6px;
   font-size: 26px;
   letter-spacing: -0.02em;
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 
 /* ========================= Cards ======================================== */
@@ -218,7 +215,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .progress-bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--primary), var(--accent));
+  background: var(--primary);
   border-radius: 999px;
   transition: width 0.4s var(--ease);
 }
@@ -583,7 +580,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .topic-bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--primary), var(--accent));
+  background: var(--primary);
   transition: width 0.4s var(--ease);
 }
 
@@ -1588,7 +1585,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 /* ------------------------------------------------------------------ */
 /* Verdict-first system: status pills, verdict card, tiles, timeline.  */
-/* Each status sets both background and text (light + dark safe).      */
+/* Each status sets both background and text.                        */
 /* ------------------------------------------------------------------ */
 .status-pill {
   display: inline-flex;
@@ -1924,7 +1921,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   display: grid;
   place-items: center;
   padding: 16px;
-  background: color-mix(in srgb, #020617 72%, transparent);
+  background: var(--overlay);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   animation: fade-in 0.15s var(--ease);
@@ -2352,9 +2349,11 @@ button:disabled { opacity: 0.55; cursor: default; }
   padding: 0 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--primary-ink);
 }
 .engine-check { display: grid; gap: 8px; margin: 0 0 8px; }
+.engine-check > div > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
+.engine-check > div > span:first-child svg { flex: none; }
 .engine-check > div { display: grid; grid-template-columns: minmax(150px, 220px) auto 1fr; align-items: center; gap: 10px; font-size: 14px; }
 .engine-check small { color: var(--muted); }
 .ten-dots { display: inline-flex; gap: 3px; }
@@ -2989,29 +2988,6 @@ button.item-tile:hover { border-color: var(--border-strong); }
 .info-sum .muted { color: var(--muted); }
 
 /* The topic's "?" carries its status colour, so the button is about this topic. */
-
-/* Dashboard: course progress, one step line scaled to the current group. */
-.tier-pillars > .course-card { grid-column: 1 / -1; }
-.course-card {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 6px 18px;
-  align-items: center;
-}
-.course-card .card-head { grid-column: 1 / -1; }
-.course-copy { display: grid; gap: 2px; }
-.course-number { display: flex; align-items: baseline; gap: 6px; margin: 0; }
-.course-number b { font-size: clamp(28px, 5vw, 36px); line-height: 1; letter-spacing: -0.03em; }
-.course-number span { color: var(--muted); font-size: 12px; }
-.course-delta { margin: 0; color: var(--ok); font-size: 11px; font-weight: 800; }
-.course-delta.is-flat { color: var(--muted); font-weight: 600; }
-.course-caption { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
-.course-caption b { color: var(--text); }
-.course-chart svg { display: block; width: 100%; height: auto; }
-.course-early { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
-@media (max-width: 719px) {
-  .course-card { grid-template-columns: 1fr; }
-}
 
 /* Practice home: one recommendation, one quiet alternative. */
 .practice-home {

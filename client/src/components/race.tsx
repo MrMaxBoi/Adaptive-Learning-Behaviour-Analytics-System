@@ -106,12 +106,12 @@ function Lanes({ race, day }: { race: MemoryRace; day: number }) {
   return (
     <div className="race-lanes">
       <div className="race-lane race-lane-app">
-        <p className="race-lane-head">🧠 You, with this app</p>
+        <p className="race-lane-head">You, with this app</p>
         <Tiles items={race.items} side="app" day={day} />
         <p className="race-count"><b>{race.app.remembered[day]}</b> still remembered</p>
       </div>
       <div className="race-lane race-lane-course">
-        <p className="race-lane-head">📚 You, on a fixed course</p>
+        <p className="race-lane-head">You, on a fixed course</p>
         <Tiles items={race.items} side="course" day={day} />
         <p className="race-count"><b>{race.course.remembered[day]}</b> still remembered</p>
       </div>
@@ -188,8 +188,8 @@ function Bars({ rows }: { rows: Array<{ label: string; app: number; course: numb
         return (
           <div key={r.label} className="race-bar-group">
             <p className="race-bar-title">{r.label}</p>
-            <div className="race-bar"><span>🧠 App</span><i style={{ width: `${(r.app / max) * 100}%` }} className="app" /><b>{r.app} {r.unit}</b></div>
-            <div className="race-bar"><span>📚 Course</span><i style={{ width: `${(r.course / max) * 100}%` }} className="course" /><b>{r.course} {r.unit}</b></div>
+            <div className="race-bar"><span>App</span><i style={{ width: `${(r.app / max) * 100}%` }} className="app" /><b>{r.app} {r.unit}</b></div>
+            <div className="race-bar"><span>Course</span><i style={{ width: `${(r.course / max) * 100}%` }} className="course" /><b>{r.course} {r.unit}</b></div>
           </div>
         );
       })}
@@ -206,7 +206,6 @@ function buildRaceSteps(race: MemoryRace): Step[] {
   const per10 = (kept: number, reviews: number) => (reviews ? Math.round((kept / reviews) * 100) / 10 : 0);
   return [
     {
-      icon: '🧑‍🤝‍🧑',
       title: 'Two copies of you, same start',
       short: 'Same start',
       body: (
@@ -221,7 +220,6 @@ function buildRaceSteps(race: MemoryRace): Step[] {
       ),
     },
     {
-      icon: '🔁',
       title: 'Two ways to bring items back',
       short: 'Two plans',
       body: (
@@ -235,14 +233,13 @@ function buildRaceSteps(race: MemoryRace): Step[] {
           </p>
           <div className="race-strips">
             <p className="muted engine-note">{ex.name} over {race.days} days · ● came back · lit = remembered</p>
-            <Strip vals={ex.appOn} reviews={ex.appReviews} label="🧠 App" />
-            <Strip vals={ex.courseOn} reviews={ex.courseReviews} label="📚 Course" />
+            <Strip vals={ex.appOn} reviews={ex.appReviews} label="App" />
+            <Strip vals={ex.courseOn} reviews={ex.courseReviews} label="Course" />
           </div>
         </>
       ),
     },
     {
-      icon: '🏁',
       title: 'Drag through the month',
       short: 'The race',
       body: (
@@ -253,7 +250,6 @@ function buildRaceSteps(race: MemoryRace): Step[] {
       ),
     },
     {
-      icon: '💪',
       title: 'What each one cost',
       short: 'Effort',
       body: (
@@ -280,7 +276,6 @@ function buildRaceSteps(race: MemoryRace): Step[] {
       ),
     },
     {
-      icon: '🔬',
       title: 'The proof from testing',
       short: 'The proof',
       body: (
@@ -293,11 +288,11 @@ function buildRaceSteps(race: MemoryRace): Step[] {
           <div className="race-proof">
             <div className="race-proof-app">
               <b>{pctText(EVAL_RESULT.adaptiveRecall)}</b>
-              <span>🧠 This app</span>
+              <span>This app</span>
             </div>
             <div className="race-proof-course">
               <b>{pctText(EVAL_RESULT.staticRecall)}</b>
-              <span>📚 Fixed course</span>
+              <span>Fixed course</span>
             </div>
           </div>
           <p className="engine-ex">

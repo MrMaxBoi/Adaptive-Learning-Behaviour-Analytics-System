@@ -698,7 +698,6 @@ function buildSteps(
 
   return [
     {
-      icon: '🗓️',
       short: 'The window',
       title: 'The window',
       body: (
@@ -735,7 +734,6 @@ function buildSteps(
       ),
     },
     {
-      icon: '🔍',
       short: 'One miss',
       title: 'One miss, traced',
       body: pair ? (
@@ -781,7 +779,6 @@ function buildSteps(
       ),
     },
     {
-      icon: '🧩',
       short: 'The group',
       title: 'The group',
       body: (
@@ -796,7 +793,6 @@ function buildSteps(
       ),
     },
     {
-      icon: '📏',
       short: 'The band',
       title: 'The band',
       body: (

@@ -4,8 +4,8 @@ import './ui.css';
 
 /**
  * Warm UI primitives. They read only `--w-*` tokens from theme.css, so they
- * render correctly only inside a `.theme-warm` subtree. Nothing here is wired
- * to the live dark shell.
+ * render correctly inside a `.theme-warm` subtree. Home uses them directly;
+ * the other screens still use the legacy classes in styles.css.
  */
 
 export type WarmStatus = 'act' | 'watch' | 'good' | 'new';

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PillarLayout } from '../../components/PillarLayout.js';
 import { HabitDaySheet, MonthCalendar } from '../../components/habits.js';
 import { LearningHistory } from '../../components/metrics.js';
+import { Icon } from '../../components/ui/Icon.js';
 import { useHabitCalendar, useSummary, useTopics, useVerdicts } from './queries.js';
 
 /**
@@ -86,7 +87,7 @@ function StreakPill({ days, practisedToday }: { days: number; practisedToday: bo
           : 'Practise today to keep the streak alive.'
       }
     >
-      <span aria-hidden>🔥</span>
+      <Icon name="flame" size={13} />
       {days}-day streak
     </span>
   );

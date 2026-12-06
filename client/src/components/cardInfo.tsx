@@ -114,10 +114,10 @@ export const CARD_INFO: Record<string, InfoSpec> = {
     ),
     example: (
       <span className="info-example-row">
-        <Pill cls="st-act">⏰ Due today</Pill>
-        <Pill cls="st-act">{"\u2716\uFE0E"} Missed twice</Pill>
-        <Pill cls="st-watch">📅 Due soon</Pill>
-        <Pill cls="st-good">✓ Strong</Pill>
+        <Pill cls="st-act">Due today</Pill>
+        <Pill cls="st-act">Missed twice</Pill>
+        <Pill cls="st-watch">Due soon</Pill>
+        <Pill cls="st-good">Strong</Pill>
       </span>
     ),
     todo: 'Clear the red group first. Tap any item to see its history.',

@@ -1,7 +1,7 @@
 /*
- * Warm theme tokens. Scoped to `.theme-warm` on purpose: the live app still
- * uses the dark token set in styles.css. A page opts in by adding the class,
- * and every primitive under `components/ui` reads only these variables.
+ * Warm theme tokens. Scoped to `.theme-warm`: the app shell carries the class,
+ * and every primitive under `components/ui` reads only these variables. The
+ * legacy classes in styles.css mirror the same palette.
  *
  * The accent is indigo, not red. Red is reserved for risk and wrong answers.
  */

@@ -380,10 +380,7 @@
   font-weight: 700;
   color: var(--moss);
 }
-.proto-cleared i {
-  font-style: normal;
-  margin-right: 3px;
-}
+.proto-cleared > span { display: inline-flex; align-items: center; gap: 5px; }
 .proto-cleared-note {
   margin-left: auto;
   font-size: 9px;

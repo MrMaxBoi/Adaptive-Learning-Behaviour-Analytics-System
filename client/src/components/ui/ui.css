@@ -1,8 +1,8 @@
 @import '../../theme.css';
 
 /*
- * Warm UI primitives. Every selector is namespaced (`w-`), so importing this
- * file never touches the live dark pages. A page opts in with `.theme-warm`.
+ * Warm UI primitives. Every selector is namespaced (`w-`), so the file cannot
+ * leak outside the `.theme-warm` layer.
  */
 
 .theme-warm :focus-visible {

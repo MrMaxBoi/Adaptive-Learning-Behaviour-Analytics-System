@@ -15,9 +15,9 @@ import {
 import './design.css';
 
 /**
- * Reference page for the warm layer. It is outside the AppShell, like the
- * Home prototype, so the tokens and primitives can be judged without the dark
- * shell around them. The live app is untouched.
+ * Reference page for the warm layer. It is outside the AppShell so the tokens
+ * and primitives can be judged on their own; Home is the only screen that
+ * consumes the primitives directly.
  */
 
 const PALETTE = [
@@ -59,8 +59,8 @@ export function DesignPage() {
           <h1>Paper, ink, indigo.</h1>
           <p className="design-lead">
             One token set, one primitive set, one reference page. Everything here is scoped to{' '}
-            <code>.theme-warm</code>; the live dashboard still uses the dark theme until the shell is
-            switched.
+            <code>.theme-warm</code>; the app shell uses the same layer, and Home is the only screen
+            that consumes these primitives directly.
           </p>
         </header>
 

@@ -751,7 +751,6 @@ function timingLine(t: Timing): string {
 
 /** One screen of a step-by-step pop-up. `short` names the step on the neighbouring buttons. */
 export interface Step {
-  icon: string;
   title: string;
   short: string;
   body: ReactNode;
@@ -767,7 +766,6 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
   const mix = SHARE_ROWS.filter((r) => session.shares[r.key] > 0);
   return [
     {
-      icon: '🎯',
       title: 'It grades every answer',
       short: 'Grading',
       body: (
@@ -799,7 +797,6 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
       ),
     },
     {
-      icon: '📏',
       title: 'It picks the next gap',
       short: 'Next gap',
       body: (
@@ -818,7 +815,6 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
       ),
     },
     {
-      icon: '📉',
       title: 'It estimates how much you still remember',
       short: 'Memory estimate',
       body: (
@@ -829,7 +825,7 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
             <p className="engine-ex">
               <b>{nameOf(ex)}</b>: {sinceDays.toFixed(1)} days into a {days(ex.gapDays)} gap → ½^({sinceDays.toFixed(1)} ÷{' '}
               {ex.gapDays}) ≈ <b>{ex.recall}%</b>.
-              {ex.dueAt && <> On {day(ex.dueAt)} a full gap has passed, the estimate reaches 50%, and it becomes ⏰ due.</>}
+              {ex.dueAt && <> On {day(ex.dueAt)} a full gap has passed, the estimate reaches 50%, and it becomes due.</>}
             </p>
           )}
           <p className="muted">This is the only step that's an estimate. Here's how it compares with your real answers:</p>
@@ -838,7 +834,6 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
       ),
     },
     {
-      icon: '🧩',
       title: 'It builds your next session from that',
       short: 'Session mix',
       body: (
@@ -868,7 +863,6 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
       ),
     },
     {
-      icon: '🔍',
       title: 'It checks whether coming back on time works',
       short: 'The check',
       body: (
@@ -876,12 +870,12 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
           <p>Step 3 says the longer you wait past the due date, the more you forget. Your own reviews show whether that's true for you:</p>
           <div className="engine-check">
             <div>
-              <span>⏰ Came back when due <small>(within a day)</small></span>
+              <span><Icon name="clock" size={13} /> Came back when due <small>(within a day)</small></span>
               <TenDots correct={timing.onTime.correct} total={timing.onTime.reviews} colour="var(--ok)" />
               <b>{timing.onTime.reviews ? `${timing.onTime.correct} of ${timing.onTime.reviews} right` : 'none yet'}</b>
             </div>
             <div>
-              <span>🐢 Came back 2+ days late</span>
+              <span><Icon name="hourglass" size={13} /> Came back 2+ days late</span>
               <TenDots correct={timing.late.correct} total={timing.late.reviews} colour="var(--warn)" />
               <b>{timing.late.reviews ? `${timing.late.correct} of ${timing.late.reviews} right` : 'none yet'}</b>
             </div>

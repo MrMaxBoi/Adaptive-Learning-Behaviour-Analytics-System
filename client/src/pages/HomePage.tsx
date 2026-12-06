@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { CoachPick, VerdictStatus } from '@fyp/shared';
 import { useApi } from '../api/hooks.js';
+import { Icon } from '../components/ui/Icon.js';
 import {
   Button,
   InstrumentBar,
@@ -234,7 +235,7 @@ export function HomePage() {
             </h1>
           </div>
           <span className="proto-streak">
-            🔥 {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
+            <Icon name="flame" size={13} /> {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
           </span>
         </div>
 
@@ -411,7 +412,7 @@ export function HomePage() {
         {state !== 'reviews' && doneToday > 0 && (
           <div className="proto-cleared">
             <span>
-              <i aria-hidden>✓</i> {doneToday} answered today
+              <Icon name="check" size={13} /> {doneToday} answered today
             </span>
             <span className="proto-cleared-note">Moved here so the next move gets the room.</span>
           </div>
