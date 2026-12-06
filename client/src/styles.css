@@ -288,14 +288,92 @@ button:disabled { opacity: 0.55; cursor: default; }
   color: var(--primary);
 }
 
-.summary-score {
-  font-size: 48px;
+/* Session summary: one score, three counts, then what the app did. */
+.practice-summary {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.practice-summary-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.practice-summary-head h1 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.practice-summary-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.practice-summary-score { flex: none; text-align: right; }
+.practice-summary-score b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(48px, 9vw, 72px);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.practice-summary-score span {
+  display: block;
+  margin-top: 5px;
+  font-size: 9px;
   font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.practice-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.practice-summary-stats > div {
+  padding: 12px 0;
+  border-right: 1px solid var(--border);
+}
+.practice-summary-stats > div:last-child { border-right: 0; }
+.practice-summary-stats > div:not(:first-child) { padding-left: 16px; }
+.practice-summary-stats span {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.practice-summary-stats b {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+}
+.practice-summary .engine-summary {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+.practice-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.practice-summary-actions .primary { flex: 1; min-width: 180px; }
+@media (max-width: 420px) {
+  .practice-summary-score { text-align: left; }
 }
 
 /* ========================= Dashboard ==================================== */
@@ -2639,30 +2717,135 @@ button.item-tile { cursor: pointer; }
   .course-card { grid-template-columns: 1fr; }
 }
 
-/* Practice home: one recommended topic, one mixed session, both one tap. */
+/* Practice home: one recommendation, one quiet alternative. */
 .practice-home {
   display: grid;
-  gap: var(--gap);
+  gap: 16px;
   width: 100%;
-  max-width: 620px;
+  max-width: 680px;
   margin-inline: auto;
 }
-.practice-card {
-  display: block;
+.practice-loading { max-width: 680px; margin: 0 auto; }
+.practice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.practice-head h1 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.practice-lead {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.practice-resume,
+.practice-next {
   padding: var(--card-pad);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
-.practice-card.is-primary {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm);
+.practice-resume { border-top: 3px solid var(--primary); }
+.practice-resume-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-/* While a session is in progress, only the resume card is primary. */
-.practice-card.is-paused {
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
+.practice-resume-top .practice-eyebrow { margin-bottom: 0; }
+.practice-resume-count {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.practice-resume .practice-topic { margin-top: 12px; }
+.practice-resume .practice-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.practice-resume .practice-line { margin-top: 4px; font-size: 11px; }
+.practice-resume-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 14px;
+}
+.practice-resume-btn { flex: 1; min-height: 46px; }
+.practice-next-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.practice-next-head .practice-eyebrow { margin-bottom: 0; }
+.practice-next-state {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: right;
+}
+.practice-next-main { display: flex; align-items: center; gap: 12px; }
+.practice-next h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.practice-next-reason {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.practice-empty h2 { margin: 0 0 6px; }
+.practice-cta { width: 100%; margin-top: 14px; min-height: 46px; }
+.practice-mixed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.practice-mixed h3 { margin: 3px 0; font-size: 15px; font-weight: 800; }
+.practice-mixed p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.practice-text {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.practice-text:disabled { color: var(--muted); opacity: 0.55; cursor: default; }
+@media (max-width: 480px) {
+  .practice-mixed { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 .practice-eyebrow {
   margin-bottom: 8px;
@@ -2676,26 +2859,6 @@ button.item-tile { cursor: pointer; }
 .practice-copy { min-width: 0; }
 .practice-name { font-size: 15px; font-weight: 800; line-height: 1.2; }
 .practice-line { margin-top: 2px; color: var(--muted); font-size: 10px; }
-.practice-start {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-top: 10px;
-  min-height: 46px;
-  padding: 0 14px;
-}
-.practice-start.is-alt {
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--primary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.practice-start.is-alt:disabled { opacity: 0.55; cursor: not-allowed; }
 .practice-more {
   display: block;
   width: 100%;
@@ -2757,8 +2920,6 @@ button.item-tile { cursor: pointer; }
   vertical-align: middle;
 }
 .practice-faces { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-.practice-locked { margin-top: 8px; }
-.practice-locked a { color: var(--primary); font-weight: 700; }
 /* The way back to the map now that the picker is gone. */
 .practice-browse { margin: 2px 0 0; text-align: center; }
 .practice-browse a { color: var(--muted); font-size: 11px; font-weight: 700; }
@@ -2782,11 +2943,6 @@ button.item-tile { cursor: pointer; }
 }
 
 /* An unfinished session held at the top of Practice. */
-.practice-card.is-resume {
-  border-color: var(--primary);
-  background: linear-gradient(135deg, var(--primary-soft), var(--surface) 72%);
-  box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm);
-}
 .practice-progress {
   height: 5px;
   margin-top: 10px;
@@ -2801,13 +2957,6 @@ button.item-tile { cursor: pointer; }
   background: var(--primary);
   transition: width 0.3s var(--ease);
 }
-.practice-resume-actions {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 10px;
-}
-.practice-resume-actions .practice-start { flex: 1; margin-top: 0; }
 .practice-discard {
   flex: none;
   min-height: 46px;
@@ -2824,7 +2973,7 @@ button.item-tile { cursor: pointer; }
   color: var(--no);
   border-color: var(--no-border);
 }
-.practice-card.is-resume > .practice-note { margin: 8px 0 0; }
+.practice-resume > .practice-note { margin: 8px 0 0; }
 .danger-btn { color: var(--no); border-color: var(--no-border); }
 .danger-btn:hover:not(:disabled) { background: var(--no-soft); }
 

@@ -410,9 +410,12 @@ export function PracticePage() {
   // ---- Render states --------------------------------------------------
   if (booting && !lesson && !current) {
     return (
-      <section className="card">
-        <h2>Getting your session ready…</h2>
-        <p className="muted">Picking the questions you need right now.</p>
+      <section className="practice-head practice-loading">
+        <div>
+          <span className="practice-eyebrow">Practice</span>
+          <h1>Getting your session ready…</h1>
+          <p className="practice-lead">Picking the questions you need right now.</p>
+        </div>
       </section>
     );
   }
@@ -432,16 +435,47 @@ export function PracticePage() {
 
   if (summary) {
     const pct = summary.answered > 0 ? Math.round((summary.correct / summary.answered) * 100) : 0;
+    const verdict =
+      summary.answered === 0
+        ? 'No answers yet'
+        : pct >= 80
+          ? 'Strong session'
+          : pct >= 50
+            ? 'Progress made'
+            : 'A tough set';
+    const average = summary.avgResponseMs > 0 ? `${(summary.avgResponseMs / 1000).toFixed(1)}s` : '—';
     return (
-      <section className="card">
-        <h2>Session complete</h2>
-        <div className="summary-score">{pct}%</div>
-        <p className="muted">
-          You answered <strong>{summary.correct}</strong> of <strong>{summary.answered}</strong> correctly
-          {focusName && <> in <strong>{focusName}</strong></>}.
-        </p>
+      <section className="practice-summary">
+        <header className="practice-summary-head">
+          <div>
+            <span className="practice-eyebrow">Session complete</span>
+            <h1>{verdict}</h1>
+            <p>
+              {summary.correct} of {summary.answered} right
+              {focusName ? ` · ${focusName}` : ''}.
+            </p>
+          </div>
+          <div className="practice-summary-score">
+            <b>{pct}%</b>
+            <span>accuracy</span>
+          </div>
+        </header>
+        <div className="practice-summary-stats">
+          <div>
+            <span>Right</span>
+            <b>{summary.correct}</b>
+          </div>
+          <div>
+            <span>Answers</span>
+            <b>{summary.answered}</b>
+          </div>
+          <div>
+            <span>Average</span>
+            <b>{average}</b>
+          </div>
+        </div>
         {summary.engine && <EngineSummary engine={summary.engine} />}
-        <div className="row">
+        <div className="practice-summary-actions">
           <button className="primary" onClick={() => begin('adaptive')}>
             {focusName ? `Practise ${focusName} again` : 'Practise again'}
           </button>
@@ -461,22 +495,32 @@ export function PracticePage() {
   }
 
   if (!sessionId) {
+    const resumeTopic = activeSession?.focusSkillId
+      ? topics.data?.topics.find((t) => t.skillId === activeSession.focusSkillId)
+      : undefined;
     return (
       <div className="dash practice-home">
-        <header className="dash-head dash-head-row">
-          <h1>Practice</h1>
+        <header className="practice-head">
+          <div>
+            <span className="practice-eyebrow">Practice</span>
+            <h1>What to do next</h1>
+            <p className="practice-lead">
+              One session at a time. The app picks the questions closest to slipping.
+            </p>
+          </div>
           <InfoButton
             title="Practice"
             info={{
               shows: 'How to resume a session you left, or start a new one.',
               read: (
                 <>
-                  If you left a session midway, it appears above these cards: resume it, or discard it first.{' '}
-                  <strong>Continue</strong> is the topic the app would pick next. <strong>All topics</strong> mixes
-                  due reviews, weak spots and new items from the topics you have opened.
+                  If you left a session midway, it appears at the top of this page: resume it, or discard
+                  it first. <strong>Next up</strong> is the topic the app would pick next.{' '}
+                  <strong>Mixed session</strong> draws due reviews, weak spots and new items from the topics
+                  you have opened.
                 </>
               ),
-              todo: 'Pick either; both start at once, with a lesson first if the topic is new.',
+              todo: 'Pick either; a new topic starts with its lesson first.',
             }}
           />
         </header>
@@ -486,11 +530,16 @@ export function PracticePage() {
         {topics.isError && <p className="error">Could not load topics.</p>}
 
         {activeSession && (
-          <section className="practice-card is-resume">
-            <div className="practice-eyebrow">Session in progress</div>
+          <section className="practice-resume">
+            <div className="practice-resume-top">
+              <span className="practice-eyebrow">Session in progress</span>
+              <span className="practice-resume-count">
+                {activeSession.answered} / {activeSession.questions.length}
+              </span>
+            </div>
             <div className="practice-topic">
-              {activeSession.focusSkillId && focusTopic ? (
-                <TopicMedal topic={focusTopic} />
+              {resumeTopic ? (
+                <TopicMedal topic={resumeTopic} />
               ) : (
                 <div className="practice-stack" aria-hidden="true">
                   <span>あ</span>
@@ -499,11 +548,10 @@ export function PracticePage() {
                 </div>
               )}
               <div className="practice-copy">
-                <div className="practice-name">{activeSession.focusName ?? 'Mixed session'}</div>
-                <div className="practice-line">
-                  {activeSession.answered} of {activeSession.questions.length} answered ·{' '}
-                  {Math.max(0, activeSession.questions.length - activeSession.answered)} left
-                </div>
+                <h2 className="practice-name">{activeSession.focusName ?? 'Mixed session'}</h2>
+                <p className="practice-line">
+                  {Math.max(0, activeSession.questions.length - activeSession.answered)} left · answers saved
+                </p>
               </div>
             </div>
             <div className="practice-progress" aria-hidden="true">
@@ -517,7 +565,7 @@ export function PracticePage() {
             </div>
             <div className="practice-resume-actions">
               <button
-                className="primary practice-start"
+                className="primary practice-resume-btn"
                 disabled={loading}
                 onClick={() => resume(activeSession)}
               >
@@ -541,20 +589,28 @@ export function PracticePage() {
           </section>
         )}
 
-        {recommended && (
-          <section className={`practice-card is-primary${activeSession ? ' is-paused' : ''}`}>
-            <div className="practice-eyebrow">{activeSession ? 'Next up' : 'Continue'}</div>
-            <div className="practice-topic">
+        {!activeSession && recommended && (
+          <section className="practice-next">
+            <div className="practice-next-head">
+              <span className="practice-eyebrow">Next up</span>
+              <span className="practice-next-state">{topicLine(recommended)}</span>
+            </div>
+            <div className="practice-next-main">
               <TopicMedal topic={recommended} />
-              <div className="practice-copy">
-                <div className="practice-name">{recommended.name}</div>
-                <div className="practice-line">{topicLine(recommended)}</div>
+              <div>
+                <h2>{recommended.name}</h2>
+                <p className="practice-next-reason">
+                  {recommended.uncovered
+                    ? 'A short lesson comes first, then the questions.'
+                    : recommended.dueCount > 0
+                      ? 'Starts with the items closest to slipping.'
+                      : 'A review to keep it from fading.'}
+                </p>
               </div>
             </div>
             <button
-              className="primary practice-start"
+              className="primary practice-cta"
               disabled={loading || sessionLocked}
-              title={activeSession ? 'Finish or discard the session above first' : undefined}
               onClick={() => void startTopic(recommended)}
             >
               {loading ? 'Starting…' : topicStartLabel(recommended)}
@@ -578,40 +634,47 @@ export function PracticePage() {
           </section>
         )}
 
-        <section className="practice-card">
-          <div className="practice-eyebrow">Or</div>
-          <div className="practice-topic">
-            <div className="practice-stack" aria-hidden="true">
-              <span>あ</span>
-              <span>ア</span>
-              <span>語</span>
-            </div>
-            <div className="practice-copy">
-              <div className="practice-name">All topics</div>
-              <div className="practice-line">
-                {uncoveredCount > 0
-                  ? memory.data
-                    ? `${memory.data.session.size} questions · drawn from ${uncoveredCount} topics`
-                    : `${uncoveredCount} topics opened`
-                  : 'Open a lesson to unlock'}
+        {!activeSession && !recommended && (
+          <section className="practice-next practice-empty">
+            <span className="practice-eyebrow">Start here</span>
+            <h2>Nothing to practise yet</h2>
+            <p className="practice-lead">
+              Open a topic and its first lesson to add words to your deck.
+            </p>
+            <button className="primary practice-cta" onClick={() => navigate('/progress/topics')}>
+              Browse topics →
+            </button>
+          </section>
+        )}
+
+        {!activeSession && uncoveredCount > 0 && (
+          <>
+            <section className="practice-mixed">
+              <div className="practice-mixed-copy">
+                <span className="practice-eyebrow">Or</span>
+                <h3>Mixed session</h3>
+                <p>
+                  {memory.data
+                    ? `${memory.data.session.size} questions · ${uncoveredCount} topics`
+                    : `${uncoveredCount} topics opened`}{' '}
+                  · due reviews, weak spots and new items
+                </p>
               </div>
-            </div>
-          </div>
-          <button
-            className="practice-start is-alt"
-            disabled={loading || sessionLocked || uncoveredCount === 0}
-            title={activeSession ? 'Finish or discard the session above first' : undefined}
-            onClick={() => void beginWith(null)}
-          >
-            {loading ? 'Starting…' : 'Start mixed session →'}
-          </button>
-          {uncoveredCount > 0 ? (
-            // One DOM, two layouts: on a wide screen CSS forces this open and
-            // hides the summary, so the mix shows by default; on a narrow
-            // phone it stays a tap-to-open disclosure.
+              <button
+                className="practice-text"
+                disabled={loading || sessionLocked}
+                onClick={() => void beginWith(null)}
+              >
+                {loading ? 'Starting…' : 'Start mixed →'}
+              </button>
+            </section>
+
+            {/* One DOM, two layouts: on a wide screen CSS forces this open and
+                hides the summary, so the mix shows by default; on a narrow
+                phone it stays a tap-to-open disclosure. */}
             <details className="practice-mix-fold" open>
               <summary className="practice-more">
-                Your next session <span aria-hidden="true">▾</span>
+                What&apos;s inside <span aria-hidden="true">▾</span>
               </summary>
               <div className="practice-detail">
                 {memory.isLoading && <p className="muted">Reading your mix…</p>}
@@ -637,14 +700,10 @@ export function PracticePage() {
                 )}
               </div>
             </details>
-          ) : (
-            <p className="practice-line practice-locked">
-              <Link to="/progress/topics">Open a lesson in Topics →</Link>
-            </p>
-          )}
-        </section>
+          </>
+        )}
 
-        {uncoveredCount > 0 && (
+        {!activeSession && recommended && (
           <p className="practice-browse">
             <Link to="/progress/topics">Browse all topics →</Link>
           </p>
@@ -681,10 +740,12 @@ export function PracticePage() {
 
   if (!current) {
     return (
-      <section className="card">
-        <p>No questions in this session.</p>
-        <button className="ghost" onClick={reset}>
-          Back
+      <section className="practice-next practice-empty">
+        <span className="practice-eyebrow">Practice</span>
+        <h2>No questions in this session</h2>
+        <p className="practice-lead">The plan came back empty. Start again from the Practice page.</p>
+        <button className="primary practice-cta" onClick={reset}>
+          Back to Practice
         </button>
       </section>
     );
