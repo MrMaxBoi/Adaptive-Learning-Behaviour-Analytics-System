@@ -119,7 +119,7 @@ export function AccuracyPage() {
   return (
     <div className="dash pillar acc-page">
       <Link to="/" className="back-link">
-        ← Dashboard
+        ← Home
       </Link>
       <header className="dash-head dash-head-row">
         <h1>Accuracy &amp; speed</h1>

@@ -36,11 +36,11 @@
 
   --radius: 14px;
   --radius-sm: 9px;
-  --maxw: 1180px;
+  --maxw: 1120px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Fluid sizing: scales with the viewport instead of jumping at breakpoints. */
-  --pad: clamp(14px, 3.5vw, 32px);
+  --pad: clamp(16px, 3.5vw, 32px);
   --gap: clamp(12px, 2vw, 18px);
   --card-pad: clamp(16px, 2.4vw, 24px);
   --tap: 44px; /* minimum touch target (WCAG 2.5.5) */
@@ -72,64 +72,18 @@ body {
 /* ========================= App frame ===================================== */
 .shell { min-height: 100vh; }
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 12px calc(var(--pad) + var(--safe-r)) 12px calc(var(--pad) + var(--safe-l));
-  padding-top: max(12px, env(safe-area-inset-top, 0px));
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.brand::before {
-  content: 'あ';
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--paper);
-  font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: none;
-}
-.nav { display: flex; gap: 20px; }
-.nav a {
-  color: var(--muted);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 8px 2px;
-  border-radius: 0;
-  transition: color 0.18s var(--ease);
-}
-.nav a:hover { color: var(--ink); background: transparent; }
-.nav a.active {
-  color: var(--ink);
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 1.5px;
-}
-.spacer { flex: 1; }
-
 .content {
   max-width: var(--maxw);
   margin: 0 auto;
   padding: clamp(18px, 3vw, 32px) calc(var(--pad) + var(--safe-r)) 64px calc(var(--pad) + var(--safe-l));
   animation: rise 0.4s var(--ease) both;
+}
+/* Pages that own their measure and top padding (Home) still get the shared bar
+   and tab bar, but no second container inside them. */
+.content-flush {
+  max-width: none;
+  padding: 0;
+  animation: none;
 }
 
 @keyframes rise {
@@ -1008,10 +962,6 @@ button:disabled { opacity: 0.55; cursor: default; }
 .tabbar { display: none; }
 
 @media (max-width: 639px) {
-  .topbar { gap: 12px; }
-  .nav-top { display: none; }
-  .brand-full { display: inline; font-size: 13px; }
-
   .tabbar {
     position: fixed;
     left: 0;
@@ -1023,8 +973,8 @@ button:disabled { opacity: 0.55; cursor: default; }
     grid-auto-columns: 1fr;
     height: calc(var(--tabbar-h) + var(--safe-b));
     padding: 6px calc(8px + var(--safe-r)) var(--safe-b) calc(8px + var(--safe-l));
-    background: var(--surface);
-    border-top: 1px solid var(--border);
+    background: var(--w-paper);
+    border-top: 1px solid var(--w-line);
   }
   .tabbar a {
     display: flex;
@@ -1039,11 +989,12 @@ button:disabled { opacity: 0.55; cursor: default; }
     font-size: 11px;
     font-weight: 700;
   }
-  .tabbar a.active { color: var(--primary); background: transparent; }
+  .tabbar a.active { color: var(--w-accent); background: transparent; }
   .tab-icon { display: grid; place-items: center; line-height: 0; }
   .tab-icon svg { display: block; }
 
   .content { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 24px); }
+  .content-flush { padding: 0 0 calc(var(--tabbar-h) + var(--safe-b) + 24px); }
 
   /* Practice: question on top, answers within thumb reach. */
   .card { border-radius: 14px; }

@@ -4,49 +4,62 @@ import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { Icon, type IconName } from './ui/Icon.js';
+import { TopBar } from './ui/index.js';
 
-const LINKS: Array<{ to: string; label: string; icon: IconName; end: boolean }> = [
-  { to: '/', label: 'Dashboard', icon: 'home', end: true },
+type NavItem = { to: string; label: string; icon: IconName; end: boolean };
+
+const LINKS: NavItem[] = [
+  { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/practice', label: 'Practice', icon: 'practice', end: false },
+  { to: '/progress/topics', label: 'Topics', icon: 'topics', end: false },
   { to: '/profile', label: 'Profile', icon: 'profile', end: false },
 ];
-const EDUCATOR_LINK = { to: '/educator', label: 'Class', icon: 'class' as IconName, end: false };
+const EDUCATOR_LINK: NavItem = { to: '/educator', label: 'Class', icon: 'class', end: false };
 
 /**
- * App frame. Tablets and desktops get a sticky top bar with pill links; phones
- * get a compact top bar plus a bottom tab bar within thumb reach (CSS decides
- * which nav is visible, so there is one source of links). Educators get an
- * extra Class link; the server enforces the role either way (NFR-05).
+ * One frame for every signed-in page, Home included. The warm TopBar is the
+ * only brand and the only nav: desktop and tablet get its text links, phones
+ * hide them and use the bottom tab bar with the same destinations.
+ *
+ * `flush` lets a page own its horizontal measure and top padding (Home already
+ * has its own inner container), while the bar and tab bar stay identical.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, flush = false }: { children: ReactNode; flush?: boolean }) {
   const api = useApi();
   const { pathname } = useLocation();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
   const links = me.data?.role === 'educator' ? [...LINKS, EDUCATOR_LINK] : LINKS;
-  // Pillar pages live under the dashboard, so keep its tab lit there.
-  const cls = (to: string) => ({ isActive }: { isActive: boolean }) =>
-    isActive || (to === '/' && pathname.startsWith('/progress')) ? 'active' : '';
+
+  // Memory, Accuracy and Habits have no tab of their own, so they roll up to
+  // Home. Topics is the one /progress route with its own tab.
+  const active = (to: string, matched: boolean) => {
+    if (to === '/') {
+      return (
+        pathname === '/' ||
+        (pathname.startsWith('/progress') && !pathname.startsWith('/progress/topics'))
+      );
+    }
+    if (to === '/progress/topics') return pathname.startsWith('/progress/topics');
+    return matched;
+  };
+  const linkClass = (l: NavItem) => ({ isActive }: { isActive: boolean }) =>
+    active(l.to, isActive) ? 'active' : '';
 
   return (
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-full">Adaptive Learning</span>
-        </div>
-        <nav className="nav nav-top" aria-label="Main">
-          {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={cls(l.to)}>
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="spacer" />
-        <UserButton afterSignOutUrl="/sign-in" />
-      </header>
-      <main className="content">{children}</main>
+    <div className="shell theme-warm">
+      <TopBar
+        home="/"
+        nav={links.map((l) => (
+          <NavLink key={l.to} to={l.to} end={l.end} className={linkClass(l)}>
+            {l.label}
+          </NavLink>
+        ))}
+        right={<UserButton afterSignOutUrl="/sign-in" />}
+      />
+      <main className={flush ? 'content content-flush' : 'content'}>{children}</main>
       <nav className="tabbar" aria-label="Main">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className={cls(l.to)}>
+          <NavLink key={l.to} to={l.to} end={l.end} className={linkClass(l)}>
             <span className="tab-icon" aria-hidden>
               <Icon name={l.icon} size={20} />
             </span>

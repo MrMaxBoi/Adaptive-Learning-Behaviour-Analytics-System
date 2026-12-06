@@ -28,8 +28,16 @@ export function App() {
           <>
             <SignedIn>
               <Routes>
-                {/* The Home brings its own warm top bar and takes the full viewport. */}
-                <Route path="/" element={<HomePage />} />
+                {/* Home uses the same frame; `flush` lets its own paper
+                    container own the width. */}
+                <Route
+                  path="/"
+                  element={
+                    <AppShell flush>
+                      <HomePage />
+                    </AppShell>
+                  }
+                />
                 {/* Reference page for the warm tokens and primitives. */}
                 <Route path="/design" element={<DesignPage />} />
                 <Route

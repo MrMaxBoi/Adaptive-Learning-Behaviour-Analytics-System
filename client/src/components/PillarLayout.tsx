@@ -24,7 +24,7 @@ export function PillarLayout({
   details,
   showComparison = true,
   verdictLayout = 'stack',
-  back = { to: '/', label: 'Dashboard' },
+  back = { to: '/', label: 'Home' },
   children,
 }: {
   title: string;

@@ -13,13 +13,16 @@
 /* -------------------------------- top bar -------------------------------- */
 
 .w-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   border-bottom: 1px solid var(--w-line);
   background: var(--w-paper);
 }
 .w-top-inner {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 calc(var(--pad, 24px) + var(--safe-r, 0px)) 0 calc(var(--pad, 24px) + var(--safe-l, 0px));
   height: 64px;
   display: flex;
   align-items: center;
@@ -72,6 +75,12 @@
   color: var(--w-ink);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.w-nav a.active {
+  color: var(--w-ink);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1.5px;
 }
 .w-top-right {
   margin-left: auto;
@@ -385,7 +394,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 639px) {
   .w-top-inner {
     flex-wrap: wrap;
     height: auto;
@@ -401,6 +410,17 @@
     gap: 16px;
   }
   .w-tag {
+    display: none;
+  }
+  /* Inside the app frame the phone nav is the tab bar, so the top bar stays a
+     single 56px row with the same brand, mark and avatar on every page. */
+  .shell .w-top-inner {
+    flex-wrap: nowrap;
+    height: 56px;
+    padding: 8px calc(var(--pad, 16px) + var(--safe-r, 0px)) 8px calc(var(--pad, 16px) + var(--safe-l, 0px));
+    gap: 12px;
+  }
+  .shell .w-nav {
     display: none;
   }
 }

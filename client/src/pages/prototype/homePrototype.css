@@ -21,7 +21,7 @@
   --moss-soft: var(--w-ok-soft);
   --error: var(--w-risk);
 
-  min-height: 100dvh;
+  min-height: 0;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--w-font-ui);
@@ -47,7 +47,7 @@
 .proto-inner {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 24px 56px;
+  padding: 0 calc(var(--pad) + var(--safe-r)) 56px calc(var(--pad) + var(--safe-l));
 }
 
 /* --------------------------- preview control --------------------------- */
@@ -441,7 +441,7 @@
 }
 @media (max-width: 720px) {
   .proto-inner {
-    padding: 0 16px 40px;
+    padding: 0 calc(var(--pad) + var(--safe-r)) 40px calc(var(--pad) + var(--safe-l));
   }
   .proto-head {
     margin-top: 22px;

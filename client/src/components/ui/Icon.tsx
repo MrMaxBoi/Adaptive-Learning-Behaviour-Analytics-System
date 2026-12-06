@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'home'
   | 'practice'
+  | 'topics'
   | 'profile'
   | 'class'
   | 'compare'
@@ -39,6 +40,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z" />
       <path d="M14 6l4 4" />
+    </>
+  ),
+  topics: (
+    <>
+      <path d="M4 6.5 9 4l6 2.5L20 4v13.5L15 20l-6-2.5L4 20V6.5z" />
+      <path d="M9 4v13.5M15 6.5V20" />
     </>
   ),
   profile: (

@@ -1,4 +1,3 @@
-import { UserButton } from '@clerk/clerk-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,7 +11,6 @@ import {
   InstrumentWeek,
   ReadoutCard,
   ReadoutGrid,
-  TopBar,
 } from '../components/ui/index.js';
 import {
   useAccuracy,
@@ -26,9 +24,9 @@ import {
 import './prototype/homePrototype.css';
 
 /**
- * The live Home. It is outside the legacy AppShell because it brings its own
- * top bar and full-bleed paper layout; the other pillars still use the shell
- * until they migrate. The plan and the coach are server-backed.
+ * The live Home. It runs inside the shared AppShell, so the brand, top nav and
+ * phone tab bar are the same as every other page; only the paper container is
+ * its own. The plan and the coach are server-backed.
  */
 
 function greeting(now = new Date()): string {
@@ -59,22 +57,6 @@ function timeAgo(iso: string): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
-function HomeTopBar() {
-  return (
-    <TopBar
-      home="/"
-      nav={
-        <>
-          <Link to="/practice">Practice</Link>
-          <Link to="/progress/topics">Topics</Link>
-          <Link to="/profile">Profile</Link>
-        </>
-      }
-      right={<UserButton afterSignOutUrl="/sign-in" />}
-    />
-  );
-}
-
 export function HomePage() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -99,8 +81,7 @@ export function HomePage() {
     today.isLoading
   ) {
     return (
-      <div className="theme-warm proto">
-        <HomeTopBar />
+      <div className="proto">
         <div className="proto-inner">
           <p className="proto-loading">Loading your briefing…</p>
         </div>
@@ -109,8 +90,7 @@ export function HomePage() {
   }
   if (!summary.data || !verdicts.data || !today.data) {
     return (
-      <div className="theme-warm proto">
-        <HomeTopBar />
+      <div className="proto">
         <div className="proto-inner">
           <p className="proto-loading">Could not load your home.</p>
         </div>
@@ -237,9 +217,7 @@ export function HomePage() {
   ];
 
   return (
-    <div className="theme-warm proto">
-      <HomeTopBar />
-
+    <div className="proto">
       <div className="proto-inner">
         <div className="proto-head">
           <div>
