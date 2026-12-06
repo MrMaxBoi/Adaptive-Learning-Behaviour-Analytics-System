@@ -545,16 +545,70 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .link-btn:hover:not(:disabled) { text-decoration: underline; transform: none; box-shadow: none; }
 
-.intro { text-align: center; }
-.intro-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.intro-summary { color: var(--muted); margin: 6px auto 4px; max-width: 520px; line-height: 1.5; }
-
-.intro-card {
-  margin: 18px auto 6px;
-  padding: 28px 20px 22px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+/* Topic intro: a short editorial lesson, one idea per card. */
+.practice-intro {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+  padding-bottom: 84px;
+}
+.practice-intro-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.practice-intro-head h1 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.practice-intro-summary {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.practice-intro-actions { display: flex; align-items: center; gap: 10px; flex: none; margin-left: auto; }
+.practice-intro-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.practice-intro-count {
+  flex: none;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.practice-intro-bar {
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  background: var(--border);
+}
+.practice-intro-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s var(--ease);
+}
+.practice-intro-card {
+  margin-top: 18px;
+  padding: 26px 8px 24px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
   touch-action: pan-y;
   user-select: none;
   animation: card-in 0.28s var(--ease) both;
@@ -563,33 +617,81 @@ button:disabled { opacity: 0.55; cursor: default; }
   from { opacity: 0; transform: translateX(14px); }
   to { opacity: 1; transform: none; }
 }
-.intro-display {
-  font-size: 88px;
-  line-height: 1.1;
-  font-weight: 700;
+.practice-intro-display {
   font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+  font-size: clamp(48px, 13vw, 96px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
-.intro-reading { font-size: 22px; font-weight: 700; color: var(--primary); margin-top: 6px; }
-.intro-meaning { font-size: 17px; font-weight: 600; margin-top: 4px; }
-.intro-tip { color: var(--muted); max-width: 440px; margin: 12px auto 14px; line-height: 1.5; }
-.speak-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 8px 14px; }
-
-/* Long words (はじめまして, ぎゅうにゅう) shrink to fit. */
-.intro-display:not(:empty) { overflow-wrap: anywhere; }
-@media (max-width: 520px) { .intro-display { font-size: 64px; } }
-
-.intro-dots { display: flex; justify-content: center; gap: 6px; margin: 14px 0 4px; }
-.intro-dots span {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--border-strong);
-  transition: width 0.2s var(--ease), background 0.2s var(--ease);
+.practice-intro-reading {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
-.intro-dots span.done { background: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
-.intro-dots span.on { width: 22px; background: var(--primary); }
-
-.intro-nav { justify-content: center; }
+.practice-intro-meaning {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.practice-intro-tip {
+  margin: 12px auto 0;
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.practice-intro-speak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.practice-intro-speak:hover { background: var(--surface-2); }
+.practice-intro-nav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar-h) + var(--safe-b));
+  z-index: 15;
+  width: min(680px, 100%);
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px calc(var(--pad) + var(--safe-r)) 10px calc(var(--pad) + var(--safe-l));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.practice-intro-nav .ghost { flex: none; min-height: 46px; }
+.practice-intro-nav .primary { flex: 1; min-height: 46px; }
+@media (min-width: 640px) {
+  .practice-intro-nav {
+    bottom: 0;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .practice-intro-display { font-size: 48px; }
+  .practice-intro-card { padding: 16px 8px; }
+}
 
 /* Locked "All topics" and new-lesson tags on the picker. */
 .topic-all.locked { opacity: 0.7; cursor: not-allowed; }
@@ -1125,8 +1227,6 @@ button:disabled { opacity: 0.55; cursor: default; }
   .options { grid-template-columns: 1fr 1fr; }
   .option { min-height: var(--tap); }
   .prompt { margin-bottom: 12px; }
-  .intro-display { font-size: 56px; }
-  .intro-card { padding: 16px; }
 }
 
 /* Large screens: a little more breathing room. */
@@ -3003,7 +3103,6 @@ button.item-tile { cursor: pointer; }
   border-color: var(--no-border);
   background: var(--no-soft);
 }
-.intro-head-actions { display: flex; align-items: center; gap: 6px; }
 
 /* ---------------------- accuracy & speed diagnosis ---------------------- */
 .acc-card {

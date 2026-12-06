@@ -1,5 +1,6 @@
 import type { SkillIntro } from '@fyp/shared';
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useJapaneseSpeech } from '../hooks/useJapaneseSpeech.js';
 import { Icon } from './ui/Icon.js';
 
@@ -8,6 +9,10 @@ import { Icon } from './ui/Icon.js';
  * moved with Next/Back, arrow keys or a swipe. Skip is always available, and
  * the last card hands straight off to practice: the exercises stay the point,
  * this is the 30-60 second warm-up that gives them context.
+ *
+ * Editorial layout rather than a card stack: a lesson header, one flat card
+ * with the word as the only large object, then a progress rule. The nav sits
+ * in a fixed dock above the tab bar so it is always in thumb reach.
  */
 export function IntroLesson({
   name,
@@ -30,6 +35,8 @@ export function IntroLesson({
   const [i, setI] = useState(0);
   const card = intro.cards[i]!;
   const last = i === intro.cards.length - 1;
+  const total = intro.cards.length;
+  const pct = Math.round(((i + 1) / Math.max(1, total)) * 100);
   const speech = useJapaneseSpeech();
 
   const go = useCallback(
@@ -62,12 +69,24 @@ export function IntroLesson({
   };
 
   return (
-    <section className="card intro" aria-roledescription="lesson">
-      <div className="intro-head">
-        <span className="pill">Lesson · {name}</span>
-        <div className="intro-head-actions">
-          <button type="button" className="link-btn" disabled={busy} onClick={onSkip}>
-            Skip to exercises
+    <section className="practice-intro" aria-roledescription="lesson">
+      <header className="practice-intro-head">
+        <div>
+          <span className="practice-eyebrow">
+            Lesson · {total} {total === 1 ? 'card' : 'cards'}
+          </span>
+          <h1>{name}</h1>
+          {intro.summary && <p className="practice-intro-summary">{intro.summary}</p>}
+        </div>
+        <div className="practice-intro-actions">
+          <button
+            type="button"
+            className="practice-text"
+            disabled={busy}
+            onClick={onSkip}
+            aria-label="Skip the lesson and start practising"
+          >
+            Skip
           </button>
           <button
             type="button"
@@ -80,26 +99,41 @@ export function IntroLesson({
             <Icon name="exit" size={17} />
           </button>
         </div>
+      </header>
+
+      <div className="practice-intro-progress">
+        <span className="practice-intro-count">
+          {String(i + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+        </span>
+        <div
+          className="practice-intro-bar"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={i + 1}
+          aria-label="Lesson progress"
+        >
+          <span style={{ width: `${pct}%` }} />
+        </div>
       </div>
-      {i === 0 && <p className="intro-summary">{intro.summary}</p>}
 
       <div
-        className="intro-card"
+        className="practice-intro-card"
         key={i}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         aria-live="polite"
       >
-        <div className="intro-display" lang="ja">
+        <div className="practice-intro-display" lang="ja">
           {card.display}
         </div>
-        <div className="intro-reading">{card.reading}</div>
-        {card.meaning && <div className="intro-meaning">{card.meaning}</div>}
-        <p className="intro-tip">{card.tip}</p>
+        <div className="practice-intro-reading">{card.reading}</div>
+        {card.meaning && <p className="practice-intro-meaning">{card.meaning}</p>}
+        <p className="practice-intro-tip">{card.tip}</p>
         {speech.available && (
           <button
             type="button"
-            className="ghost speak-btn"
+            className="practice-intro-speak"
             onClick={() => speech.speak(card.say ?? card.display)}
             aria-label={`Hear ${card.reading}`}
           >
@@ -108,26 +142,23 @@ export function IntroLesson({
         )}
       </div>
 
-      <div className="intro-dots" aria-hidden="true">
-        {intro.cards.map((_, k) => (
-          <span key={k} className={k === i ? 'on' : k < i ? 'done' : ''} />
-        ))}
-      </div>
-
-      <div className="row intro-nav">
-        <button type="button" className="ghost" disabled={i === 0} onClick={() => go(-1)}>
-          Back
-        </button>
-        {last ? (
-          <button type="button" className="primary" disabled={busy} onClick={onDone}>
-            {busy ? 'Starting…' : 'Start practising'}
+      {createPortal(
+        <div className="practice-intro-nav" role="group" aria-label="Lesson controls">
+          <button type="button" className="ghost" disabled={i === 0} onClick={() => go(-1)}>
+            Back
           </button>
-        ) : (
-          <button type="button" className="primary" onClick={() => go(1)}>
-            Next
-          </button>
-        )}
-      </div>
+          {last ? (
+            <button type="button" className="primary" disabled={busy} onClick={onDone}>
+              {busy ? 'Starting…' : 'Start practising →'}
+            </button>
+          ) : (
+            <button type="button" className="primary" onClick={() => go(1)}>
+              Next →
+            </button>
+          )}
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }
