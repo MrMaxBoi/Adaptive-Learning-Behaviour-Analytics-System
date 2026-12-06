@@ -1,43 +1,42 @@
 /*
- * Warm theme tokens. Scoped to `.theme-warm`: the app shell carries the class,
- * and every primitive under `components/ui` reads only these variables. The
- * legacy classes in styles.css mirror the same palette.
+ * Warm theme tokens. The palette itself lives once, in `styles.css :root`;
+ * this layer only gives it the `--w-*` names the primitives read, and adds the
+ * primitive type/space/radius scale. The app shell carries `.theme-warm`.
  *
  * The accent is indigo, not red. Red is reserved for risk and wrong answers.
  */
 
 .theme-warm {
-  /* surfaces */
-  --w-paper: #faf3e6;
-  --w-paper-2: #f1e6d4;
-  --w-surface: #fffdf7;
-  --w-ink: #241b16;
-  --w-muted: #7c6a5a;
-  --w-line: #e6d7c3;
-  --w-line-strong: #d3bfa6;
+  /* palette aliases -- one source of truth in styles.css */
+  --w-paper: var(--bg);
+  --w-paper-2: var(--surface-2);
+  --w-surface: var(--surface);
+  --w-ink: var(--text);
+  --w-muted: var(--muted);
+  --w-line: var(--border);
+  --w-line-strong: var(--border-strong);
 
-  /* meaning */
-  --w-accent: #2c4a6e;
-  --w-accent-soft: #e6eaf0;
-  --w-risk: #b23a22;
-  --w-risk-soft: #f6ded4;
-  --w-warn: #a8741a;
-  --w-warn-soft: #f3e6cc;
-  --w-ok: #4c6844;
-  --w-ok-soft: #e6ede0;
+  --w-accent: var(--primary);
+  --w-accent-soft: var(--primary-soft);
+  --w-risk: var(--no);
+  --w-risk-soft: var(--no-soft);
+  --w-warn: var(--warn);
+  --w-warn-soft: var(--warn-soft);
+  --w-ok: var(--ok);
+  --w-ok-soft: var(--ok-soft);
 
   /* type */
-  --w-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', ui-serif, serif;
-  --w-font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --w-font-display: var(--font-display);
+  --w-font-ui: var(--font-ui);
   --w-text-xs: 9px;
   --w-text-sm: 11px;
   --w-text-md: 13px;
   --w-text-lg: 17px;
   --w-display: 40px;
 
-  /* shape */
-  --w-radius: 12px;
-  --w-radius-sm: 8px;
+  /* shape -- the same radii as the live cards */
+  --w-radius: var(--radius);
+  --w-radius-sm: var(--radius-sm);
   --w-radius-pill: 999px;
 
   /* spacing */
