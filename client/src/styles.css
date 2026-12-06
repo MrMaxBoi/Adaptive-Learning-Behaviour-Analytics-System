@@ -1419,8 +1419,58 @@ button:disabled { opacity: 0.55; cursor: default; }
 .mem-legend::-webkit-scrollbar { display: none; }
 .mem-legend .mem-badge { white-space: nowrap; }
 
+/* The items board is the forgetting timeline, not another card. */
+.mem-board {
+  background: transparent;
+  border: 0;
+  border-top: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 10px 0 0;
+  box-shadow: none;
+}
+.mem-board:hover {
+  border-color: var(--ink);
+  transform: none;
+  box-shadow: none;
+}
+.mem-board .card-head { align-items: center; }
+.mem-board .card-head h3 { font-size: 9px; letter-spacing: 0.14em; }
+.mem-board .mem-legend { margin: 6px 0 0; }
+
+/* The verdict card's hero instrument. */
+.mem-health { display: grid; gap: 8px; width: 100%; max-width: 560px; }
+.mem-health-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mem-health-kicker { font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.mem-health-num { margin: 2px 0 0; display: flex; align-items: baseline; gap: 8px; }
+.mem-health-num b { font-family: var(--font-display); font-size: 44px; line-height: 0.9; font-weight: 600; letter-spacing: -0.04em; }
+.mem-health-num span { font-size: 11px; color: var(--muted); }
+.mem-health-side { margin: 0 0 4px; font-size: 10px; color: var(--muted); }
+.mem-health-bar { display: flex; height: 10px; gap: 1px; border-radius: 2px; overflow: hidden; background: var(--surface-2); }
+.mem-health-bar i { display: block; height: 100%; }
+.mem-health-bar .ok { background: var(--ok); }
+.mem-health-bar .warn { background: var(--warn); }
+.mem-health-bar .risk { background: var(--no); }
+.mem-health-empty { flex: 1; background: var(--surface-2); }
+.mem-health-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 10px; color: var(--muted); }
+.mem-health-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.mem-health-legend i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+
+.mem-empty { padding: 20px 0 8px; border-top: 1.5px solid var(--ink); }
+.mem-empty h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+.mem-empty p { margin: 0 0 16px; max-width: 62ch; color: var(--muted); }
+
 .mem-sec { padding: 12px 0 4px; border-top: 1px solid var(--border); margin-top: 10px; display: grid; gap: 10px; justify-items: start; }
 .mem-sec h4 { margin: 0; font-size: 14px; font-weight: 800; }
+.mem-sec h4::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
 .mem-sec-now h4 { color: var(--no); }
 .mem-sec-soon h4 { color: var(--warn); }
 .mem-sec-strong h4 { color: var(--ok); }

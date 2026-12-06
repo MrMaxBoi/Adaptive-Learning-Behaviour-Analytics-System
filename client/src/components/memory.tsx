@@ -1,4 +1,11 @@
-import type { AnswerGrade, MemoryBadge, MemoryItem, MemoryPageResponse, Stage } from '@fyp/shared';
+import type {
+  AnswerGrade,
+  MemoryBadge,
+  MemoryItem,
+  MemoryPageResponse,
+  Stage,
+  VerdictsResponse,
+} from '@fyp/shared';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
@@ -108,7 +115,7 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
   // Coming up and Holding strong start folded to one row of chips.
   const ROW = phone ? 3 : 6;
   return (
-    <section className="metric span-all mem-items">
+    <section className="metric span-all mem-items mem-board">
       <CardHead title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`} info={CARD_INFO['Your items']} />
       <BadgeLegend />
       {groups.map((g) => {
@@ -145,6 +152,54 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
         );
       })}
     </section>
+  );
+}
+
+/** The Memory page's hero: kept / seen, with the three health bands. */
+export function MemoryHealth({ verdict }: { verdict: VerdictsResponse['memory'] }) {
+  const h = verdict.health;
+  const total = h.strong + h.fading + h.atRisk;
+  return (
+    <div className="mem-health">
+      <div className="mem-health-top">
+        <div>
+          <span className="mem-health-kicker">Still holding</span>
+          <p className="mem-health-num">
+            <b>{verdict.kept}</b>
+            <span>of {verdict.seen}</span>
+          </p>
+        </div>
+        <p className="mem-health-side">
+          {verdict.learnedThisWeek} learned this week
+        </p>
+      </div>
+      <div
+        className="mem-health-bar"
+        role="img"
+        aria-label={`${h.strong} strong, ${h.fading} fading, ${h.atRisk} at risk`}
+      >
+        {total === 0 ? (
+          <i className="mem-health-empty" />
+        ) : (
+          <>
+            <i className="ok" style={{ flex: h.strong || 0.0001 }} />
+            <i className="warn" style={{ flex: h.fading || 0.0001 }} />
+            <i className="risk" style={{ flex: h.atRisk || 0.0001 }} />
+          </>
+        )}
+      </div>
+      <p className="mem-health-legend">
+        <span>
+          <i className="ok" /> {h.strong} strong
+        </span>
+        <span>
+          <i className="warn" /> {h.fading} fading
+        </span>
+        <span>
+          <i className="risk" /> {h.atRisk} at risk
+        </span>
+      </p>
+    </div>
   );
 }
 
