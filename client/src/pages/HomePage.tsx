@@ -21,7 +21,7 @@ import {
   useTopics,
   useVerdicts,
 } from './progress/queries.js';
-import './prototype/homePrototype.css';
+import './home.css';
 
 /**
  * The live Home. It runs inside the shared AppShell, so the brand, top nav and

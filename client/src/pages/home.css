@@ -1,6 +1,7 @@
 /*
- * Scoped styles for the throw-away home prototype. Every selector starts with
- * `.proto`, so importing this file changes nothing on the live pages.
+ * Scoped styles for the live Home. Every selector starts with `.proto` (a
+ * leftover name kept to avoid churning every rule), so the file cannot leak
+ * into another page.
  */
 
 .proto {
