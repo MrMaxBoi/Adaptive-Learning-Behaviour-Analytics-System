@@ -41,7 +41,7 @@ export function TopicDetailPage() {
   const isDue = (i: (typeof mine)[number]) => i.seen && i.dueInDays !== null && i.dueInDays <= 0;
   const dueItems = mine.filter(isDue).length;
   const selected = openId ? memory.data?.items.find((i) => i.conceptId === openId) ?? null : null;
-  const state = t.uncovered ? STATUS_LABEL[t.status] : 'New';
+  const state = t.uncovered ? STATUS_LABEL[t.status] : 'New lesson';
   // Always say where this topic stands for review: how much is seen, and
   // whether anything is due. This window is reached from the map and from the
   // mixed-session preview, so "what do I need here?" must be answerable.
@@ -61,18 +61,26 @@ export function TopicDetailPage() {
         ← {back.label}
       </Link>
 
-      <section className="topic-hero">
-        <TopicMedal topic={t} size="lg" />
-        <div className="topic-hero-main">
-          <h1>{t.name}</h1>
-          <div className="topic-hero-chips">
-            <span className={`topic-chip status-${t.status}`}>{state}</span>
-            {t.masteryPercent !== null && <span className="topic-chip">{t.masteryPercent}%</span>}
+      <header className="topic-head">
+        <div className="topic-head-main">
+          <TopicMedal topic={t} size="lg" />
+          <div className="topic-head-copy">
+            <span className="practice-eyebrow">Topic</span>
+            <h1>{t.name}</h1>
+            <p className="topic-meta">
+              <span className={`topic-status ${t.uncovered ? `status-${t.status}` : 'is-new'}`}>
+                <i aria-hidden="true" /> {state}
+              </span>
+              {t.masteryPercent !== null && (
+                <span>
+                  <b>{t.masteryPercent}%</b> remembered
+                </span>
+              )}
+              {seenLine && <span>{seenLine}</span>}
+            </p>
           </div>
-          {seenLine && <p className="topic-hero-line">{seenLine}</p>}
         </div>
         <InfoButton
-          className={`topic-info status-${t.status}`}
           icon={<TopicMedal topic={t} size="sm" />}
           title={t.name}
           info={{
@@ -91,11 +99,11 @@ export function TopicDetailPage() {
             todo: 'Press Practise. The app chooses the items and the order.',
           }}
         />
-      </section>
+      </header>
 
-      <div className="topic-actions">
+      <div className="topic-action">
         <button
-          className="primary"
+          className="primary topic-cta"
           onClick={() => navigate(openSession ? '/practice' : `/practice?focus=${t.skillId}&start=1`)}
         >
           {openSession ? 'Resume your session →' : topicStartLabel(t)}
@@ -109,10 +117,12 @@ export function TopicDetailPage() {
       )}
 
       <section className="topic-items">
-        <div className="ihead">
+        <header className="topic-items-head">
           <h2>Items</h2>
-          <span>{total}</span>
-        </div>
+          <span>
+            {total} {total === 1 ? 'item' : 'items'}
+          </span>
+        </header>
         {items.isLoading ? (
           <p className="muted">Loading…</p>
         ) : items.isError ? (
@@ -124,11 +134,17 @@ export function TopicDetailPage() {
               const due = isDue(i);
               const body = (
                 <>
-                  {due && <i className="item-due-dot" aria-hidden="true" />}
-                  <b>{i.display ?? i.label}</b>
+                  <span className="item-tile-top">
+                    <b>{i.display ?? i.label}</b>
+                    {due && <i className="item-due-dot" aria-hidden="true" />}
+                  </span>
                   <small>{i.display && i.display !== i.label ? i.label : i.skillName}</small>
                   <span className={`bar ${i.band ?? ''}`} aria-hidden="true">
                     <i style={{ width: `${i.recall ?? 0}%` }} />
+                  </span>
+                  <span className="item-tile-stats">
+                    <b>{i.seen ? `${i.recall ?? 0}%` : 'New'}</b>
+                    {i.seen && <em>recall</em>}
                   </span>
                 </>
               );
