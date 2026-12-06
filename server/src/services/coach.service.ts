@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import type { CoachNoteResponse, CoachPick, TodayPlan, TopicOption } from '@fyp/shared';
+import {
+  DEFAULT_SESSION_SIZE,
+  type CoachNoteResponse,
+  type CoachPick,
+  type TodayPlan,
+  type TopicOption,
+} from '@fyp/shared';
 import {
   attempts as attemptsRepo,
   coachNotes as notesRepo,
@@ -85,7 +91,10 @@ export function buildCoachNote(i: CoachInput): {
       label: `Review ${i.reviewTopic.name}`,
       meta: `${i.reviewTopic.due} due`,
       why: `${i.reviewTopic.due} items in ${i.reviewTopic.name} are due today.`,
-      minutes: Math.max(2, Math.ceil((i.reviewTopic.due * 9) / 60)),
+      minutes: Math.max(
+        2,
+        Math.ceil((Math.min(i.reviewTopic.due, DEFAULT_SESSION_SIZE) * 9) / 60),
+      ),
     });
   } else if (i.due > 0) {
     picks.push({
@@ -94,7 +103,7 @@ export function buildCoachNote(i: CoachInput): {
       label: 'Clear the review queue',
       meta: `${i.due} due`,
       why: `${i.due} reviews are waiting across your opened topics.`,
-      minutes: Math.max(2, Math.ceil((i.due * 9) / 60)),
+      minutes: Math.max(2, Math.ceil((Math.min(i.due, DEFAULT_SESSION_SIZE) * 9) / 60)),
     });
   }
 
@@ -103,7 +112,7 @@ export function buildCoachNote(i: CoachInput): {
       kind: 'lesson',
       skillId: i.lesson.skillId,
       label: `Learn ${i.lesson.name}`,
-      meta: `${i.lesson.questions} questions`,
+      meta: `≈ ${i.lesson.minutes} min`,
       why: 'The next unopened topic on your map.',
       minutes: i.lesson.minutes,
     });

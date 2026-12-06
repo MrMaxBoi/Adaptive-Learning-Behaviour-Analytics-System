@@ -640,6 +640,8 @@ describe('home data', () => {
     expect(body.overdue).toBeLessThanOrEqual(body.due);
     // The state is the machine: reviews exactly when something is due.
     expect(body.state === 'reviews').toBe(body.due > 0);
+    expect(body.plannedReviews).toBeLessThanOrEqual(body.due);
+    expect(body.plannedReviews).toBeLessThanOrEqual(10);
     if (body.due === 0) expect(body.estimateMinutes).toBe(0);
     if (body.lesson) {
       expect(body.lesson.questions).toBeLessThanOrEqual(5);

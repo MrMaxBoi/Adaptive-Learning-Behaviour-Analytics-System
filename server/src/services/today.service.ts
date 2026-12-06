@@ -1,4 +1,5 @@
 import type { TodayPlan } from '@fyp/shared';
+import { DEFAULT_SESSION_SIZE } from '@fyp/shared';
 import { getSummary } from './dashboard.service.js';
 import { listTopics } from './practice.service.js';
 
@@ -54,7 +55,13 @@ export async function getTodayPlan(
 
   const medianMs = summary.responseTime.data.at(-1)?.value ?? 4_000;
   const perReview = Math.max(medianMs, REVIEW_FLOOR_MS) + FEEDBACK_MS;
-  const estimateMinutes = due ? Math.max(2, Math.ceil((due * perReview) / 60_000)) : 0;
+  // A practice session takes at most DEFAULT_SESSION_SIZE questions. The hero
+  // shows the true backlog (`due`) but the button and minutes must describe
+  // what this session will actually do.
+  const plannedReviews = Math.min(due, DEFAULT_SESSION_SIZE);
+  const estimateMinutes = plannedReviews
+    ? Math.max(2, Math.ceil((plannedReviews * perReview) / 60_000))
+    : 0;
 
   const state: TodayPlan['state'] =
     due > 0 ? 'reviews' : lesson ? 'lesson' : doneToday > 0 ? 'done' : 'rest';
@@ -62,6 +69,7 @@ export async function getTodayPlan(
   return {
     state,
     due,
+    plannedReviews,
     overdue,
     doneToday,
     estimateMinutes,

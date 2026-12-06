@@ -298,6 +298,8 @@ export type DashboardSummaryResponse = z.infer<typeof DashboardSummaryResponse>;
 export const TodayPlan = z.object({
   state: z.enum(['reviews', 'lesson', 'done', 'rest']),
   due: z.number().int().nonnegative(),
+  /** How many of `due` this session will actually take (the session cap). */
+  plannedReviews: z.number().int().nonnegative(),
   overdue: z.number().int().nonnegative(),
   doneToday: z.number().int().nonnegative(),
   /** Whole minutes for the review stage; 0 when nothing is due. */

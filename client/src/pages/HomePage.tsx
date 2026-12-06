@@ -124,6 +124,7 @@ export function HomePage() {
   const list = topics.data?.topics ?? [];
   const state = plan.state;
   const due = plan.due;
+  const plannedReviews = plan.plannedReviews;
   const doneToday = plan.doneToday;
   const streak = plan.streakDays;
   const reviewMinutes = plan.estimateMinutes;
@@ -278,18 +279,23 @@ export function HomePage() {
                   <span>
                     reviews due
                     <br />
-                    <em>≈ {reviewMinutes} min</em>
+                    <em>
+                      {plannedReviews < due
+                        ? `${plannedReviews} of ${due} in this session`
+                        : `all ${due} in this session`}{' '}
+                      · ≈ {reviewMinutes} min
+                    </em>
                   </span>
                 </div>
                 <Button to="/practice" block className="proto-today-cta">
-                  Start {due} reviews →
+                  Start {plannedReviews} reviews →
                 </Button>
                 <div className="proto-secondary">
                   <Link to="/progress/memory">See what&apos;s due</Link>
                   {lesson ? (
                     <>
                       {' '}
-                      · then <b>{lesson.name}</b> · {lesson.questions} questions
+                      · then <b>{lesson.name}</b>
                     </>
                   ) : (
                     <>
@@ -305,8 +311,7 @@ export function HomePage() {
               <>
                 <h2 className="proto-h2">{lesson?.name ?? 'A new topic'}</h2>
                 <p className="proto-sub">
-                  A new topic
-                  {lesson ? ` · ${lesson.questions} questions · ≈ ${lesson.minutes} min` : ''}
+                  A new topic{lesson ? ` · ≈ ${lesson.minutes} min` : ''}
                 </p>
                 <Button
                   to={lesson ? `/progress/topics/${lesson.id}` : '/progress/topics'}
