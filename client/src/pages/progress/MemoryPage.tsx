@@ -47,6 +47,7 @@ export function MemoryPage() {
         title="Memory"
         titleExtra={hasItems ? <HowItWorksButton onClick={() => setEngineStep(0)} /> : undefined}
         verdict={verdict}
+        showComparison={false}
         verdictVisual={hasItems ? <MemoryHealth verdict={verdict} /> : undefined}
         explain={
           <p>

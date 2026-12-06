@@ -423,7 +423,12 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
       <WhyPair
         label={item.why}
         because={<>{dots(tries)}<span className="why-sm">your last {tries.length} tries</span></>}
-        so={big(`↻ ${days(item.gapDays)}`, 'keeps it close')}
+        so={big(
+          <span className="why-inline">
+            <Icon name="refresh" size={16} /> {days(item.gapDays)}
+          </span>,
+          'keeps it close',
+        )}
       />
     );
   }
@@ -433,7 +438,12 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
       <WhyPair
         label={item.why}
         because={<><DueBar recall={item.recall} colour="var(--no)" /><span className="why-sm">{item.recall}% · seen {since === 0 ? 'today' : `${days(since)} ago`}</span></>}
-        so={big('⏰ Today', overdue ? `overdue ${days(overdue)}` : 'before it fades')}
+        so={big(
+          <span className="why-inline">
+            <Icon name="clock" size={16} /> Today
+          </span>,
+          overdue ? `overdue ${days(overdue)}` : 'before it fades',
+        )}
       />
     );
   }
@@ -443,7 +453,12 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
       <WhyPair
         label={item.why}
         because={<><DueBar recall={item.recall} colour="var(--warn)" /><span className="why-sm">{item.recall}% · fading slowly</span></>}
-        so={big(`📅 ${item.dueAt ? weekday(item.dueAt) : '—'}`, `in ${days(inDays)}`)}
+        so={big(
+          <span className="why-inline">
+            <Icon name="calendar" size={16} /> {item.dueAt ? weekday(item.dueAt) : '—'}
+          </span>,
+          `in ${days(inDays)}`,
+        )}
       />
     );
   }

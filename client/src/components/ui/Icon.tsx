@@ -22,7 +22,8 @@ export type IconName =
   | 'question'
   | 'eye'
   | 'book'
-  | 'arrow';
+  | 'arrow'
+  | 'refresh';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -93,6 +94,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   arrow: <path d="M4 12h15M13 6l6 6-6 6" />,
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 1 0-2.3 6.4" />
+      <path d="M20 4.5V11h-6.5" />
+    </>
+  ),
 };
 
 export function Icon({
