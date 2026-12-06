@@ -15,8 +15,6 @@ import type {
   ItemsResponse,
   MemoryPageResponse,
   MeResponse,
-  NextUpResponse,
-  ProjectionResponse,
   StrategyName,
   SubmitAnswerResponse,
   TodayPlan,
@@ -147,9 +145,8 @@ export function makeApi(getToken: GetToken) {
       }),
 
     getSummary: () => request<DashboardSummaryResponse>(getToken, '/dashboard/summary'),
-    getNextUp: () => request<NextUpResponse>(getToken, '/dashboard/next-up'),
+    // Kept for the FR-55 surface: the server endpoint is ready, the Home does not show it yet.
     getInsight: () => request<InsightResponse>(getToken, '/dashboard/insight'),
-    getProjection: () => request<ProjectionResponse>(getToken, '/dashboard/projection'),
     getItems: () => request<ItemsResponse>(getToken, '/dashboard/items'),
     getMemory: () => request<MemoryPageResponse>(getToken, '/dashboard/memory'),
     getAccuracy: () => request<AccuracyDiagnosisResponse>(getToken, '/dashboard/accuracy'),

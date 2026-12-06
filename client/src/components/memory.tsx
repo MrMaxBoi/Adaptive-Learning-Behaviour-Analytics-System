@@ -12,6 +12,7 @@ import { CARD_INFO } from './cardInfo.js';
 import { CardHead } from './MetricCard.js';
 import { Modal } from './Modal.js';
 import { Icon, type IconName } from './ui/Icon.js';
+import { InstrumentSpark } from './ui/index.js';
 
 /**
  * Memory page building blocks. One badge set is used everywhere on the page
@@ -188,7 +189,13 @@ export function ItemGroups({
 }
 
 /** The Memory page's hero: kept / seen, with the three health bands. */
-export function MemoryHealth({ verdict }: { verdict: VerdictsResponse['memory'] }) {
+export function MemoryHealth({
+  verdict,
+  trend,
+}: {
+  verdict: VerdictsResponse['memory'];
+  trend?: { values: number[]; sentence: string };
+}) {
   const h = verdict.health;
   const total = h.strong + h.fading + h.atRisk;
   return (
@@ -231,6 +238,13 @@ export function MemoryHealth({ verdict }: { verdict: VerdictsResponse['memory'] 
           <i className="risk" /> {h.atRisk} at risk
         </span>
       </p>
+      {trend && trend.values.length > 1 && (
+        <div className="mem-health-trend">
+          <span className="mem-health-kicker">Retention over time</span>
+          <InstrumentSpark values={trend.values} />
+          {trend.sentence && <p className="mem-health-trend-note">{trend.sentence}</p>}
+        </div>
+      )}
     </div>
   );
 }

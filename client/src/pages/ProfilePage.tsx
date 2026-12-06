@@ -49,6 +49,8 @@ export function ProfilePage() {
         qc.invalidateQueries({ queryKey: ['me'] }),
         qc.invalidateQueries({ queryKey: ['summary'] }),
         qc.invalidateQueries({ queryKey: ['verdicts'] }),
+        // The goal is part of the Today plan; refresh it so Home shows the new target.
+        qc.invalidateQueries({ queryKey: ['today'] }),
       ]);
       setStatus({ kind: 'ok', text: 'Saved.' });
     } catch (err) {

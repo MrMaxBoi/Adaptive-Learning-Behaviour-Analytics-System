@@ -1416,6 +1416,16 @@ button:disabled { opacity: 0.55; cursor: default; }
 .mem-health-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: var(--fs-10); color: var(--muted); }
 .mem-health-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .mem-health-legend i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.mem-health-trend {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.mem-health-trend .w-spark { height: 26px; }
+.mem-health-trend-note { margin: 0; color: var(--muted); font-size: var(--fs-10); line-height: 1.45; }
 
 .mem-empty { padding: 20px 0 8px; border-top: 1.5px solid var(--ink); }
 .mem-empty h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }

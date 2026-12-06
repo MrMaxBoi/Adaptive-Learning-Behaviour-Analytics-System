@@ -302,6 +302,8 @@ export const TodayPlan = z.object({
   plannedReviews: z.number().int().nonnegative(),
   overdue: z.number().int().nonnegative(),
   doneToday: z.number().int().nonnegative(),
+  /** The learner's saved daily target, or null when none is set (FR-03). */
+  dailyGoal: z.number().int().positive().nullable(),
   /** Whole minutes for the review stage; 0 when nothing is due. */
   estimateMinutes: z.number().int().nonnegative(),
   streakDays: z.number().int().nonnegative(),

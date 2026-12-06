@@ -1,5 +1,6 @@
 import type { TodayPlan } from '@fyp/shared';
 import { DEFAULT_SESSION_SIZE } from '@fyp/shared';
+import { users as usersRepo } from '../repositories/index.js';
 import { getSummary } from './dashboard.service.js';
 import { listTopics } from './practice.service.js';
 
@@ -21,11 +22,13 @@ export async function getTodayPlan(
   now = new Date(),
   timeZone?: string,
 ): Promise<TodayPlan> {
-  const [summary, topicsResponse] = await Promise.all([
+  const [summary, topicsResponse, user] = await Promise.all([
     getSummary(userId, now, timeZone),
     listTopics(userId, now),
+    usersRepo.findById(userId),
   ]);
   const topics = topicsResponse.topics;
+  const dailyGoal = (user as { dailyGoal?: number | null } | null)?.dailyGoal ?? null;
 
   const dueToday = summary.revisionProgress.data.dueToday;
   const overdue = summary.revisionProgress.data.overdue;
@@ -72,6 +75,7 @@ export async function getTodayPlan(
     plannedReviews,
     overdue,
     doneToday,
+    dailyGoal,
     estimateMinutes,
     streakDays,
     reviewTopic: reviewTopic

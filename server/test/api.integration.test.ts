@@ -637,6 +637,8 @@ describe('home data', () => {
     expect(res.status).toBe(200);
     const body = TodayPlan.parse(res.body);
     expect(['reviews', 'lesson', 'done', 'rest']).toContain(body.state);
+    // The profile goal is carried into the one daily plan (FR-03).
+    expect(body.dailyGoal).toBe(20);
     expect(body.overdue).toBeLessThanOrEqual(body.due);
     // The state is the machine: reviews exactly when something is due.
     expect(body.state === 'reviews').toBe(body.due > 0);

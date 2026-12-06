@@ -325,6 +325,26 @@ export function HomePage() {
                 <div className="proto-secondary">Come back tomorrow; reviews will be waiting.</div>
               </>
             )}
+
+            {plan.dailyGoal !== null && (
+              <div className={`proto-goal${doneToday >= plan.dailyGoal ? ' is-met' : ''}`}>
+                <div className="proto-goal-top">
+                  <span className="proto-goal-label">
+                    {doneToday >= plan.dailyGoal ? 'Daily goal met' : 'Daily goal'}
+                  </span>
+                  <span className="proto-goal-num">
+                    <b>{doneToday}</b> of {plan.dailyGoal} today
+                  </span>
+                </div>
+                <span className="proto-goal-bar" aria-hidden="true">
+                  <i
+                    style={{
+                      width: `${Math.min(100, Math.round((doneToday / plan.dailyGoal) * 100))}%`,
+                    }}
+                  />
+                </span>
+              </div>
+            )}
           </section>
 
           <section className="proto-coach">
@@ -439,8 +459,7 @@ export function HomePage() {
         </section>
 
         <p className="proto-foot">
-          Live home · the plan and the coach are server-backed. The coach is rules-based for now;
-          persistence and the regeneration cap are in place.
+          Live home · the plan and the coach are built from your own practice data.
         </p>
       </div>
     </div>

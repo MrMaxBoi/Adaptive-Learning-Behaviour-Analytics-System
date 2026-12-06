@@ -13,17 +13,9 @@ export function useTopics() {
   const api = useApi();
   return useQuery({ queryKey: ['topics'], queryFn: () => api.getTopics() });
 }
-export function useProjection() {
-  const api = useApi();
-  return useQuery({ queryKey: ['projection'], queryFn: () => api.getProjection() });
-}
 export function useItems() {
   const api = useApi();
   return useQuery({ queryKey: ['items'], queryFn: () => api.getItems() });
-}
-export function useNextUp() {
-  const api = useApi();
-  return useQuery({ queryKey: ['next-up'], queryFn: () => api.getNextUp() });
 }
 export function useMe() {
   const api = useApi();

@@ -221,6 +221,45 @@
   color: var(--ink);
 }
 
+/* Daily goal (FR-03): the Profile target, carried into today's plan. */
+.proto-goal {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.proto-goal-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.proto-goal-label {
+  color: var(--muted);
+  font-size: var(--fs-9);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.proto-goal.is-met .proto-goal-label { color: var(--moss); }
+.proto-goal-num { color: var(--muted); font-size: var(--fs-10); font-weight: 700; }
+.proto-goal-num b { color: var(--ink); font-weight: 800; }
+.proto-goal-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.proto-goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--moss);
+  transition: width 0.3s var(--ease);
+}
+
 /* -------------------------------- coach -------------------------------- */
 
 .proto-coach {

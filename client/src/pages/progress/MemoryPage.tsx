@@ -11,7 +11,7 @@ import {
   MemoryTable,
 } from '../../components/memory.js';
 import { RaceCard, RaceStepper } from '../../components/race.js';
-import { useMemory, useVerdicts } from './queries.js';
+import { useMemory, useSummary, useVerdicts } from './queries.js';
 
 /**
  * Memory pillar, recomposed around the forgetting timeline:
@@ -24,6 +24,7 @@ export function MemoryPage() {
   const navigate = useNavigate();
   const memory = useMemory();
   const verdicts = useVerdicts();
+  const summary = useSummary();
   const [openId, setOpenId] = useState<string | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
   const [engineStep, setEngineStep] = useState<number | null>(null);
@@ -48,7 +49,21 @@ export function MemoryPage() {
         titleExtra={hasItems ? <HowItWorksButton onClick={() => setEngineStep(0)} /> : undefined}
         verdict={verdict}
         showComparison={false}
-        verdictVisual={hasItems ? <MemoryHealth verdict={verdict} /> : undefined}
+        verdictVisual={
+          hasItems ? (
+            <MemoryHealth
+              verdict={verdict}
+              trend={
+                summary.data?.retentionTrend
+                  ? {
+                      values: summary.data.retentionTrend.data.map((d) => d.value),
+                      sentence: summary.data.retentionTrend.sentence,
+                    }
+                  : undefined
+              }
+            />
+          ) : undefined
+        }
         explain={
           <p>
             Memory is about what is still there. Every item you have met is grouped by what it needs
