@@ -4,25 +4,27 @@
  */
 
 .proto {
-  --paper: #faf3e6;
-  --paper-2: #f1e6d4;
-  --card: #fffdf7;
-  --ink: #241b16;
-  --muted: #7c6a5a;
-  --rule: #e6d7c3;
-  --rule-strong: #d3bfa6;
-  --accent: #2c4a6e;
-  --risk: #b23a22;
-  --ochre: #a8741a;
-  --ochre-soft: #f3e6cc;
-  --moss: #4c6844;
-  --moss-soft: #e6ede0;
-  --error: #8e1f1a;
+  /* Alias the warm tokens for this page's bespoke hero and coach rules. The
+     deck and its instruments now come from components/ui. */
+  --paper: var(--w-paper);
+  --paper-2: var(--w-paper-2);
+  --card: var(--w-surface);
+  --ink: var(--w-ink);
+  --muted: var(--w-muted);
+  --rule: var(--w-line);
+  --rule-strong: var(--w-line-strong);
+  --accent: var(--w-accent);
+  --risk: var(--w-risk);
+  --ochre: var(--w-warn);
+  --ochre-soft: var(--w-warn-soft);
+  --moss: var(--w-ok);
+  --moss-soft: var(--w-ok-soft);
+  --error: var(--w-risk);
 
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--w-font-ui);
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -33,95 +35,15 @@
 .proto *::after {
   box-sizing: border-box;
 }
-.proto a {
+.proto :where(a) {
   color: inherit;
   text-decoration: none;
 }
-.proto button {
+.proto :where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-.proto :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.proto-display {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', ui-serif, serif;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
-/* ------------------------------- top bar ------------------------------- */
-
-.proto-top {
-  border-bottom: 1px solid var(--rule);
-  background: var(--paper);
-}
-.proto-top-inner {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 24px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.proto-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-}
-.proto-mark {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--paper);
-  font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-}
-.proto-tag {
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.proto-nav {
-  display: flex;
-  gap: 20px;
-  margin-left: 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.proto-nav a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.proto-exit {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  border-bottom: 1px solid var(--rule-strong);
-  padding-bottom: 2px;
-}
-.proto-exit:hover {
-  color: var(--ink);
-}
-
 .proto-inner {
   max-width: 1120px;
   margin: 0 auto;
@@ -278,20 +200,8 @@
   font-size: 12px;
   color: var(--muted);
 }
-.proto-btn {
-  display: flex;
-  justify-content: center;
-  width: 100%;
+.proto-today-cta {
   margin-top: auto;
-  padding: 11px 16px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--paper) !important;
-  font-size: 12px;
-  font-weight: 800;
-}
-.proto-btn:hover {
-  background: color-mix(in srgb, var(--ink) 88%, var(--accent));
 }
 .proto-secondary {
   width: 100%;
@@ -489,205 +399,10 @@
   text-transform: uppercase;
   color: var(--muted);
 }
-.proto-deck-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.proto-deck .w-readout-grid {
   margin-top: 10px;
 }
-.proto-card {
-  display: flex;
-  flex-direction: column;
-  min-height: 176px;
-  padding: 14px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
-  transition: border-color 0.12s ease;
-}
-.proto-card:hover {
-  border-color: var(--rule-strong);
-}
-.proto-card-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.proto-card-idx {
-  font-size: 8px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.proto-card-name {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.proto-card-status {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 7.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.proto-card-status i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.proto-card-status.act {
-  color: var(--accent);
-}
-.proto-card-status.watch {
-  color: var(--ochre);
-}
-.proto-card-status.good {
-  color: var(--moss);
-}
-.proto-card-status.new {
-  color: var(--muted);
-}
-.proto-card-val {
-  margin-top: 13px;
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', ui-serif, serif;
-  font-size: 40px;
-  line-height: 0.88;
-  font-weight: 600;
-  letter-spacing: -0.045em;
-}
-.proto-card-val small {
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--muted);
-}
-.proto-card-unit {
-  margin-top: 3px;
-  font-size: 10px;
-  color: var(--muted);
-}
-.proto-card-qual {
-  margin-top: 7px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.proto-card-neg {
-  color: var(--risk);
-}
-.proto-card-ok {
-  color: var(--moss);
-}
-.proto-card-inst {
-  /* One fixed instrument bay per card, with a shared width cap, so the bar,
-     the matrix, the line and the week squares share a centre on every card
-     instead of hugging the bottom at different heights. */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: auto;
-  height: 88px;
-}
-.proto-card-inst > * {
-  width: 100%;
-  max-width: 260px;
-  margin-inline: auto;
-}
-.proto-deck-bar {
-  display: flex;
-  height: 10px;
-  gap: 1px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--paper-2);
-}
-.proto-deck-bar i {
-  display: block;
-  height: 100%;
-}
-.proto-deck-bar .moss {
-  background: var(--moss);
-}
-.proto-deck-bar .ochre {
-  background: var(--ochre);
-}
-.proto-deck-bar .risk {
-  background: var(--risk);
-}
-.proto-matrix {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 3px;
-  width: 100%;
-}
-.proto-matrix i {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 2px;
-  border: 1px solid var(--rule-strong);
-}
-.proto-matrix i.m {
-  background: var(--moss);
-  border-color: var(--moss);
-}
-.proto-matrix i.o {
-  background: var(--ochre);
-  border-color: var(--ochre);
-}
-.proto-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-}
-.proto-week i {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 3px;
-  border: 1px solid var(--rule-strong);
-}
-.proto-week i.f {
-  background: var(--moss);
-  border-color: var(--moss);
-}
-.proto-spark {
-  display: block;
-  width: 100%;
-  height: 22px;
-}
-@media (min-width: 900px) {
-  .proto-deck-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .proto-card {
-    min-height: 184px;
-  }
-}
-@media (max-width: 400px) {
-  .proto-card {
-    min-height: 162px;
-    padding: 12px;
-  }
-  .proto-card-val {
-    font-size: 30px;
-  }
-  .proto-card-val small {
-    font-size: 15px;
-  }
-}
-@media (max-width: 359px) {
-  .proto-deck-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* The readout cards and instruments live in components/ui. */
 
 /* -------------------------------- footer -------------------------------- */
 
@@ -720,16 +435,6 @@
   }
 }
 @media (max-width: 720px) {
-  .proto-top-inner {
-    padding: 0 16px;
-    gap: 12px;
-  }
-  .proto-nav {
-    display: none;
-  }
-  .proto-tag {
-    display: none;
-  }
   .proto-inner {
     padding: 0 16px 40px;
   }

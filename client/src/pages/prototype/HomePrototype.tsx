@@ -3,6 +3,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { VerdictStatus } from '@fyp/shared';
 import {
+  Button,
+  InstrumentBar,
+  InstrumentMatrix,
+  InstrumentSpark,
+  InstrumentWeek,
+  ReadoutCard,
+  ReadoutGrid,
+  TopBar,
+} from '../../components/ui/index.js';
+import {
   useAccuracy,
   useMe,
   useSummary,
@@ -21,13 +31,6 @@ import './homePrototype.css';
  * control exists only so all three Today states can be reviewed without
  * waiting for real reviews to clear.
  */
-
-const STATUS: Record<VerdictStatus, string> = {
-  good: 'Good',
-  watch: 'Watch',
-  act: 'Act',
-  new: 'New',
-};
 
 type Preview = 'auto' | 'reviews' | 'lesson' | 'done';
 type TodayState = Exclude<Preview, 'auto'>;
@@ -203,7 +206,6 @@ export function HomePrototypePage() {
   // ---- Ledger ------------------------------------------------------------
   const totalMemory = v.memory.health.strong + v.memory.health.fading + v.memory.health.atRisk;
   const holding = v.memory.health.strong + v.memory.health.fading;
-  const pct = (n: number) => (totalMemory ? Math.round((n / totalMemory) * 100) : 0);
   const opened = list.filter((t) => t.uncovered).length;
   const mastered = list.filter((t) => t.status === 'mastered').length;
   const activeDays = v.habits.activeDays7;
@@ -231,16 +233,18 @@ export function HomePrototypePage() {
       unit: 'holding',
       qualifier:
         v.memory.health.atRisk > 0 ? (
-          <span className="proto-card-neg">{v.memory.health.atRisk} slipping</span>
+          <span className="neg">{v.memory.health.atRisk} slipping</span>
         ) : (
-          <span className="proto-card-ok">nothing slipping</span>
+          <span className="ok">nothing slipping</span>
         ),
       instrument: (
-        <span className="proto-deck-bar" aria-hidden>
-          <i className="moss" style={{ width: `${pct(v.memory.health.strong)}%` }} />
-          <i className="ochre" style={{ width: `${pct(v.memory.health.fading)}%` }} />
-          <i className="risk" style={{ flex: 1 }} />
-        </span>
+        <InstrumentBar
+          segments={[
+            { value: v.memory.health.strong, tone: 'ok' },
+            { value: v.memory.health.fading, tone: 'warn' },
+            { value: v.memory.health.atRisk, tone: 'risk' },
+          ]}
+        />
       ),
     },
     {
@@ -252,13 +256,7 @@ export function HomePrototypePage() {
       denominator: `/${topicTotal}`,
       unit: 'opened',
       qualifier: `${mastered} mastered`,
-      instrument: (
-        <span className="proto-matrix" aria-hidden>
-          {Array.from({ length: topicTotal }, (_, i) => (
-            <i key={i} className={i < mastered ? 'm' : i < opened ? 'o' : ''} />
-          ))}
-        </span>
-      ),
+      instrument: <InstrumentMatrix total={topicTotal} mastered={mastered} opened={opened} />,
     },
     {
       index: '03',
@@ -269,36 +267,7 @@ export function HomePrototypePage() {
       denominator: '%',
       unit: 'right',
       qualifier: medianMs ? `${seconds(medianMs)} typical` : 'no timing yet',
-      instrument: (
-        <svg className="proto-spark" viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden>
-          {daily.length > 1 ? (
-            <polyline
-              points={daily
-                .map((d, i) => {
-                  const x = 2 + (i / (daily.length - 1)) * 216;
-                  const y = 15 - (d.accuracy / 100) * 13;
-                  return `${x.toFixed(1)},${y.toFixed(1)}`;
-                })
-                .join(' ')}
-              fill="none"
-              stroke="var(--moss)"
-              strokeWidth="1.8"
-              vectorEffect="non-scaling-stroke"
-            />
-          ) : (
-            <line
-              x1="2"
-              y1="9"
-              x2="218"
-              y2="9"
-              stroke="var(--rule-strong)"
-              strokeWidth="1.2"
-              strokeDasharray="2 3"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </svg>
-      ),
+      instrument: <InstrumentSpark values={daily.map((d) => d.accuracy)} />,
     },
     {
       index: '04',
@@ -310,18 +279,34 @@ export function HomePrototypePage() {
       unit: 'days',
       qualifier: streak > 0 ? `${streak}-day streak` : 'no streak yet',
       instrument: (
-        <span className="proto-week" aria-hidden>
-          {s.highlights.activity.slice(-7).map((d) => (
-            <i key={d.date} className={d.value > 0 ? 'f' : ''} />
-          ))}
-        </span>
+        <InstrumentWeek
+          days={s.highlights.activity.slice(-7).map((d) => ({
+            date: d.date,
+            active: d.value > 0,
+          }))}
+        />
       ),
     },
   ];
 
   return (
-    <div className="proto">
-      <TopBar />
+    <div className="theme-warm proto">
+      <TopBar
+        badge="Prototype"
+        home="/prototype/home"
+        nav={
+          <>
+            <Link to="/">Dashboard</Link>
+            <Link to="/practice">Practice</Link>
+            <Link to="/progress/topics">Topics</Link>
+          </>
+        }
+        right={
+          <Link className="w-exit" to="/">
+            ← Back to app
+          </Link>
+        }
+      />
 
       <div className="proto-inner">
         <div className="proto-preview">
@@ -385,9 +370,9 @@ export function HomePrototypePage() {
                     <em>≈ {reviewMinutes} min</em>
                   </span>
                 </div>
-                <Link className="proto-btn" to="/practice">
+                <Button to="/practice" block className="proto-today-cta">
                   Start {reviewCount} reviews →
-                </Link>
+                </Button>
                 <div className="proto-secondary">
                   <Link to="/progress/memory">See what&apos;s due</Link> · then{' '}
                   <b>{lesson.name}</b>
@@ -403,12 +388,13 @@ export function HomePrototypePage() {
                   A new topic{lesson.questions ? ` · ${lesson.questions} questions` : ''} · ≈{' '}
                   {Math.max(2, Math.round((lesson.questions || 5) * 0.5))} min
                 </p>
-                <Link
-                  className="proto-btn"
+                <Button
                   to={lesson.id ? `/progress/topics/${lesson.id}` : '/progress/topics'}
+                  block
+                  className="proto-today-cta"
                 >
                   Start the lesson →
-                </Link>
+                </Button>
                 <div className="proto-secondary">
                   Reviews are clear. <Link to="/progress/topics">Browse topics</Link>
                 </div>
@@ -423,9 +409,9 @@ export function HomePrototypePage() {
                     ? 'Nothing is due right now. The next reviews will appear as they come up.'
                     : `${shownDone} answered today · ${s.highlights.accuracyThisWeek ?? 0}% this week · ${streak}-day streak.`}
                 </p>
-                <Link className="proto-btn" to="/practice">
+                <Button to="/practice" block className="proto-today-cta">
                   Practise a little more →
-                </Link>
+                </Button>
                 <div className="proto-secondary">Come back tomorrow; reviews will be waiting.</div>
               </>
             )}
@@ -517,27 +503,22 @@ export function HomePrototypePage() {
 
         <section className="proto-deck" aria-label="Where you stand">
           <div className="proto-deck-head">Where you stand</div>
-          <div className="proto-deck-grid">
+          <ReadoutGrid>
             {cards.map((card) => (
-              <Link className="proto-card" to={card.to} key={card.name}>
-                <div className="proto-card-head">
-                  <span className="proto-card-idx">{card.index}</span>
-                  <span className="proto-card-name">{card.name}</span>
-                  <span className={`proto-card-status ${card.status}`}>
-                    <i aria-hidden />
-                    {STATUS[card.status]}
-                  </span>
-                </div>
-                <div className="proto-card-val">
-                  {card.value}
-                  {card.denominator && <small>{card.denominator}</small>}
-                </div>
-                <div className="proto-card-unit">{card.unit}</div>
-                <div className="proto-card-qual">{card.qualifier}</div>
-                <div className="proto-card-inst">{card.instrument}</div>
-              </Link>
+              <ReadoutCard
+                key={card.name}
+                index={card.index}
+                name={card.name}
+                status={card.status}
+                value={card.value}
+                denominator={card.denominator}
+                unit={card.unit}
+                qualifier={card.qualifier}
+                instrument={card.instrument}
+                to={card.to}
+              />
             ))}
-          </div>
+          </ReadoutGrid>
         </section>
 
         <p className="proto-foot">
@@ -546,29 +527,5 @@ export function HomePrototypePage() {
         </p>
       </div>
     </div>
-  );
-}
-
-function TopBar() {
-  return (
-    <header className="proto-top">
-      <div className="proto-top-inner">
-        <Link className="proto-brand" to="/prototype/home">
-          <span className="proto-mark" aria-hidden>
-            あ
-          </span>
-          <span>Adaptive Learning</span>
-          <span className="proto-tag">Prototype</span>
-        </Link>
-        <nav className="proto-nav">
-          <Link to="/">Dashboard</Link>
-          <Link to="/practice">Practice</Link>
-          <Link to="/progress/topics">Topics</Link>
-        </nav>
-        <Link className="proto-exit" to="/">
-          ← Back to app
-        </Link>
-      </div>
-    </header>
   );
 }

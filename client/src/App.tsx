@@ -7,6 +7,7 @@ import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SignInPage } from './pages/SignInPage.js';
 import { AccuracyPage } from './pages/progress/AccuracyPage.js';
+import { DesignPage } from './pages/design/DesignPage.js';
 import { HabitsPage } from './pages/progress/HabitsPage.js';
 import { MemoryPage } from './pages/progress/MemoryPage.js';
 import { HomePrototypePage } from './pages/prototype/HomePrototype.js';
@@ -31,6 +32,8 @@ export function App() {
                 {/* Scratch prototype: full-bleed warm theme, outside the shell. */}
                 <Route path="/prototype" element={<Navigate to="/prototype/home" replace />} />
                 <Route path="/prototype/home" element={<HomePrototypePage />} />
+                {/* Reference page for the warm tokens and primitives. */}
+                <Route path="/design" element={<DesignPage />} />
                 <Route
                   path="*"
                   element={
