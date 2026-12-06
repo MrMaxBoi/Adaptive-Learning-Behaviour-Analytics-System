@@ -1,3 +1,4 @@
+import { useClerk } from '@clerk/clerk-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -145,6 +146,7 @@ export function AcceptTermsPage() {
   const api = useApi();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const clerk = useClerk();
   const me = useMe();
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -193,6 +195,13 @@ export function AcceptTermsPage() {
           </span>
           <span>Adaptive Learning</span>
         </div>
+        <button
+          type="button"
+          className="onb-skip"
+          onClick={() => void clerk.signOut({ redirectUrl: '/sign-in' })}
+        >
+          Sign out
+        </button>
       </header>
 
       <main className="onb-main">
