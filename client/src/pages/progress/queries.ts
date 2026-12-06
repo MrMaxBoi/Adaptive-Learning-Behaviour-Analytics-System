@@ -35,6 +35,21 @@ export function useCoach() {
   const api = useApi();
   return useQuery({ queryKey: ['coach'], queryFn: () => api.getCoach(), staleTime: 60_000 });
 }
+/**
+ * FR-55: the AI summary, with its own server-side template fallback. It is a
+ * separate query from the plan and the coach so a slow model only delays this
+ * one paragraph -- the page never waits on it (NFR-03). The server caches one
+ * summary per learner per day, so this is cheap on a reload.
+ */
+export function useInsight() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['insight'],
+    queryFn: () => api.getInsight(),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
 export function useMemory(enabled = true) {
   const api = useApi();
   return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled });

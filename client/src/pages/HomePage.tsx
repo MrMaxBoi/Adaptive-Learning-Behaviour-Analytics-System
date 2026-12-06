@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { CoachPick, VerdictStatus } from '@fyp/shared';
+import type { CoachPick, InsightResponse, VerdictStatus } from '@fyp/shared';
 import { useApi } from '../api/hooks.js';
 import { Icon } from '../components/ui/Icon.js';
 import {
@@ -16,6 +16,7 @@ import {
 import {
   useAccuracy,
   useCoach,
+  useInsight,
   useMe,
   useSummary,
   useToday,
@@ -58,6 +59,66 @@ function timeAgo(iso: string): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
+/**
+ * FR-55: the AI summary, in its own band rather than inside the coach card.
+ * The coach note is persisted and has a regeneration budget; this summary has
+ * its own daily cache, its own source and its own timestamp, so merging the
+ * two would make the "Updated" line lie about one of them.
+ */
+function InsightBand({
+  data,
+  isLoading,
+  isError,
+}: {
+  data: InsightResponse | undefined;
+  isLoading: boolean;
+  isError: boolean;
+}) {
+  const isAi = data?.source === 'ai';
+
+  return (
+    <section className="proto-read" aria-label="A read on your progress">
+      <div className="proto-read-head">
+        <span className="proto-eyebrow">The read</span>
+        {data && (
+          <span
+            className={`proto-source${isAi ? ' is-ai' : ''}`}
+            title={
+              isAi
+                ? 'Written by a language model from the counts and topic names on this page.'
+                : 'No model was used for this one; it uses the built-in wording over the same numbers.'
+            }
+          >
+            {isAi ? 'AI-written' : 'Built-in'}
+          </span>
+        )}
+      </div>
+
+      {isLoading ? (
+        <div className="proto-read-skeleton" aria-hidden="true">
+          <span />
+          <span />
+          <span className="is-short" />
+        </div>
+      ) : isError ? (
+        <p className="proto-read-wait">
+          The summary is unavailable right now. Everything else on this page is up to date.
+        </p>
+      ) : data ? (
+        <>
+          <p className="proto-read-text" aria-live="polite">
+            {data.sentences.join(' ')}
+          </p>
+          <p className="proto-read-foot">
+            Built from your counts, topics and timing only — never your name, email or
+            individual answers.
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
 export function HomePage() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -68,6 +129,7 @@ export function HomePage() {
   const accuracy = useAccuracy();
   const today = useToday();
   const coach = useCoach();
+  const insight = useInsight();
 
   const [spinning, setSpinning] = useState(false);
   const regen = useMutation({
@@ -437,6 +499,12 @@ export function HomePage() {
             <span className="proto-cleared-note">Moved here so the next move gets the room.</span>
           </div>
         )}
+
+        <InsightBand
+          data={insight.data}
+          isLoading={insight.isLoading}
+          isError={insight.isError}
+        />
 
         <section className="proto-deck" aria-label="Where you stand">
           <div className="proto-deck-head">Where you stand</div>

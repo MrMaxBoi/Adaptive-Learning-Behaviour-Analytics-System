@@ -427,6 +427,92 @@
   color: var(--muted);
 }
 
+/* ------------------------------- the read ------------------------------- */
+/* FR-55. A newspaper pull-quote between the plan and the instrument deck: no
+   card, one hairline, serif type, and a source marker that tells the learner
+   whether a model wrote it or the built-in fallback did. */
+
+.proto-read {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-strong);
+}
+.proto-read-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.proto-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-9);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.proto-source::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+.proto-source.is-ai {
+  color: var(--accent);
+}
+.proto-source.is-ai::before {
+  background: var(--accent);
+}
+.proto-read-text {
+  max-width: 68ch;
+  margin: 9px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.9vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.proto-read-foot {
+  max-width: 68ch;
+  margin: 8px 0 0;
+  font-size: var(--fs-10);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.proto-read-wait {
+  margin: 9px 0 0;
+  font-size: var(--fs-12);
+  color: var(--muted);
+}
+.proto-read-skeleton {
+  display: grid;
+  gap: 7px;
+  margin-top: 13px;
+}
+.proto-read-skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--paper-2);
+  animation: proto-breathe 1.6s ease-in-out infinite;
+}
+.proto-read-skeleton .is-short {
+  width: 62%;
+}
+@keyframes proto-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proto-read-skeleton span {
+    animation: none;
+  }
+}
+
 /* --------------------------------- deck --------------------------------- */
 
 .proto-deck {
