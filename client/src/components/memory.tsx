@@ -490,7 +490,6 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
 export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: MemoryItem; onClose: () => void; onExplain?: () => void; actions?: boolean }) {
   const navigate = useNavigate();
-  const last = item.history[item.history.length - 1];
   const next =
     item.dueInDays === null ? '—' : item.dueInDays < 0 ? `Overdue ${days(-item.dueInDays)}` : item.dueInDays === 0 ? 'Today' : day(item.dueAt!);
   return (
@@ -503,10 +502,34 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
       <Badge item={item} />
       <WhyBlock item={item} />
       <div className="mem-stats">
-        <div><span>Memory now</span><b>{item.recall}%</b><small>estimate</small></div>
-        <div><span>Next review</span><b>{next}</b><small>every {days(item.gapDays)}</small></div>
-        <div><span>Right</span><b>{item.correct} of {item.attempts}</b><small>all your answers</small></div>
-        <div><span>Usual speed</span><b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b><small>{last ? GRADE[last.grade].label + ' last time' : ''}</small></div>
+        <div>
+          <span className="mem-stat-label">
+            <span className="mem-stat-icon"><Icon name="gauge" size={14} /></span>Memory now
+          </span>
+          <b>{item.recall}%</b>
+          <small>estimate</small>
+        </div>
+        <div>
+          <span className="mem-stat-label">
+            <span className="mem-stat-icon"><Icon name="calendar" size={14} /></span>Next review
+          </span>
+          <b>{next}</b>
+          <small>every {days(item.gapDays)}</small>
+        </div>
+        <div>
+          <span className="mem-stat-label">
+            <span className="mem-stat-icon"><Icon name="check" size={14} /></span>Right
+          </span>
+          <b>{item.correct} of {item.attempts}</b>
+          <small>all your answers</small>
+        </div>
+        <div>
+          <span className="mem-stat-label">
+            <span className="mem-stat-icon"><Icon name="stack" size={14} /></span>Answers
+          </span>
+          <b>{item.attempts}</b>
+          <small>{item.attempts === 0 ? 'no answers yet' : 'timed'}</small>
+        </div>
       </div>
       <SpeedBlock item={item} />
       <h4 className="mem-sheet-h">Memory over time</h4>
@@ -534,11 +557,11 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
  */
 function SpeedBlock({ item }: { item: MemoryItem }) {
   const steps = item.history;
-  if (steps.length < 2) return null;
   const times = steps.map((s) => s.responseTimeMs);
-  const fastest = Math.min(...times);
-  const slowest = Math.max(...times);
-  const max = Math.max(1, slowest);
+  const hasTimes = times.length > 0;
+  const fastest = hasTimes ? Math.min(...times) : null;
+  const slowest = hasTimes ? Math.max(...times) : null;
+  const max = Math.max(1, slowest ?? 1);
   const colour: Record<AnswerGrade, string> = {
     fast: 'var(--ok)',
     normal: 'var(--primary)',
@@ -548,43 +571,58 @@ function SpeedBlock({ item }: { item: MemoryItem }) {
   const counts: Record<AnswerGrade, number> = { fast: 0, normal: 0, slow: 0, wrong: 0 };
   for (const s of steps) counts[s.grade] += 1;
   return (
-    <>
-      <h4 className="mem-sheet-h">Speed</h4>
-      <div className="mem-stats mem-speed-stats">
-        <div>
-          <span>Usual</span>
-          <b>{item.medianResponseMs === null ? '—' : secs(item.medianResponseMs)}</b>
-          <small>middle answer</small>
-        </div>
-        <div>
-          <span>Fastest</span>
-          <b>{secs(fastest)}</b>
-          <small>quickest</small>
-        </div>
-        <div>
-          <span>Slowest</span>
-          <b>{secs(slowest)}</b>
-          <small>longest</small>
-        </div>
+    <section className="mem-speed-card">
+      <div className="mem-speed-head">
+        <span className="mem-stat-label">
+          <span className="mem-stat-icon"><Icon name="stopwatch" size={14} /></span>Speed
+        </span>
+        {steps.length > 0 && (
+          <span className="mem-speed-count">
+            {steps.length} {steps.length === 1 ? 'answer' : 'answers'}
+          </span>
+        )}
       </div>
-      <div className="mem-speed-strip" aria-hidden="true">
-        {steps.slice(-12).map((s, k) => (
-          <span
-            key={`${s.at}-${k}`}
-            className="mem-speed-bar"
-            title={`${GRADE[s.grade].label} · ${secs(s.responseTimeMs)}`}
-            style={{
-              height: `${Math.max(10, Math.round((s.responseTimeMs / max) * 100))}%`,
-              background: colour[s.grade],
-            }}
-          />
-        ))}
-      </div>
-      <p className="muted mem-speed-note">
-        Height is time; colour is the answer: {counts.fast} fast, {counts.normal} right,{' '}
-        {counts.slow} slow, {counts.wrong} wrong.
-      </p>
-    </>
+      {!hasTimes ? (
+        <p className="mem-speed-empty">No timed answers yet. Speed appears after your first answer.</p>
+      ) : (
+        <>
+          <div className="mem-speed-row">
+            <span className="mem-speed-stat">
+              Usual
+              <b>{secs(item.medianResponseMs ?? times[times.length - 1]!)}</b>
+            </span>
+            {times.length > 1 && (
+              <span className="mem-speed-stat">
+                Fastest<b>{secs(fastest!)}</b>
+              </span>
+            )}
+            {times.length > 1 && (
+              <span className="mem-speed-stat">
+                Slowest<b>{secs(slowest!)}</b>
+              </span>
+            )}
+          </div>
+          {times.length > 1 && (
+            <div className="mem-speed-strip" aria-hidden="true">
+              {steps.slice(-12).map((s, k) => (
+                <span
+                  key={`${s.at}-${k}`}
+                  className="mem-speed-bar"
+                  title={`${GRADE[s.grade].label} · ${secs(s.responseTimeMs)}`}
+                  style={{
+                    height: `${Math.max(10, Math.round((s.responseTimeMs / max) * 100))}%`,
+                    background: colour[s.grade],
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <p className="muted mem-speed-note">
+            {counts.fast} fast · {counts.normal} right · {counts.slow} slow · {counts.wrong} wrong
+          </p>
+        </>
+      )}
+    </section>
   );
 }
 

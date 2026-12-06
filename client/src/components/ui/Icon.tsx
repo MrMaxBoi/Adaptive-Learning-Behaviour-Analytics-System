@@ -23,7 +23,10 @@ export type IconName =
   | 'eye'
   | 'book'
   | 'arrow'
-  | 'refresh';
+  | 'refresh'
+  | 'gauge'
+  | 'stopwatch'
+  | 'stack';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -98,6 +101,25 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M20 11a8 8 0 1 0-2.3 6.4" />
       <path d="M20 4.5V11h-6.5" />
+    </>
+  ),
+  gauge: (
+    <>
+      <path d="M4 17a8 8 0 1 1 16 0" />
+      <path d="M12 17l3-4" />
+    </>
+  ),
+  stopwatch: (
+    <>
+      <circle cx="12" cy="13" r="7" />
+      <path d="M12 10v3l2 1M9 3h6M12 3v3" />
+    </>
+  ),
+  stack: (
+    <>
+      <path d="M12 3l9 5-9 5-9-5 9-5z" />
+      <path d="M3 12l9 5 9-5" />
+      <path d="M3 16l9 5 9-5" />
     </>
   ),
 };
