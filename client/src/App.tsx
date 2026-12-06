@@ -9,6 +9,7 @@ import { SignInPage } from './pages/SignInPage.js';
 import { AccuracyPage } from './pages/progress/AccuracyPage.js';
 import { HabitsPage } from './pages/progress/HabitsPage.js';
 import { MemoryPage } from './pages/progress/MemoryPage.js';
+import { HomePrototypePage } from './pages/prototype/HomePrototype.js';
 import { TopicDetailPage } from './pages/progress/TopicDetailPage.js';
 import { TopicsPage } from './pages/progress/TopicsPage.js';
 
@@ -26,20 +27,30 @@ export function App() {
         element={
           <>
             <SignedIn>
-              <AppShell>
-                <Routes>
-                  <Route path="/" element={<DashboardPage />} />
-                  <Route path="/progress/memory" element={<MemoryPage />} />
-                  <Route path="/progress/topics" element={<TopicsPage />} />
-                  <Route path="/progress/topics/:skillId" element={<TopicDetailPage />} />
-                  <Route path="/progress/accuracy" element={<AccuracyPage />} />
-                  <Route path="/progress/habits" element={<HabitsPage />} />
-                  <Route path="/practice" element={<PracticePage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/educator" element={<EducatorPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </AppShell>
+              <Routes>
+                {/* Scratch prototype: full-bleed warm theme, outside the shell. */}
+                <Route path="/prototype" element={<Navigate to="/prototype/home" replace />} />
+                <Route path="/prototype/home" element={<HomePrototypePage />} />
+                <Route
+                  path="*"
+                  element={
+                    <AppShell>
+                      <Routes>
+                        <Route path="/" element={<DashboardPage />} />
+                        <Route path="/progress/memory" element={<MemoryPage />} />
+                        <Route path="/progress/topics" element={<TopicsPage />} />
+                        <Route path="/progress/topics/:skillId" element={<TopicDetailPage />} />
+                        <Route path="/progress/accuracy" element={<AccuracyPage />} />
+                        <Route path="/progress/habits" element={<HabitsPage />} />
+                        <Route path="/practice" element={<PracticePage />} />
+                        <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="/educator" element={<EducatorPage />} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                      </Routes>
+                    </AppShell>
+                  }
+                />
+              </Routes>
             </SignedIn>
             <SignedOut>
               <RedirectToSignIn />
