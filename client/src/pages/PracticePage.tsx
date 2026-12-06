@@ -20,6 +20,7 @@ import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from 
 import { QuestionBody } from '../components/questionTypes.js';
 import { TopicBadge, TopicMedal, topicStartLabel } from '../components/topics.js';
 import { Icon } from '../components/ui/Icon.js';
+import { PracticeSkeleton } from '../components/ui/Skeletons.js';
 import { usePractice } from '../store/practice.js';
 import { useVerdicts } from './progress/queries.js';
 
@@ -408,13 +409,16 @@ export function PracticePage() {
   // ---- Render states --------------------------------------------------
   if (booting && !lesson && !current) {
     return (
-      <section className="practice-head practice-loading">
-        <div>
-          <span className="practice-eyebrow">Practice</span>
-          <h1>Getting your session ready…</h1>
-          <p className="practice-lead">Picking the questions you need right now.</p>
-        </div>
-      </section>
+      <div className="practice-loading">
+        <section className="practice-head">
+          <div>
+            <span className="practice-eyebrow">Practice</span>
+            <h1>Getting your session ready…</h1>
+            <p className="practice-lead">Picking the questions you need right now.</p>
+          </div>
+        </section>
+        <PracticeSkeleton />
+      </div>
     );
   }
 

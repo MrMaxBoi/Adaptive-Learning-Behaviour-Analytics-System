@@ -4,6 +4,7 @@ import { InfoButton } from '../../components/MetricCard.js';
 import { STATUS_LABEL } from '../../components/metrics.js';
 import { ItemSheet } from '../../components/memory.js';
 import { TopicItemLegend, TopicMedal, topicStartLabel } from '../../components/topics.js';
+import { DetailSkeleton, TilesSkeleton } from '../../components/ui/Skeletons.js';
 import { useActiveSession, useItems, useMemory, useTopics } from './queries.js';
 
 /**
@@ -31,7 +32,7 @@ export function TopicDetailPage() {
   const openSession = active.data?.session ?? null;
   const [openId, setOpenId] = useState<string | null>(null);
 
-  if (topics.isLoading) return <p className="muted">Loading…</p>;
+  if (topics.isLoading) return <DetailSkeleton />;
   const t = topics.data?.topics.find((x) => x.skillId === skillId);
   if (!t) return <p className="error">That topic doesn't exist.</p>;
 
@@ -124,7 +125,7 @@ export function TopicDetailPage() {
           </span>
         </header>
         {items.isLoading ? (
-          <p className="muted">Loading…</p>
+          <TilesSkeleton />
         ) : items.isError ? (
           <p className="error">Could not load the items in this topic.</p>
         ) : (

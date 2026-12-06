@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { CoachPick, InsightResponse, VerdictStatus } from '@fyp/shared';
 import { useApi } from '../api/hooks.js';
 import { Icon } from '../components/ui/Icon.js';
+import { Skeleton } from '../components/ui/Skeletons.js';
 import {
   Button,
   InstrumentBar,
@@ -57,6 +58,54 @@ function timeAgo(iso: string): string {
   const h = Math.round(m / 60);
   if (h < 24) return `${h}h ago`;
   return `${Math.round(h / 24)}d ago`;
+}
+
+/** The page's own shape, held while the four Home queries land. */
+function HomeSkeleton() {
+  return (
+    <div className="proto sk-wrap" aria-busy="true">
+      <div className="proto-inner">
+        <span className="sk-sr">Loading your briefing…</span>
+
+        <div className="proto-head">
+          <div className="sk-head-copy">
+            <Skeleton width="132px" height="9px" />
+            <Skeleton width="min(330px, 64vw)" height="42px" radius="6px" className="sk-gap" />
+          </div>
+          <Skeleton width="104px" height="24px" radius="999px" />
+        </div>
+
+        <div className="proto-hero">
+          <div className="sk-card sk-today">
+            <Skeleton width="92px" height="9px" />
+            <Skeleton width="116px" height="58px" radius="4px" className="sk-gap" />
+            <Skeleton width="100%" height="40px" radius="10px" className="sk-gap" />
+          </div>
+          <div className="sk-card">
+            <Skeleton width="76px" height="9px" />
+            <Skeleton width="72%" height="22px" radius="4px" className="sk-gap" />
+            <Skeleton width="100%" height="10px" className="sk-gap" />
+            <Skeleton width="92%" height="10px" className="sk-line" />
+            <Skeleton width="64%" height="10px" className="sk-line" />
+          </div>
+        </div>
+
+        <div className="proto-deck">
+          <Skeleton width="108px" height="9px" />
+          <div className="w-readout-grid sk-deck">
+            {[0, 1, 2, 3].map((i) => (
+              <div className="sk-card sk-readout" key={i}>
+                <Skeleton width="58%" height="9px" />
+                <Skeleton width="72px" height="38px" radius="4px" className="sk-gap" />
+                <Skeleton width="100%" height="4px" className="sk-gap" />
+                <Skeleton width="46%" height="8px" className="sk-line" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -143,13 +192,7 @@ export function HomePage() {
     topics.isLoading ||
     today.isLoading
   ) {
-    return (
-      <div className="proto">
-        <div className="proto-inner">
-          <p className="proto-loading">Loading your briefing…</p>
-        </div>
-      </div>
-    );
+    return <HomeSkeleton />;
   }
   if (!summary.data || !verdicts.data || !today.data) {
     return (

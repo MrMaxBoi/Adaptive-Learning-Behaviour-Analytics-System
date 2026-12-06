@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { DownloadCsvButton } from '../components/DownloadCsvButton.js';
+import { ProfileSkeleton } from '../components/ui/Skeletons.js';
 
 const GOAL_PRESETS = [10, 20, 30, 50];
 
@@ -29,7 +30,7 @@ export function ProfilePage() {
     setClassCode(me.data.classCode ?? '');
   }, [me.data]);
 
-  if (me.isLoading) return <p className="muted">Loading your profile…</p>;
+  if (me.isLoading) return <ProfileSkeleton />;
   if (me.isError || !me.data) return <p className="error">Could not load your profile.</p>;
 
   const isEducator = me.data.role === 'educator';

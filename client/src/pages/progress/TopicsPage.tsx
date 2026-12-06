@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { TopicOption, VerdictsResponse } from '@fyp/shared';
 import { PillarLayout } from '../../components/PillarLayout.js';
+import { PillarSkeleton } from '../../components/ui/Skeletons.js';
 import { GROUP_LABEL, STATUS_LABEL } from '../../components/metrics.js';
 import { TopicBadge, TopicLegend } from '../../components/topics.js';
 import { useTopics, useVerdicts } from './queries.js';
@@ -18,7 +19,7 @@ export function TopicsPage() {
   const verdicts = useVerdicts();
   const topics = useTopics();
 
-  if (verdicts.isLoading || topics.isLoading) return <p className="muted">Loading…</p>;
+  if (verdicts.isLoading || topics.isLoading) return <PillarSkeleton />;
   if (!verdicts.data || !topics.data) return <p className="error">Could not load your topics.</p>;
 
   const list = topics.data.topics;

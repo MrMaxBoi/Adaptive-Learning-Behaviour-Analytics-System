@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { Icon, type IconName } from './ui/Icon.js';
+import { RouteProgress } from './ui/RouteProgress.js';
 import { TopBar } from './ui/index.js';
 
 type NavItem = { to: string; label: string; icon: IconName; end: boolean };
@@ -47,6 +48,7 @@ export function AppShell({ children, flush = false }: { children: ReactNode; flu
 
   return (
     <div className="shell theme-warm">
+      <RouteProgress />
       <TopBar
         home="/"
         nav={links.map((l) => (

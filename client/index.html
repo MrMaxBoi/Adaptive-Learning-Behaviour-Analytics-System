@@ -21,9 +21,78 @@
       content="One daily plan for Japanese practice. Every answer moves the next review, so the app remembers what you are about to forget."
     />
     <meta name="twitter:card" content="summary" />
+    <style>
+      /* Pre-JS paint only: the same splash the React boot component renders,
+         so there is no white flash before Clerk resolves. */
+      .boot {
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        background: #faf3e6;
+        color: #241b16;
+        font-family: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .boot-mark {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: #2c4a6e;
+        color: #faf3e6;
+        display: grid;
+        place-items: center;
+        font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+        font-size: 26px;
+        line-height: 1;
+      }
+      .boot-word {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c6a5a;
+      }
+      .boot-rule {
+        position: relative;
+        width: 88px;
+        height: 1px;
+        margin-top: 4px;
+        background: #e6d7c3;
+        overflow: hidden;
+      }
+      .boot-rule::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 38%;
+        background: #2c4a6e;
+        animation: boot-sweep 1.1s ease-in-out infinite;
+      }
+      @keyframes boot-sweep {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(280%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-rule::after {
+          animation: none;
+          width: 100%;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading Adaptive Learning">
+        <span class="boot-mark" aria-hidden="true">あ</span>
+        <span class="boot-word">Adaptive Learning</span>
+        <span class="boot-rule" aria-hidden="true"></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

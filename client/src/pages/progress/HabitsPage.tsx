@@ -3,6 +3,7 @@ import { PillarLayout } from '../../components/PillarLayout.js';
 import { HabitDaySheet, MonthCalendar } from '../../components/habits.js';
 import { LearningHistory } from '../../components/metrics.js';
 import { Icon } from '../../components/ui/Icon.js';
+import { PillarSkeleton } from '../../components/ui/Skeletons.js';
 import { useHabitCalendar, useSummary, useTopics, useVerdicts } from './queries.js';
 
 /**
@@ -19,7 +20,7 @@ export function HabitsPage() {
   const [selected, setSelected] = useState<string | null>(null);
 
   if (verdicts.isLoading || summary.isLoading || calendar.isLoading) {
-    return <p className="muted">Loading…</p>;
+    return <PillarSkeleton />;
   }
   if (!verdicts.data || !summary.data || !calendar.data) {
     return <p className="error">Could not load this page.</p>;

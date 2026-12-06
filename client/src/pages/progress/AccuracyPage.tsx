@@ -7,6 +7,7 @@ import type {
 } from '@fyp/shared';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { PillarSkeleton } from '../../components/ui/Skeletons.js';
 import {
   CartesianGrid,
   Line,
@@ -81,7 +82,7 @@ export function AccuracyPage() {
     ? (memory.data?.items.find((i) => i.conceptId === openConcept) ?? null)
     : null;
 
-  if (diagnosis.isLoading) return <p className="muted">Loading…</p>;
+  if (diagnosis.isLoading) return <PillarSkeleton />;
   if (!diagnosis.data) return <p className="error">Could not load this page.</p>;
   const d = diagnosis.data;
   const ready = d.status === 'ready';

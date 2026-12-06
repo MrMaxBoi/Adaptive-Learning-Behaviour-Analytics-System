@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '../../components/Modal.js';
 import { PillarLayout } from '../../components/PillarLayout.js';
+import { PillarSkeleton } from '../../components/ui/Skeletons.js';
 import {
   EngineStepper,
   HowItWorksButton,
@@ -34,7 +35,7 @@ export function MemoryPage() {
   const closeEngine = useCallback(() => setEngineStep(null), []);
   const closeRace = useCallback(() => setRaceOpen(false), []);
 
-  if (memory.isLoading || verdicts.isLoading) return <p className="muted">Loading…</p>;
+  if (memory.isLoading || verdicts.isLoading) return <PillarSkeleton />;
   if (!memory.data || !verdicts.data) return <p className="error">Could not load your memory page.</p>;
 
   const data = memory.data;
