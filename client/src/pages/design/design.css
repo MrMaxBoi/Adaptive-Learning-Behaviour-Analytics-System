@@ -5,7 +5,7 @@
   background: var(--w-paper);
   color: var(--w-ink);
   font-family: var(--w-font-ui);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -31,7 +31,7 @@
   max-width: 64ch;
   margin: 0;
   color: var(--w-muted);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.6;
 }
 .design code {
@@ -51,7 +51,7 @@
 .design-h2 {
   margin: 0 0 12px;
   color: var(--w-muted);
-  font-size: 9px;
+  font-size: var(--fs-9);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -79,18 +79,18 @@
   padding: 7px 9px;
 }
 .swatch b {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 .swatch code {
   color: var(--w-muted);
   background: none;
   padding: 0;
-  font-size: 9px;
+  font-size: var(--fs-9);
 }
 .swatch em {
   color: var(--w-muted);
   font-style: normal;
-  font-size: 8px;
+  font-size: var(--fs-8);
 }
 
 /* type */
@@ -110,7 +110,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--w-muted);
-  font-size: 8px;
+  font-size: var(--fs-8);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -124,14 +124,14 @@
 }
 .design-type .h2 {
   font-family: var(--w-font-display);
-  font-size: 24px;
+  font-size: var(--fs-24);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 .design-type .body {
   max-width: 62ch;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.6;
 }
 
@@ -152,17 +152,17 @@
   border-top: 1px solid var(--w-line);
 }
 .design-status .w-status {
-  font-size: 9px;
+  font-size: var(--fs-9);
 }
 .design-status-note {
   color: var(--w-muted);
-  font-size: 10px;
+  font-size: var(--fs-10);
 }
 
 .design-note {
   margin: 28px 0 0;
   color: var(--w-muted);
-  font-size: 10px;
+  font-size: var(--fs-10);
   line-height: 1.6;
 }
 

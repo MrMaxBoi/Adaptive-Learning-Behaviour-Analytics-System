@@ -1,7 +1,8 @@
 /*
- * Warm theme tokens. The palette itself lives once, in `styles.css :root`;
- * this layer only gives it the `--w-*` names the primitives read, and adds the
- * primitive type/space/radius scale. The app shell carries `.theme-warm`.
+ * Warm theme tokens. The palette and the `--fs-*` type scale live once in
+ * `styles.css :root`; this layer gives the palette its `--w-*` names and adds
+ * the primitive font aliases, spacing and radius scale. The app shell carries
+ * `.theme-warm`.
  *
  * The accent is indigo, not red. Red is reserved for risk and wrong answers.
  */
@@ -25,14 +26,9 @@
   --w-ok: var(--ok);
   --w-ok-soft: var(--ok-soft);
 
-  /* type */
+  /* fonts -- sizes come from the global --fs-* scale */
   --w-font-display: var(--font-display);
   --w-font-ui: var(--font-ui);
-  --w-text-xs: 9px;
-  --w-text-sm: 11px;
-  --w-text-md: 13px;
-  --w-text-lg: 17px;
-  --w-display: 40px;
 
   /* shape -- the same radii as the live cards */
   --w-radius: var(--radius);

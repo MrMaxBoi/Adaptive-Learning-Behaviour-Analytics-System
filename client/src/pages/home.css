@@ -26,7 +26,7 @@
   background: var(--paper);
   color: var(--ink);
   font-family: var(--w-font-ui);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -72,7 +72,7 @@
   background: transparent;
   border-radius: 999px;
   padding: 3px 9px;
-  font-size: 10px;
+  font-size: var(--fs-10);
   font-weight: 700;
   color: var(--muted);
 }
@@ -87,7 +87,7 @@
 }
 .proto-note {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--fs-9);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -111,7 +111,7 @@
   letter-spacing: -0.03em;
 }
 .proto-eyebrow {
-  font-size: 9px;
+  font-size: var(--fs-9);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -125,7 +125,7 @@
   border: 1px solid var(--rule-strong);
   border-radius: 999px;
   background: var(--card);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@
   letter-spacing: -0.05em;
 }
 .proto-big span {
-  font-size: 11px;
+  font-size: var(--fs-11);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -198,7 +198,7 @@
 }
 .proto-sub {
   margin: 0 0 18px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 .proto-today-cta {
@@ -209,7 +209,7 @@
   margin-top: 12px;
   padding-top: 9px;
   border-top: 1px solid var(--rule);
-  font-size: 10.5px;
+  font-size: var(--fs-11);
   color: var(--muted);
 }
 .proto-secondary a {
@@ -243,7 +243,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: var(--fs-10);
   font-weight: 700;
   line-height: 1;
 }
@@ -286,7 +286,7 @@
 }
 .proto-evidence {
   margin: 0 0 10px;
-  font-size: 10.5px;
+  font-size: var(--fs-11);
   line-height: 1.45;
   color: var(--muted);
 }
@@ -323,7 +323,7 @@
   border-color: var(--accent);
 }
 .proto-node-label {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -333,7 +333,7 @@
   color: var(--accent);
 }
 .proto-node-meta {
-  font-size: 9px;
+  font-size: var(--fs-9);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -345,14 +345,14 @@
   margin: 6px 0 0;
   padding-top: 9px;
   border-top: 1px solid var(--rule);
-  font-size: 10px;
+  font-size: var(--fs-10);
   line-height: 1.5;
   color: var(--muted);
 }
 .proto-updated {
   margin: auto 0 0;
   padding-top: 10px;
-  font-size: 9px;
+  font-size: var(--fs-9);
   color: var(--muted);
 }
 .proto-updated span {
@@ -361,7 +361,7 @@
 .proto-regen-error {
   margin: 6px 0 0;
   color: var(--risk);
-  font-size: 10px;
+  font-size: var(--fs-10);
 }
 
 /* ------------------------------- cleared ------------------------------- */
@@ -376,14 +376,14 @@
   border: 1px solid color-mix(in srgb, var(--moss) 30%, var(--rule));
   border-radius: 9px;
   background: var(--moss-soft);
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   color: var(--moss);
 }
 .proto-cleared > span { display: inline-flex; align-items: center; gap: 5px; }
 .proto-cleared-note {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--fs-9);
   font-weight: 500;
   color: var(--muted);
 }
@@ -396,7 +396,7 @@
   padding-top: 9px;
 }
 .proto-deck-head {
-  font-size: 9px;
+  font-size: var(--fs-9);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -411,14 +411,14 @@
 
 .proto-foot {
   margin: 20px 0 0;
-  font-size: 10px;
+  font-size: var(--fs-10);
   line-height: 1.5;
   color: var(--muted);
 }
 .proto-loading {
   margin: 80px 0;
   font-family: Georgia, ui-serif, serif;
-  font-size: 20px;
+  font-size: var(--fs-20);
   text-align: center;
   color: var(--muted);
 }
