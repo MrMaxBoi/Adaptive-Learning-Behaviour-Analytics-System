@@ -585,12 +585,23 @@
   color: var(--moss);
 }
 .proto-card-inst {
+  /* One fixed instrument bay per card, with a shared width cap, so the bar,
+     the matrix, the line and the week squares share a centre on every card
+     instead of hugging the bottom at different heights. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-top: auto;
-  padding-top: 10px;
+  height: 88px;
+}
+.proto-card-inst > * {
+  width: 100%;
+  max-width: 260px;
+  margin-inline: auto;
 }
 .proto-deck-bar {
   display: flex;
-  height: 7px;
+  height: 10px;
   gap: 1px;
   border-radius: 2px;
   overflow: hidden;
@@ -650,7 +661,7 @@
 .proto-spark {
   display: block;
   width: 100%;
-  height: 16px;
+  height: 22px;
 }
 @media (min-width: 900px) {
   .proto-deck-grid {
