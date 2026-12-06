@@ -1,6 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { CARD_INFO, isInfoSpec, type InfoSpec } from './cardInfo.js';
 import { Modal } from './Modal.js';
+import { Icon } from './ui/Icon.js';
 
 /**
  * One dashboard metric: a title, the plain-language sentence (FR-51), and a
@@ -36,11 +37,11 @@ export function InfoBody({ info }: { info: ReactNode | InfoSpec }) {
   return (
     <>
       <div className="info-sec">
-        <span className="info-icon info-icon-shows" aria-hidden="true">👀</span>
+        <span className="info-icon info-icon-shows" aria-hidden="true"><Icon name="eye" size={14} /></span>
         <div><h4>What it shows</h4><div>{info.shows}</div></div>
       </div>
       <div className="info-sec">
-        <span className="info-icon info-icon-read" aria-hidden="true">📖</span>
+        <span className="info-icon info-icon-read" aria-hidden="true"><Icon name="book" size={14} /></span>
         <div>
           <h4>How to read it</h4>
           <div>{info.read}</div>
@@ -49,7 +50,7 @@ export function InfoBody({ info }: { info: ReactNode | InfoSpec }) {
       </div>
       {info.todo && (
         <div className="info-sec">
-          <span className="info-icon info-icon-todo" aria-hidden="true">👉</span>
+          <span className="info-icon info-icon-todo" aria-hidden="true"><Icon name="arrow" size={14} /></span>
           <div><h4>What to do</h4><div>{info.todo}</div></div>
         </div>
       )}

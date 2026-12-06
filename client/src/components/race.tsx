@@ -1,7 +1,6 @@
 import type { MemoryRace } from '@fyp/shared';
 import { useMemo, useState } from 'react';
 import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
-import { CardHead } from './MetricCard.js';
 import { StepModal, type Step } from './memory.js';
 
 /**
@@ -73,7 +72,12 @@ export function RaceChart({ race }: { race: MemoryRace }) {
 export function RaceCard({ race, onOpen }: { race: MemoryRace; onOpen: () => void }) {
   return (
     <section className="metric span-all race-card">
-      <CardHead title="This app vs a fixed course" action={{ icon: '⚖️', label: 'Compare this app with a fixed course, step by step', onClick: onOpen }} />
+      <div className="card-head race-head">
+        <h3>This app vs a fixed course</h3>
+        <button type="button" className="race-how" onClick={onOpen}>
+          How this works →
+        </button>
+      </div>
       <RaceChart race={race} />
       <p className="muted race-foot">
         Estimate · App: {plural(race.app.reviews, 'review')} · Fixed course: {plural(race.course.reviews, 'review')}

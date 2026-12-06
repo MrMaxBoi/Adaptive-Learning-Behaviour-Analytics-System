@@ -8,31 +8,28 @@ import type {
 } from '@fyp/shared';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PHONE, useMediaQuery } from '../hooks/useMediaQuery.js';
 import { CARD_INFO } from './cardInfo.js';
 import { CardHead } from './MetricCard.js';
 import { Modal } from './Modal.js';
+import { Icon, type IconName } from './ui/Icon.js';
 
 /**
  * Memory page building blocks. One badge set is used everywhere on the page
  * (chips, pop-up, table), so an icon always means the same thing.
  */
 
-// U+FE0E asks for the plain-text ✖, so iOS draws it in the badge colour instead of a grey emoji.
-const CROSS = '\u2716\uFE0E';
-
-export const BADGE: Record<MemoryBadge, { icon: string; label: string; short: string; cls: string }> = {
-  due: { icon: '⏰', label: 'Due today', short: 'Due', cls: 'st-act' },
-  missed: { icon: CROSS, label: 'Missed twice', short: 'Missed', cls: 'st-act' },
-  soon: { icon: '📅', label: 'Due soon', short: 'Soon', cls: 'st-watch' },
-  strong: { icon: '✓', label: 'Strong', short: 'Strong', cls: 'st-good' },
+export const BADGE: Record<MemoryBadge, { icon: IconName; label: string; short: string; cls: string }> = {
+  due: { icon: 'clock', label: 'Due today', short: 'Due', cls: 'st-act' },
+  missed: { icon: 'x', label: 'Missed twice', short: 'Missed', cls: 'st-act' },
+  soon: { icon: 'calendar', label: 'Due soon', short: 'Soon', cls: 'st-watch' },
+  strong: { icon: 'check', label: 'Strong', short: 'Strong', cls: 'st-good' },
 };
 
-export const GRADE: Record<AnswerGrade, { icon: string; label: string; cls: string }> = {
-  wrong: { icon: CROSS, label: 'wrong', cls: 'st-act' },
-  slow: { icon: '🐢', label: 'right but slow', cls: 'st-watch' },
-  normal: { icon: '✓', label: 'right', cls: 'st-new' },
-  fast: { icon: '⚡', label: 'right and fast', cls: 'st-good' },
+export const GRADE: Record<AnswerGrade, { icon: IconName; label: string; cls: string }> = {
+  wrong: { icon: 'x', label: 'wrong', cls: 'st-act' },
+  slow: { icon: 'hourglass', label: 'right but slow', cls: 'st-watch' },
+  normal: { icon: 'check', label: 'right', cls: 'st-new' },
+  fast: { icon: 'bolt', label: 'right and fast', cls: 'st-good' },
 };
 
 const STAGE_NAME: Record<Stage, string> = {
@@ -61,7 +58,7 @@ export function Badge({ item, iconOnly = false }: { item: MemoryItem; iconOnly?:
   const text = badgeText(item);
   return (
     <span className={`mem-badge ${b.cls}`} title={iconOnly ? text : undefined} aria-label={iconOnly ? text : undefined}>
-      <span aria-hidden="true">{b.icon}</span>
+      <Icon name={b.icon} size={13} strokeWidth={2.2} />
       {!iconOnly && <span> {text}</span>}
       {iconOnly && item.badge === 'soon' && item.dueAt && <span> {weekday(item.dueAt)}</span>}
     </span>
@@ -74,7 +71,7 @@ export function BadgeLegend() {
     <p className="mem-legend" aria-label="Badge key">
       {(Object.keys(BADGE) as MemoryBadge[]).map((k) => (
         <span key={k} className={`mem-badge ${BADGE[k].cls}`} title={BADGE[k].label}>
-          {BADGE[k].icon} {BADGE[k].short}
+          <Icon name={BADGE[k].icon} size={12} strokeWidth={2.2} /> {BADGE[k].short}
         </span>
       ))}
     </p>
@@ -83,47 +80,77 @@ export function BadgeLegend() {
 
 const barColour = (g: MemoryItem['group']) => (g === 'now' ? 'var(--no)' : g === 'soon' ? 'var(--warn)' : 'var(--ok)');
 
-/** One item: script, reading, badge, memory bar, and right-out-of-total. Tap for the pop-up. */
+/** The heavier status mark used inside an item tile. */
+function StatusMark({ item }: { item: MemoryItem }) {
+  const b = BADGE[item.badge];
+  return (
+    <span className={`mem-mark ${b.cls}`} aria-hidden="true" title={badgeText(item)}>
+      <Icon name={b.icon} size={14} strokeWidth={2.3} />
+    </span>
+  );
+}
+
+/** One item: script, reading, status mark, memory bar, and right-out-of-total. Tap for the pop-up. */
 export function ItemChip({ item, onOpen }: { item: MemoryItem; onOpen: (id: string) => void }) {
   return (
-    <button type="button" className="mem-chip" onClick={() => onOpen(item.conceptId)} aria-label={`${nameOf(item)}: ${badgeText(item)}, memory ${item.recall}%, ${item.correct} of ${item.attempts} right. Show details`}>
+    <button
+      type="button"
+      className="mem-chip"
+      onClick={() => onOpen(item.conceptId)}
+      aria-label={`${nameOf(item)}: ${badgeText(item)}, memory ${item.recall}%, ${item.correct} of ${item.attempts} right. Show details`}
+    >
       <span className="mem-chip-top">
         <span className="mem-jp">{nameOf(item)}</span>
-        {item.display && <span className="mem-reading">{item.label}</span>}
-        <Badge item={item} iconOnly />
+      </span>
+      <span className="mem-sub">
+        {item.display ? <span className="mem-reading">{item.label}</span> : <span className="mem-reading" />}
+        <StatusMark item={item} />
       </span>
       <span className="mem-bar" aria-hidden="true">
         <span style={{ width: `${item.recall}%`, background: barColour(item.group) }} />
       </span>
       <span className="mem-chip-stats">
-        {item.recall}% · {item.correct}/{item.attempts} right
+        <b>{item.recall}%</b>
+        <span>
+          {item.correct}/{item.attempts}
+        </span>
       </span>
     </button>
   );
 }
 
-/** "Your items": grouped chips. The to-do list is the "Needs you now" group, shown in full. */
-export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id: string) => void }) {
+/** "Your items": a 3-column tile wall, capped at 8 + "more". The full index is a separate action. */
+export function ItemGroups({
+  items,
+  onOpen,
+  onAll,
+}: {
+  items: MemoryItem[];
+  onOpen: (id: string) => void;
+  onAll: () => void;
+}) {
   const navigate = useNavigate();
-  const phone = useMediaQuery(PHONE);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const groups = [
     { key: 'now', title: 'Needs you now', cls: 'mem-sec-now' },
     { key: 'soon', title: 'Coming up', cls: 'mem-sec-soon' },
     { key: 'strong', title: 'Holding strong', cls: 'mem-sec-strong' },
   ] as const;
-  // Coming up and Holding strong start folded to one row of chips.
-  const ROW = phone ? 3 : 6;
+  // 3 columns × 3 rows: 8 items and one "+N more" tile.
+  const LIMIT = 8;
   return (
     <section className="metric span-all mem-items mem-board">
-      <CardHead title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`} info={CARD_INFO['Your items']} />
+      <div className="mem-board-head">
+        <CardHead title={`Your ${items.length} ${items.length === 1 ? 'item' : 'items'}`} info={CARD_INFO['Your items']} />
+        <button type="button" className="mem-all" onClick={onAll}>
+          All {items.length} →
+        </button>
+      </div>
       <BadgeLegend />
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g.key);
         if (!list.length && g.key !== 'now') return null;
-        // Leave room for the "+N more" chip so the folded group stays on one row.
-        const cut = list.length > ROW ? ROW - 1 : ROW;
-        const shown = open[g.key] || g.key === 'now' ? list : list.slice(0, cut);
+        const shown = open[g.key] ? list : list.slice(0, Math.min(list.length, LIMIT));
         return (
           <div key={g.key} className={`mem-sec ${g.cls}`}>
             <h4>
@@ -135,8 +162,13 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
                   <ItemChip key={i.conceptId} item={i} onOpen={onOpen} />
                 ))}
                 {shown.length < list.length && (
-                  <button type="button" className="mem-chip mem-more" onClick={() => setOpen((o) => ({ ...o, [g.key]: true }))}>
-                    +{list.length - shown.length} more
+                  <button
+                    type="button"
+                    className="mem-chip mem-more"
+                    onClick={() => setOpen((o) => ({ ...o, [g.key]: true }))}
+                  >
+                    <b>+{list.length - shown.length}</b>
+                    <span>more</span>
                   </button>
                 )}
               </div>
@@ -144,8 +176,8 @@ export function ItemGroups({ items, onOpen }: { items: MemoryItem[]; onOpen: (id
               <p className="muted mem-none">Nothing needs you right now.</p>
             )}
             {g.key === 'now' && list.length > 0 && (
-              <button className="primary" onClick={() => navigate('/practice')}>
-                Review {list.length === 1 ? 'this item' : `these ${list.length}`} →
+              <button type="button" className="mem-review" onClick={() => navigate('/practice')}>
+                Review all {list.length} →
               </button>
             )}
           </div>
@@ -214,7 +246,7 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
         {steps.map((s, k) => (
           <li key={s.at + k} className="mem-hist-step">
             <span className={`mem-dot ${GRADE[s.grade].cls}`} title={`${GRADE[s.grade].label}, ${secs(s.responseTimeMs)}`}>
-              {GRADE[s.grade].icon}
+              <Icon name={GRADE[s.grade].icon} size={14} strokeWidth={2.2} />
             </span>
             <span className="mem-hist-date">{day(s.at)}</span>
             <span className="mem-hist-gap" aria-label={`then waited ${days(s.gapAfterDays)}`}>
@@ -372,7 +404,9 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
   const dots = (steps: typeof h) => (
     <span className="why-dots">
       {steps.map((s, k) => (
-        <span key={k} className={`mem-dot ${GRADE[s.grade].cls}`}>{GRADE[s.grade].icon}</span>
+        <span key={k} className={`mem-dot ${GRADE[s.grade].cls}`}>
+          <Icon name={GRADE[s.grade].icon} size={14} strokeWidth={2.2} />
+        </span>
       ))}
     </span>
   );
@@ -610,15 +644,25 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
         <>
           <p>Each answer gets a grade from whether you were right and how quickly you answered.</p>
           <p className="engine-badges">
-            <span className="mem-badge st-act">{GRADE.wrong.icon} wrong</span>
-            <span className="mem-badge st-watch">🐢 right, over {rules.slowMs / 1000} s</span>
-            <span className="mem-badge st-new">✓ right</span>
-            <span className="mem-badge st-good">⚡ right, under {rules.fastMs / 1000} s</span>
+            <span className="mem-badge st-act">
+              <Icon name="x" size={12} strokeWidth={2.2} /> wrong
+            </span>
+            <span className="mem-badge st-watch">
+              <Icon name="hourglass" size={12} strokeWidth={2.2} /> right, over {rules.slowMs / 1000} s
+            </span>
+            <span className="mem-badge st-new">
+              <Icon name="check" size={12} strokeWidth={2.2} /> right
+            </span>
+            <span className="mem-badge st-good">
+              <Icon name="bolt" size={12} strokeWidth={2.2} /> right, under {rules.fastMs / 1000} s
+            </span>
           </p>
           {ex && last && (
             <p className="engine-ex">
               <b>{nameOf(ex)}</b> on {day(last.at)}: {last.correct ? 'right' : 'wrong'} in {secs(last.responseTimeMs)} →{' '}
-              <b>{GRADE[last.grade].icon} {GRADE[last.grade].label}</b>
+              <b>
+                <Icon name={GRADE[last.grade].icon} size={12} strokeWidth={2.2} /> {GRADE[last.grade].label}
+              </b>
             </p>
           )}
         </>
@@ -719,11 +763,11 @@ function buildSteps(data: MemoryPageResponse): EngineStep[] {
   ];
 }
 
-/** "⚙️ How it works": sits on the right of the page title and opens the engine walkthrough. */
+/** "How it works": sits on the right of the page title and opens the engine walkthrough. */
 export function HowItWorksButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="pill-btn pill-btn-label" aria-haspopup="dialog" onClick={onClick}>
-      <span aria-hidden="true">⚙️</span> How it works
+      <Icon name="question" size={14} /> How it works
     </button>
   );
 }
@@ -772,7 +816,9 @@ export function StepModal({ steps, start = 0, onClose, className = '' }: { steps
           ))}
         </div>
         <div key={i} className="engine-step-body">
-          <span className="engine-step-icon" aria-hidden="true">{step.icon}</span>
+          <span className="engine-step-icon" aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
           <h3 id={titleId}>{step.title}</h3>
           {step.body}
         </div>
@@ -829,7 +875,16 @@ const SORT_HINT: Record<Sort, string> = {
 const ROW_LIMIT = 10;
 
 /** Every item in one table: Item, Status, Memory, Right. Starts on All, weakest first. */
-export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (id: string) => void }) {
+export function MemoryTable({
+  items,
+  onOpen,
+  headless = false,
+}: {
+  items: MemoryItem[];
+  onOpen: (id: string) => void;
+  /** Used inside the "All items" sheet, which supplies its own title. */
+  headless?: boolean;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [sortBy, setSortBy] = useState<Sort>('weakest');
   const [showAll, setShowAll] = useState(false);
@@ -848,7 +903,7 @@ export function MemoryTable({ items, onOpen }: { items: MemoryItem[]; onOpen: (i
   ).filter(([f]) => f === 'all' || count(f) > 0);
   return (
     <section className="metric span-all">
-      <CardHead title="Every item" info={CARD_INFO['Every item']} />
+      {!headless && <CardHead title="Every item" info={CARD_INFO['Every item']} />}
       <div className="chip-row mem-filters" role="group" aria-label="Show">
         {FILTERS.map(([f, label]) => (
           <button

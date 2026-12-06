@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Modal } from '../../components/Modal.js';
 import { PillarLayout } from '../../components/PillarLayout.js';
 import {
   EngineStepper,
@@ -24,6 +25,7 @@ export function MemoryPage() {
   const memory = useMemory();
   const verdicts = useVerdicts();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tableOpen, setTableOpen] = useState(false);
   const [engineStep, setEngineStep] = useState<number | null>(null);
   const [raceOpen, setRaceOpen] = useState(false);
   const open = useCallback((id: string) => setOpenId(id), []);
@@ -52,28 +54,10 @@ export function MemoryPage() {
             from you next, and each one opens its own history and estimate.
           </p>
         }
-        how={
-          <>
-            <p>
-              <strong>Needs you now</strong> is due today, <strong>Coming up</strong> is due within
-              a week, and <strong>Holding strong</strong> is safe for longer.
-            </p>
-            <p>
-              The bar is the scheduler's memory estimate. Each answer sets the next review; the
-              closer an item gets to that day without being reviewed, the further it moves toward
-              "at risk".
-            </p>
-            <p>
-              The walkthrough beside the title works through the same rule with one of your real
-              items, including the estimate against your actual answers.
-            </p>
-          </>
-        }
-        details={hasItems ? <MemoryTable items={data.items} onOpen={open} /> : undefined}
       >
         {hasItems ? (
           <>
-            <ItemGroups items={data.items} onOpen={open} />
+            <ItemGroups items={data.items} onOpen={open} onAll={() => setTableOpen(true)} />
             {data.race && <RaceCard race={data.race} onOpen={() => setRaceOpen(true)} />}
           </>
         ) : (
@@ -89,6 +73,22 @@ export function MemoryPage() {
           </section>
         )}
       </PillarLayout>
+
+      {tableOpen && (
+        <Modal onClose={() => setTableOpen(false)} labelledBy="mem-all-title" className="mem-all-modal">
+          <h3 id="mem-all-title" className="mem-all-title">
+            All {data.items.length} items
+          </h3>
+          <MemoryTable
+            items={data.items}
+            headless
+            onOpen={(id) => {
+              setTableOpen(false);
+              setOpenId(id);
+            }}
+          />
+        </Modal>
+      )}
 
       {selected && (
         <ItemSheet

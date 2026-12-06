@@ -36,7 +36,8 @@ export function PillarLayout({
   explain: ReactNode;
   lead?: string;
   action?: ReactNode;
-  how: ReactNode;
+  /** Omit it when the page already has an interactive walkthrough. */
+  how?: ReactNode;
   details?: ReactNode;
   showComparison?: boolean;
   /** `split` sets the verdict's visual beside the text on wide screens. */
@@ -80,10 +81,12 @@ export function PillarLayout({
 
       {details && <DetailsDrawer>{details}</DetailsDrawer>}
 
-      <details className="details-drawer pillar-how">
-        <summary>How we work this out</summary>
-        <div className="pillar-how-body">{how}</div>
-      </details>
+      {how && (
+        <details className="details-drawer pillar-how">
+          <summary>How we work this out</summary>
+          <div className="pillar-how-body">{how}</div>
+        </details>
+      )}
     </div>
   );
 }

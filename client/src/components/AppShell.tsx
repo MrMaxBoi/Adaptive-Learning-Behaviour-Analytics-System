@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
+import { Icon, type IconName } from './ui/Icon.js';
 
-const LINKS = [
-  { to: '/', label: 'Dashboard', icon: '◧', end: true },
-  { to: '/practice', label: 'Practice', icon: '✎', end: false },
-  { to: '/profile', label: 'Profile', icon: '☺', end: false },
+const LINKS: Array<{ to: string; label: string; icon: IconName; end: boolean }> = [
+  { to: '/', label: 'Dashboard', icon: 'home', end: true },
+  { to: '/practice', label: 'Practice', icon: 'practice', end: false },
+  { to: '/profile', label: 'Profile', icon: 'profile', end: false },
 ];
-const EDUCATOR_LINK = { to: '/educator', label: 'Class', icon: '▦', end: false };
+const EDUCATOR_LINK = { to: '/educator', label: 'Class', icon: 'class' as IconName, end: false };
 
 /**
  * App frame. Tablets and desktops get a sticky top bar with pill links; phones
@@ -31,7 +32,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="brand">
           <span className="brand-full">Adaptive Learning</span>
-          <span className="brand-short">AL</span>
         </div>
         <nav className="nav nav-top" aria-label="Main">
           {links.map((l) => (
@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {links.map((l) => (
           <NavLink key={l.to} to={l.to} end={l.end} className={cls(l.to)}>
             <span className="tab-icon" aria-hidden>
-              {l.icon}
+              <Icon name={l.icon} size={20} />
             </span>
             <span>{l.label}</span>
           </NavLink>
