@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { LEGAL_VERSION, type OnboardingRequest, type TodayPlan } from '@fyp/shared';
+import { LEGAL_UPDATED, LEGAL_VERSION, type OnboardingRequest, type TodayPlan } from '@fyp/shared';
 import { useApi } from '../api/hooks.js';
 import { MemoryCurve } from '../components/MemoryCurve.js';
 import { useMe, useToday } from './progress/queries.js';
@@ -98,9 +98,10 @@ export function BootSplash() {
 }
 
 /**
- * Holds the signed-in app until the profile says whether the intro was seen.
- * A failed profile read lets the app through rather than trapping it behind a
- * screen it cannot complete.
+ * Holds the signed-in app until the profile says whether the intro was seen
+ * and whether the current legal version has been accepted. A failed profile
+ * read lets the app through rather than trapping it behind a screen it cannot
+ * complete.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -109,13 +110,144 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   if (me.isLoading) return <BootSplash />;
   if (me.isError || !me.data) return <>{children}</>;
 
-  // Educators never practise; the learner intro would only get in their way.
-  if (me.data.role === 'educator') return <>{children}</>;
+  const termsCurrent =
+    !!me.data.termsAcceptedAt && me.data.termsVersion === LEGAL_VERSION;
+  const onAcceptPage = pathname === '/accept-terms';
+
+  // Educators skip the learner intro, but not the legal gate.
+  if (me.data.role === 'educator') {
+    if (!termsCurrent && !onAcceptPage) return <Navigate to="/accept-terms" replace />;
+    if (termsCurrent && onAcceptPage) return <Navigate to="/" replace />;
+    return <>{children}</>;
+  }
 
   if (!me.data.onboardedAt && pathname !== '/welcome') {
     return <Navigate to="/welcome" replace />;
   }
+
+  // An account that finished the intro before this version was recorded is
+  // asked once, on its own screen, rather than being sent through the intro.
+  if (me.data.onboardedAt && !termsCurrent && !onAcceptPage && pathname !== '/welcome') {
+    return <Navigate to="/accept-terms" replace />;
+  }
+  if (termsCurrent && onAcceptPage) {
+    return <Navigate to="/" replace />;
+  }
+
   return <>{children}</>;
+}
+
+/**
+ * The legal gate for accounts that already finished onboarding before a
+ * version was stored (and for any future version bump). One decision, no tour.
+ */
+export function AcceptTermsPage() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const me = useMe();
+  const [accepted, setAccepted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = useMutation({
+    mutationFn: () => api.completeOnboarding({ acceptTerms: true }),
+    onSuccess: (updated) => {
+      qc.setQueryData(['me'], updated);
+      navigate('/', { replace: true });
+    },
+  });
+
+  async function submit() {
+    if (!accepted) {
+      setError('Tick the box to continue.');
+      return;
+    }
+    setError(null);
+    try {
+      await save.mutateAsync();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save your acceptance.');
+    }
+  }
+
+  if (me.isLoading) return <BootSplash />;
+  if (me.isError || !me.data) {
+    return (
+      <div className="onb">
+        <main className="onb-main">
+          <div className="onb-body">
+            <h1>Could not load your account.</h1>
+            <p className="onb-copy">Reload the page to try again.</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="onb">
+      <header className="onb-bar">
+        <div className="onb-brand">
+          <span className="onb-mark" aria-hidden="true">
+            あ
+          </span>
+          <span>Adaptive Learning</span>
+        </div>
+      </header>
+
+      <main className="onb-main">
+        <div className="onb-body onb-accept-body">
+          <span className="onb-eyebrow">
+            Legal · version {LEGAL_VERSION}
+          </span>
+          <h1>Before you continue.</h1>
+          <p className="onb-copy">
+            Please read and accept the Terms of Service and Privacy Policy to keep using
+            Adaptive Learning. We record the version and the date you accept.
+          </p>
+
+          <div className="onb-setup">
+            <label className="onb-terms">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+              />
+              <span>
+                I agree to the{' '}
+                <Link to="/terms" target="_blank" rel="noreferrer">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" target="_blank" rel="noreferrer">
+                  Privacy Policy
+                </Link>
+                . <em>Updated {LEGAL_UPDATED}.</em>
+              </span>
+            </label>
+          </div>
+        </div>
+      </main>
+
+      <footer className="onb-dock">
+        <div className="onb-dock-inner">
+          {error && (
+            <span className="onb-error" role="alert">
+              {error}
+            </span>
+          )}
+          <button
+            type="button"
+            className="onb-next"
+            disabled={!accepted || save.isPending}
+            onClick={() => void submit()}
+          >
+            {save.isPending ? 'Saving…' : 'Accept and continue →'}
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
 }
 
 export function WelcomePage() {

@@ -312,6 +312,13 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.onb-terms em {
+  font-style: normal;
+  color: var(--muted);
+}
+.onb-accept-body {
+  margin-top: 10px;
+}
 
 /* --------------------------------- dock --------------------------------- */
 
