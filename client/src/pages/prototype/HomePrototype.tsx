@@ -48,8 +48,11 @@ function greeting(now = new Date()): string {
 }
 
 function minutesFor(items: number, msPerItem: number | null): number {
-  const ms = msPerItem && msPerItem > 0 ? msPerItem : 3000;
-  return Math.max(2, Math.round((items * ms) / 60_000));
+  // A review is not just its response time: reading the prompt and the
+  // feedback adds several seconds. Floor it so "26 reviews · 2 min" (which the
+  // screenshot showed) cannot happen.
+  const ms = Math.max(msPerItem ?? 0, 7000);
+  return Math.max(2, Math.ceil((items * ms) / 60_000));
 }
 
 function seconds(ms: number | null): string {
@@ -67,6 +70,7 @@ export function HomePrototypePage() {
   const [preview, setPreview] = useState<Preview>('auto');
   const [regens, setRegens] = useState(2);
   const [regeneratedAt, setRegeneratedAt] = useState<string | null>(null);
+  const [spinning, setSpinning] = useState(false);
 
   if (summary.isLoading || verdicts.isLoading || topics.isLoading) {
     return (
@@ -153,7 +157,7 @@ export function HomePrototypePage() {
         ? {
             label: `Review ${topDue.name}`,
             meta: `${topDue.dueCount} due`,
-            why: `${topDue.dueCount} of ${topDue.name}'s items are due today.`,
+            why: `${topDue.dueCount} items in ${topDue.name} are due today.`,
             to: `/practice?focus=${topDue.skillId}`,
           }
         : {
@@ -206,20 +210,33 @@ export function HomePrototypePage() {
   const topicTotal = list.length || 27;
   const daily = accuracy.data?.daily ?? [];
 
-  const rows: Array<{
+  const cards: Array<{
+    index: string;
     name: string;
     to: string;
     status: VerdictStatus;
     value: string;
+    denominator: string | null;
+    unit: string;
+    qualifier: ReactNode;
     instrument: ReactNode;
   }> = [
     {
+      index: '01',
       name: 'Memory',
       to: '/progress/memory',
       status: v.memory.status,
-      value: `${holding} holding · ${v.memory.health.atRisk} slipping`,
+      value: String(holding),
+      denominator: totalMemory ? `/${totalMemory}` : null,
+      unit: 'holding',
+      qualifier:
+        v.memory.health.atRisk > 0 ? (
+          <span className="proto-card-neg">{v.memory.health.atRisk} slipping</span>
+        ) : (
+          <span className="proto-card-ok">nothing slipping</span>
+        ),
       instrument: (
-        <span className="proto-bar" aria-hidden>
+        <span className="proto-deck-bar" aria-hidden>
           <i className="moss" style={{ width: `${pct(v.memory.health.strong)}%` }} />
           <i className="ochre" style={{ width: `${pct(v.memory.health.fading)}%` }} />
           <i className="ver" style={{ flex: 1 }} />
@@ -227,51 +244,73 @@ export function HomePrototypePage() {
       ),
     },
     {
+      index: '02',
       name: 'Topics',
       to: '/progress/topics',
       status: v.topics.status,
-      value: `${opened} of ${topicTotal} opened · ${mastered} mastered`,
+      value: String(opened),
+      denominator: `/${topicTotal}`,
+      unit: 'opened',
+      qualifier: `${mastered} mastered`,
       instrument: (
-        <span className="proto-bar" aria-hidden>
-          <i className="moss" style={{ width: `${(mastered / topicTotal) * 100}%` }} />
-          <i className="ochre" style={{ width: `${((opened - mastered) / topicTotal) * 100}%` }} />
-          <i className="rest" />
+        <span className="proto-matrix" aria-hidden>
+          {Array.from({ length: topicTotal }, (_, i) => (
+            <i key={i} className={i < mastered ? 'm' : i < opened ? 'o' : ''} />
+          ))}
         </span>
       ),
     },
     {
-      name: 'Answering',
+      index: '03',
+      name: 'Accuracy',
       to: '/progress/accuracy',
       status: v.accuracy.status,
-      value: `${v.accuracy.overall}% right · ${medianMs ? `${seconds(medianMs)} typical` : 'no timing yet'}`,
+      value: String(v.accuracy.overall),
+      denominator: '%',
+      unit: 'right',
+      qualifier: medianMs ? `${seconds(medianMs)} typical` : 'no timing yet',
       instrument: (
-        <svg className="proto-spark" viewBox="0 0 96 18" aria-hidden>
+        <svg className="proto-spark" viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden>
           {daily.length > 1 ? (
             <polyline
               points={daily
                 .map((d, i) => {
-                  const x = 2 + (i / (daily.length - 1)) * 92;
-                  const y = 16 - (d.accuracy / 100) * 14;
+                  const x = 2 + (i / (daily.length - 1)) * 216;
+                  const y = 15 - (d.accuracy / 100) * 13;
                   return `${x.toFixed(1)},${y.toFixed(1)}`;
                 })
                 .join(' ')}
               fill="none"
               stroke="var(--moss)"
-              strokeWidth="1.6"
+              strokeWidth="1.8"
+              vectorEffect="non-scaling-stroke"
             />
           ) : (
-            <line x1="2" y1="10" x2="94" y2="10" stroke="var(--rule-strong)" strokeWidth="1.2" strokeDasharray="2 3" />
+            <line
+              x1="2"
+              y1="9"
+              x2="218"
+              y2="9"
+              stroke="var(--rule-strong)"
+              strokeWidth="1.2"
+              strokeDasharray="2 3"
+              vectorEffect="non-scaling-stroke"
+            />
           )}
         </svg>
       ),
     },
     {
-      name: 'Showing up',
+      index: '04',
+      name: 'Consistency',
       to: '/progress/habits',
       status: v.habits.status,
-      value: `${activeDays} of 7 days · ${streak}-day streak`,
+      value: String(activeDays),
+      denominator: '/7',
+      unit: 'days',
+      qualifier: streak > 0 ? `${streak}-day streak` : 'no streak yet',
       instrument: (
-        <span className="proto-dots" aria-hidden>
+        <span className="proto-week" aria-hidden>
           {s.highlights.activity.slice(-7).map((d) => (
             <i key={d.date} className={d.value > 0 ? 'f' : ''} />
           ))}
@@ -398,15 +437,36 @@ export function HomePrototypePage() {
               <button
                 type="button"
                 className="proto-regen"
-                aria-label="Regenerate the coach note"
+                aria-label={
+                  regens === 0
+                    ? 'No regenerations left today'
+                    : `Regenerate the coach note. ${regens} left today.`
+                }
                 disabled={regens === 0}
                 onClick={() => {
                   setRegens((n) => Math.max(0, n - 1));
                   setRegeneratedAt('just now');
+                  setSpinning(true);
                 }}
-                title={regens === 0 ? 'No regenerations left today' : 'Regenerate'}
+                title={regens === 0 ? 'No regenerations left today' : `Regenerate · ${regens} left today`}
               >
-                ↻
+                <svg
+                  className={spinning ? 'is-spinning' : ''}
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  onAnimationEnd={() => setSpinning(false)}
+                >
+                  <path d="M20 11a8 8 0 1 0-2.4 6.4" />
+                  <path d="M20 4.5V11h-6.5" />
+                </svg>
+                <span className="proto-regen-label">Regenerate</span>
               </button>
             </div>
 
@@ -455,22 +515,29 @@ export function HomePrototypePage() {
           </div>
         )}
 
-        <section className="proto-ledger" aria-label="Where you stand">
-          <div className="proto-lhead">Where you stand</div>
-          {rows.map((row) => (
-            <Link className="proto-lrow" to={row.to} key={row.name}>
-              <span className="proto-lname">{row.name}</span>
-              <span className="proto-inst">{row.instrument}</span>
-              <span className="proto-lval">{row.value}</span>
-              <span className={`proto-status ${row.status}`}>
-                <i aria-hidden />
-                {STATUS[row.status]}
-              </span>
-              <span className="proto-arrow" aria-hidden>
-                →
-              </span>
-            </Link>
-          ))}
+        <section className="proto-deck" aria-label="Where you stand">
+          <div className="proto-deck-head">Where you stand</div>
+          <div className="proto-deck-grid">
+            {cards.map((card) => (
+              <Link className="proto-card" to={card.to} key={card.name}>
+                <div className="proto-card-head">
+                  <span className="proto-card-idx">{card.index}</span>
+                  <span className="proto-card-name">{card.name}</span>
+                  <span className={`proto-card-status ${card.status}`}>
+                    <i aria-hidden />
+                    {STATUS[card.status]}
+                  </span>
+                </div>
+                <div className="proto-card-val">
+                  {card.value}
+                  {card.denominator && <small>{card.denominator}</small>}
+                </div>
+                <div className="proto-card-unit">{card.unit}</div>
+                <div className="proto-card-qual">{card.qualifier}</div>
+                <div className="proto-card-inst">{card.instrument}</div>
+              </Link>
+            ))}
+          </div>
         </section>
 
         <p className="proto-foot">
