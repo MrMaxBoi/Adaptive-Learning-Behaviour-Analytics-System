@@ -1,6 +1,7 @@
 import type { SkillIntro } from '@fyp/shared';
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useJapaneseSpeech } from '../hooks/useJapaneseSpeech.js';
+import { Icon } from './ui/Icon.js';
 
 /**
  * A short teaching intro shown before a topic's exercises. One card per item,
@@ -76,7 +77,7 @@ export function IntroLesson({
             disabled={busy}
             onClick={onExit}
           >
-            ×
+            <Icon name="exit" size={17} />
           </button>
         </div>
       </div>
@@ -102,7 +103,7 @@ export function IntroLesson({
             onClick={() => speech.speak(card.say ?? card.display)}
             aria-label={`Hear ${card.reading}`}
           >
-            🔊 Hear it
+            <Icon name="sound" size={16} /> Hear it
           </button>
         )}
       </div>

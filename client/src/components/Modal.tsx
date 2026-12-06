@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './ui/Icon.js';
 
 /**
  * Shared pop-up. Rendered into document.body through a portal, so it always
@@ -45,7 +46,7 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <button ref={closeRef} type="button" className="info-btn open modal-close" aria-label="Close" onClick={onClose}>
-          ×
+          <Icon name="x" size={18} />
         </button>
         {children}
       </div>

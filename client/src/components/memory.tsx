@@ -325,7 +325,7 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
         {due !== null && due > now && due <= end && (
           <>
             <circle cx={x(due)} cy={y(0.5)} r={4.5} className="mg-due" />
-            <text x={clampX(x(due), 28)} y={y(0.5) + 16} textAnchor="middle" className="mg-due-label">⏰ {shortDay(due)}</text>
+            <text x={clampX(x(due), 28)} y={y(0.5) + 16} textAnchor="middle" className="mg-due-label">due {shortDay(due)}</text>
           </>
         )}
         <text x={L} y={T + H + 18} className="mg-axis">{shortDay(t0)}</text>

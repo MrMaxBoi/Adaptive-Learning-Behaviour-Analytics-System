@@ -8,6 +8,7 @@ import type {
 } from '@fyp/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
@@ -18,6 +19,7 @@ import { STATUS_LABEL } from '../components/metrics.js';
 import { AdaptedLine, EngineSummary, QuestionSheet, ReasonChip, itemName } from '../components/practiceEngine.js';
 import { QuestionBody } from '../components/questionTypes.js';
 import { TopicBadge, TopicMedal, topicStartLabel } from '../components/topics.js';
+import { Icon } from '../components/ui/Icon.js';
 import { usePractice } from '../store/practice.js';
 import { useVerdicts } from './progress/queries.js';
 
@@ -694,7 +696,7 @@ export function PracticePage() {
   const pulse = !!ctx && (index === 0 || questions[index - 1]?.context?.kind !== ctx.kind);
 
   return (
-    <section className="card">
+    <section className={`card ${lastResult ? 'has-advance' : ''}`}>
       <div className="progress">
         <span>
           Question {index + 1} of {questions.length}
@@ -710,7 +712,7 @@ export function PracticePage() {
             disabled={submitting}
             onClick={() => setLeaveOpen(true)}
           >
-            ×
+            <Icon name="exit" size={17} />
           </button>
         </div>
       </div>
@@ -736,7 +738,7 @@ export function PracticePage() {
         )}
       </div>
       {ctx && !hintSeen && index === 0 && !lastResult && (
-        <p className="reason-hint">Tap the icon to see why the app picked this question.</p>
+        <p className="reason-hint">Tap Why to see how this question was chosen.</p>
       )}
       {error && <p className="error">{error}</p>}
 
@@ -749,20 +751,36 @@ export function PracticePage() {
       />
 
       {lastResult && (
-        <div className={`feedback ${lastResult.correct ? 'ok' : 'no'}`}>
+        <div className={`feedback ${lastResult.correct ? 'ok' : 'no'}`} aria-live="polite">
           <strong className="fb-title">
-            <span className="fb-icon" aria-hidden="true">{lastResult.correct ? '✓' : '\u2715\uFE0E'}</span>
+            <span className="fb-icon" aria-hidden="true">
+              <Icon name={lastResult.correct ? 'check' : 'x'} size={13} strokeWidth={2.4} />
+            </span>
             {lastResult.correct ? 'Correct' : 'Not quite'}
           </strong>
           <p>{lastResult.explanation}</p>
           {lastResult.adapted && (
-            <AdaptedLine name={itemName(current, lastResult)} adapted={lastResult.adapted} onOpen={() => setCardOpen(true)} />
+            <AdaptedLine
+              name={itemName(current, lastResult)}
+              adapted={lastResult.adapted}
+              ctx={ctx}
+              onOpen={() => setCardOpen(true)}
+            />
           )}
-          <button className="primary" onClick={advance}>
-            {isLast ? 'Finish session' : 'Next question'}
-          </button>
         </div>
       )}
+      {lastResult &&
+        createPortal(
+          <div className="practice-advance">
+            <span className="pa-count">
+              {index + 1} / {questions.length}
+            </span>
+            <button className="primary" onClick={advance}>
+              {isLast ? 'Finish session' : 'Next question →'}
+            </button>
+          </div>,
+          document.body,
+        )}
       {whyOpen && ctx && <QuestionSheet question={current} onClose={closeWhy} />}
       {cardOpen && cardItem && <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} />}
       {leaveOpen && (

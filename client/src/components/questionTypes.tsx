@@ -1,5 +1,6 @@
 import type { PublicQuestion, SubmitAnswerResponse } from '@fyp/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon } from './ui/Icon.js';
 
 /**
  * Practice renderers, one per question format. Each ends in one answer
@@ -22,7 +23,7 @@ export function QuestionBody(props: Props) {
   return (
     <>
       {question.type === 'listen' && <ListenButton key={question._id} text={question.say ?? ''} />}
-      {question.type === 'lookalike' && <p className="q-type-tag">👀 Look-alikes: look closely</p>}
+      {question.type === 'lookalike' && <p className="q-type-tag"><Icon name="eye" size={14} /> Look-alikes: look closely</p>}
       <Choices {...props} />
     </>
   );
@@ -72,6 +73,8 @@ export function speak(text: string) {
 function ListenButton({ text }: { text: string }) {
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const [noVoice, setNoVoice] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const played = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!supported) return;
     // Voices load late on some browsers; check once they're there.
@@ -82,17 +85,40 @@ function ListenButton({ text }: { text: string }) {
     const t = setTimeout(() => speak(text), 250);
     return () => {
       clearTimeout(t);
+      window.clearTimeout(played.current);
       window.speechSynthesis.removeEventListener?.('voiceschanged', check);
       window.speechSynthesis.cancel();
     };
   }, [text, supported]);
-  if (!supported) return <p className="q-type-tag">🔇 This browser can't play sound, so pick your best guess.</p>;
+  const play = () => {
+    speak(text);
+    setPlaying(true);
+    window.clearTimeout(played.current);
+    played.current = window.setTimeout(() => setPlaying(false), 1100);
+  };
+  if (!supported)
+    return (
+      <p className="q-type-tag">
+        <Icon name="sound-off" size={14} /> This browser can&apos;t play sound, so pick your best guess.
+      </p>
+    );
   return (
     <div className="listen">
-      <button type="button" className="listen-btn" onClick={() => speak(text)} aria-label="Play the sound">
-        <span aria-hidden="true">🔊</span>
+      <button
+        type="button"
+        className={`listen-btn ${playing ? 'is-playing' : ''}`}
+        onClick={play}
+        aria-label="Play the sound"
+      >
+        <Icon name="sound" size={30} />
       </button>
-      <span className="muted">Tap to play{noVoice ? ' · no Japanese voice on this device, so it may sound off' : ''}</span>
+      <span className="listen-copy">
+        <b>Hear it</b>
+        <span>
+          Tap to play
+          {noVoice ? ' · no Japanese voice on this device, so it may sound off' : ''}
+        </span>
+      </span>
     </div>
   );
 }
