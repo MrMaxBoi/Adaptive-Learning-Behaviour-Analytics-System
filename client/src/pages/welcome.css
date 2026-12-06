@@ -286,6 +286,33 @@
   color: var(--primary);
 }
 
+/* Legal acceptance: required on the first run, hidden once accepted. */
+.onb-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: var(--fs-11);
+  line-height: 1.55;
+  color: var(--text);
+  cursor: pointer;
+}
+.onb-terms input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+.onb-terms a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* --------------------------------- dock --------------------------------- */
 
 .onb-dock {

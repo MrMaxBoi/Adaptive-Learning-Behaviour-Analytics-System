@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import type { OnboardingRequest, TodayPlan } from '@fyp/shared';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { LEGAL_VERSION, type OnboardingRequest, type TodayPlan } from '@fyp/shared';
 import { useApi } from '../api/hooks.js';
 import { MemoryCurve } from '../components/MemoryCurve.js';
 import { useMe, useToday } from './progress/queries.js';
@@ -131,6 +131,12 @@ export function WelcomePage() {
   const [error, setError] = useState<string | null>(null);
 
   const replaying = me.data?.onboardedAt != null;
+  const needsTerms =
+    !me.data?.termsAcceptedAt || me.data.termsVersion !== LEGAL_VERSION;
+  const [accepted, setAccepted] = useState(
+    () => !!me.data?.termsAcceptedAt && me.data.termsVersion === LEGAL_VERSION,
+  );
+  const canFinish = !needsTerms || accepted;
   const goals = Array.from(new Set([5, 10, 20, 30, me.data?.dailyGoal ?? 10])).sort(
     (a, b) => a - b,
   );
@@ -159,31 +165,34 @@ export function WelcomePage() {
     navigate(`/practice?focus=${encodeURIComponent(skillId)}`, { replace: true });
   }
 
-  async function finish(withDetails: boolean, toFirstLesson = true) {
+  async function finish() {
+    if (!canFinish) {
+      setError('Accept the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
     setError(null);
     try {
-      await complete.mutateAsync(
-        withDetails
-          ? { displayName: name.trim() || undefined, dailyGoal: goal }
-          : {},
-      );
-      if (toFirstLesson) {
-        goHomeOrFirstLesson();
-      } else {
-        // Skipping means "get out of the intro", not "start a session now".
-        navigate('/', { replace: true });
-      }
+      await complete.mutateAsync({
+        displayName: name.trim() || undefined,
+        dailyGoal: goal,
+        ...(needsTerms ? { acceptTerms: true } : {}),
+      });
+      goHomeOrFirstLesson();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your setup. Try again.');
     }
   }
 
+  /**
+   * Skip skips the tour, not the agreement: it lands on the final screen,
+   * where the terms box and the start action live.
+   */
   function skip() {
     if (replaying) {
       navigate('/');
       return;
     }
-    void finish(false, false);
+    setStep(STEPS.length - 1);
   }
 
   if (!me.data) return <BootSplash />;
@@ -197,9 +206,16 @@ export function WelcomePage() {
           </span>
           <span>Adaptive Learning</span>
         </div>
-        <button type="button" className="onb-skip" onClick={skip} disabled={complete.isPending}>
-          {replaying ? 'Back to Home' : 'Skip'}
-        </button>
+        {(replaying || step < STEPS.length - 1) && (
+          <button
+            type="button"
+            className="onb-skip"
+            onClick={skip}
+            disabled={complete.isPending}
+          >
+            {replaying ? 'Back to Home' : 'Skip the intro'}
+          </button>
+        )}
       </header>
 
       <main className="onb-main">
@@ -241,7 +257,7 @@ export function WelcomePage() {
                   autoComplete="nickname"
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') void finish(true);
+                    if (e.key === 'Enter') void finish();
                   }}
                 />
                 <em>From your sign-in. Correct it if you like.</em>
@@ -264,6 +280,27 @@ export function WelcomePage() {
                 </div>
                 <em>You can change this any time in Profile.</em>
               </div>
+
+              {needsTerms && (
+                <label className="onb-terms">
+                  <input
+                    type="checkbox"
+                    checked={accepted}
+                    onChange={(e) => setAccepted(e.target.checked)}
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <Link to="/terms" target="_blank" rel="noreferrer">
+                      Terms of Service
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" target="_blank" rel="noreferrer">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+              )}
             </div>
           )}
         </div>
@@ -288,10 +325,18 @@ export function WelcomePage() {
             <button
               type="button"
               className="onb-next"
-              disabled={complete.isPending}
+              disabled={
+                complete.isPending ||
+                (step === STEPS.length - 1 && !canFinish)
+              }
+              title={
+                step === STEPS.length - 1 && !canFinish
+                  ? 'Accept the terms to continue'
+                  : undefined
+              }
               onClick={() => {
                 if (step < STEPS.length - 1) setStep((s) => s + 1);
-                else void finish(true);
+                else void finish();
               }}
             >
               {complete.isPending

@@ -47,6 +47,9 @@ export const User = z.object({
   dailyGoal: z.number().int().positive().nullable(),
   /** When the first-run intro was finished or skipped; null = never seen. */
   onboardedAt: z.coerce.date().nullable(),
+  /** When the learner accepted the Terms and Privacy Policy, and which version. */
+  termsAcceptedAt: z.coerce.date().nullable(),
+  termsVersion: z.string().nullable(),
   /** Skills whose intro the learner has finished or skipped ("uncovered"). */
   uncoveredSkillIds: z.array(z.string()).default([]),
   createdAt: z.coerce.date(),

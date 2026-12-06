@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LEGAL_UPDATED, LEGAL_VERSION } from '@fyp/shared';
 import './legal.css';
 
 /**
@@ -9,7 +10,7 @@ import './legal.css';
  * the page so a later change is visible.
  */
 
-const UPDATED = '6 December 2026 · version 1.0';
+const UPDATED = `${LEGAL_UPDATED} · version ${LEGAL_VERSION}`;
 
 function LegalLayout({
   title,
@@ -104,8 +105,9 @@ export function TermsPage() {
         <h2>5. Your data</h2>
         <p>
           The <Link to="/privacy">Privacy Policy</Link> explains what is stored and why. In
-          short: your account details, your answers, and the learning state built from them. You
-          can download every answer you have given from Profile.
+          short: your account details, your answers, and the learning state built from them. The
+          app records which version of these terms you accepted and when. You can download every
+          answer you have given from Profile.
         </p>
       </section>
 
@@ -167,7 +169,8 @@ export function PrivacyPage() {
             (mastery, recall estimate, next review).
           </li>
           <li>
-            <b>Preferences.</b> Your display name, daily goal and whether you have seen the intro.
+            <b>Preferences.</b> Your display name, daily goal, whether you have seen the intro,
+            and which version of these legal pages you accepted and when.
           </li>
           <li>
             <b>Browser storage.</b> Clerk keeps you signed in with a session cookie and browser

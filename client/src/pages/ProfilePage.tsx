@@ -169,6 +169,18 @@ export function ProfilePage() {
 
       <p className="profile-legal">
         <Link to="/terms">Terms of Service</Link> · <Link to="/privacy">Privacy Policy</Link>
+        {me.data.termsAcceptedAt && (
+          <>
+            {' '}
+            · accepted{' '}
+            {new Date(me.data.termsAcceptedAt).toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+            {me.data.termsVersion ? ` (v${me.data.termsVersion})` : ''}
+          </>
+        )}
       </p>
     </div>
   );

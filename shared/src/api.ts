@@ -25,6 +25,9 @@ export const MeResponse = z.object({
   dailyGoal: z.number().int().positive().nullable(),
   /** When the first-run intro was finished or skipped. Null = show it now. */
   onboardedAt: z.string().nullable(),
+  /** When the Terms/Privacy were accepted, and the version accepted. */
+  termsAcceptedAt: z.string().nullable(),
+  termsVersion: z.string().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
@@ -50,6 +53,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 export const OnboardingRequest = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   dailyGoal: z.number().int().positive().max(500).optional(),
+  /** True only when the learner ticked the terms box; the server stamps date + version. */
+  acceptTerms: z.boolean().optional(),
 });
 export type OnboardingRequest = z.infer<typeof OnboardingRequest>;
 

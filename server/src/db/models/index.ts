@@ -20,6 +20,9 @@ const userSchema = new Schema(
     dailyGoal: { type: Number, default: null },
     /** When the first-run intro was finished or skipped (FR-03, onboarding). */
     onboardedAt: { type: Date, default: null },
+    /** Legal acceptance: when, and which version of the pages. */
+    termsAcceptedAt: { type: Date, default: null },
+    termsVersion: { type: String, default: null },
     /** Skills whose intro the learner finished or skipped. */
     uncoveredSkillIds: { type: [String], default: [] },
     createdAt: { type: Date, default: () => new Date() },
