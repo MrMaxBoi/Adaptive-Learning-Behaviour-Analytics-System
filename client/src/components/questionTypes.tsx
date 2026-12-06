@@ -43,7 +43,17 @@ function Choices({ question, result, selected, disabled, onAnswer }: Props) {
         }
         return (
           <button key={opt} className={cls} disabled={!!result || disabled} onClick={() => onAnswer(opt)}>
-            {opt}
+            <span className="option-text">{opt}</span>
+            {result && opt === result.correctAnswer && (
+              <span className="option-mark is-ok" aria-hidden="true">
+                <Icon name="check" size={15} strokeWidth={2.3} />
+              </span>
+            )}
+            {result && opt === selected && opt !== result.correctAnswer && (
+              <span className="option-mark is-no" aria-hidden="true">
+                <Icon name="x" size={15} strokeWidth={2.3} />
+              </span>
+            )}
           </button>
         );
       })}

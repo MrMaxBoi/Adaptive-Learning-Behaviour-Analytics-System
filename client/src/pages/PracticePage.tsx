@@ -768,13 +768,12 @@ export function PracticePage() {
       : undefined;
 
   return (
-    <section className={`card ${lastResult ? 'has-advance' : ''}`}>
-      <div className="progress">
-        <span>
-          Question {index + 1} of {questions.length}
-          {focusName && <span className="pill focus-pill">{focusName}</span>}
+    <section className={`practice-question ${lastResult ? 'has-advance' : ''}`}>
+      <header className="practice-question-head">
+        <span className="practice-eyebrow">
+          {focusName ? `${focusName} · ` : ''}Question {index + 1} of {questions.length}
         </span>
-        <div className="progress-right">
+        <div className="practice-question-meta">
           <span>{answeredCount} answered</span>
           <button
             type="button"
@@ -787,12 +786,12 @@ export function PracticePage() {
             <Icon name="exit" size={17} />
           </button>
         </div>
-      </div>
-      <div className="progress-bar">
+      </header>
+      <div className="practice-question-bar" aria-hidden="true">
         <span style={{ width: `${pctThrough}%` }} />
       </div>
-      <div className="prompt-row">
-        <h2 className="prompt">{current.prompt}</h2>
+      <div className="practice-prompt-row">
+        <h2 className="practice-prompt">{current.prompt}</h2>
         {ctx && (
           <ReasonChip
             ctx={ctx}
