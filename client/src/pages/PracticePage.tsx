@@ -694,6 +694,17 @@ export function PracticePage() {
   const ctx = current.context;
   // Pulse the chip only when the reason changes from the last question.
   const pulse = !!ctx && (index === 0 || questions[index - 1]?.context?.kind !== ctx.kind);
+  // The item card opened from this feedback shows the answer just given, and
+  // the path it replaced. Only the practice card gets this; Memory stays clean.
+  const outcome =
+    lastResult?.adapted && ctx
+      ? {
+          actualDays: lastResult.adapted.gapAfter,
+          otherDays: lastResult.correct ? ctx.ifWrongDays : ctx.ifRightDays,
+          otherLabel: lastResult.correct ? 'If missed' : 'If right',
+          correct: lastResult.correct,
+        }
+      : undefined;
 
   return (
     <section className={`card ${lastResult ? 'has-advance' : ''}`}>
@@ -782,7 +793,9 @@ export function PracticePage() {
           document.body,
         )}
       {whyOpen && ctx && <QuestionSheet question={current} onClose={closeWhy} />}
-      {cardOpen && cardItem && <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} />}
+      {cardOpen && cardItem && (
+        <ItemSheet item={cardItem} onClose={() => setCardOpen(false)} actions={false} outcome={outcome} />
+      )}
       {leaveOpen && (
         <Modal onClose={() => setLeaveOpen(false)} labelledBy="leave-session-title">
           <h3 id="leave-session-title">Leave this session?</h3>

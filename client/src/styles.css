@@ -1842,6 +1842,9 @@ button:disabled { opacity: 0.55; cursor: default; }
 .mg-key { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid var(--primary); }
 .mg-key-future { border-top-style: dashed; opacity: 0.8; }
 .mg-key-never { border-top: 1.5px dashed var(--muted); opacity: 0.7; }
+.mg-fork { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 4; opacity: 0.7; }
+.mg-fork-dot { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.mg-fork-label { fill: var(--muted); font-size: 10px; font-weight: 700; }
 .mg-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
 
 /* This app vs a fixed course */
@@ -2193,6 +2196,8 @@ button:disabled { opacity: 0.55; cursor: default; }
   margin-top: 7px;
   animation: fade-in 0.2s var(--ease);
 }
+.mem-outcome { margin: 2px 0 4px; }
+.mem-outcome .adapted-card { background: var(--surface-2); }
 .adapted-card {
   border: 1px solid var(--border);
   border-left: 3px solid var(--ok);

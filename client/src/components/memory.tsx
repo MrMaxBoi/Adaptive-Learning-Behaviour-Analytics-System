@@ -265,13 +265,24 @@ export function HistorySteps({ item, max = 8 }: { item: MemoryItem; max?: number
   );
 }
 
+export interface MemoryFork {
+  /** The next gap if the other outcome had happened. */
+  otherDays: number;
+  /** "If missed" or "If right". */
+  otherLabel: string;
+}
+
 /**
  * One item's memory estimate over time, drawn from its own history with the
  * same formula as step 3: solid up to today (each review jumps it back to
  * 100%), dashed from today to its due date and a little beyond, and a faint
  * line for "if you had never reviewed it after the first answer".
+ *
+ * `fork` adds the path that did not happen (the ghost from the practice
+ * feedback). It starts where the real future starts, so the only difference
+ * the learner sees is the gap.
  */
-export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; compact?: boolean }) {
+export function ItemMemoryGraph({ item, compact = false, fork }: { item: MemoryItem; compact?: boolean; fork?: MemoryFork }) {
   const h = item.history;
   if (!h.length) return null;
   const DAY = 86_400_000;
@@ -279,7 +290,8 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
   const t0 = new Date(h[0]!.at).getTime();
   const due = item.dueAt ? new Date(item.dueAt).getTime() : null;
   const lastT = Math.max(now, due ?? now);
-  const end = Math.max(lastT + Math.max(2 * DAY, (lastT - t0) * 0.2), t0 + 3 * DAY);
+  const otherT = fork ? now + Math.max(fork.otherDays, 1) * DAY : 0;
+  const end = Math.max(lastT + Math.max(2 * DAY, (lastT - t0) * 0.2), t0 + 3 * DAY, otherT + 2 * DAY);
   // L is a side margin inside the drawing, so lines and labels never touch the pop-up's edge.
   const W = 436, H = compact ? 64 : 96, L = 22, T = 20;
   /** Keep a centred label of about `half` px either side inside the plot. */
@@ -294,6 +306,15 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
     pts.push(`${x(to).toFixed(1)},${y(r(to - start, gap)).toFixed(1)}`);
     return pts;
   };
+  /** A branch that starts at a known recall now, then decays with its own gap. */
+  const segFrom = (from: number, to: number, gap: number, startRecall: number) => {
+    const pts: string[] = [];
+    const step = Math.max((to - from) / 60, DAY / 4);
+    const at = (t: number) => startRecall * Math.pow(2, -(t - from) / DAY / Math.max(gap, 0.5));
+    for (let t = from; t < to; t += step) pts.push(`${x(t).toFixed(1)},${y(at(t)).toFixed(1)}`);
+    pts.push(`${x(to).toFixed(1)},${y(at(to)).toFixed(1)}`);
+    return pts;
+  };
   const past: string[] = [];
   h.forEach((s, k) => {
     const from = new Date(s.at).getTime();
@@ -305,16 +326,29 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
   const future = seg(now, end, last.gapAfterDays, lastAt);
   const never = seg(t0, end, h[0]!.gapAfterDays, t0);
   const nowR = r(now - lastAt, last.gapAfterDays);
+  // The ghost only needs to show the fall; stop it once it is flat.
+  const forkStop = fork ? Math.min(end, now + Math.max(fork.otherDays * 3, 2) * DAY) : now;
+  const forkCurve = fork ? segFrom(now, forkStop, fork.otherDays, nowR) : [];
+  const forkCross = fork ? now + Math.max(fork.otherDays, 1) * DAY : null;
   const shortDay = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const name = nameOf(item);
   return (
     <figure className="mem-graph">
       <svg viewBox={`0 0 ${W + 2 * L} ${T + H + 22}`} role="img" aria-label={`Memory estimate${compact ? '' : ` for ${name}`}: ${item.recall}% now${item.dueAt ? `, due ${shortDay(due!)}` : ''}`}>
         <line x1={L} x2={L + W} y1={y(0.5)} y2={y(0.5)} className="mg-half" />
-        <text x={L + W} y={y(0.5) - 4} textAnchor="end" className="mg-half-label">50%: due</text>
+        <text x={L} y={y(0.5) - 4} textAnchor="start" className="mg-half-label">50%: due</text>
         <polyline points={never.join(' ')} className="mg-never" />
         <polyline points={past.join(' ')} className="mg-past" />
         <polyline points={future.join(' ')} className="mg-future" />
+        {forkCurve.length > 1 && <polyline points={forkCurve.join(' ')} className="mg-fork" />}
+        {fork && forkCross !== null && forkCross <= forkStop && (
+          <>
+            <circle cx={x(forkCross)} cy={y(0.5)} r={3.5} className="mg-fork-dot" />
+            <text x={clampX(x(forkCross), 28)} y={y(0.5) - 8} textAnchor="middle" className="mg-fork-label">
+              {fork.otherLabel}
+            </text>
+          </>
+        )}
         {h.map((s, k) => (
           <circle key={k} cx={x(new Date(s.at).getTime())} cy={y(1)} r={3.5} className={s.correct ? 'mg-rev' : 'mg-rev mg-rev-wrong'} />
         ))}
@@ -341,6 +375,14 @@ export function ItemMemoryGraph({ item, compact = false }: { item: MemoryItem; c
           <p className="mg-caption">
             {graphCaption(item)}
             {due !== null && due > now && <> It reaches 50% around {shortDay(due)}, when it's due.</>}
+            {fork && (
+              <>
+                {' '}
+                {fork.otherLabel === 'If missed'
+                  ? 'A miss would have brought it back tomorrow — the grey dashed line.'
+                  : `A right answer would have waited ${days(fork.otherDays)} — the grey dashed line.`}
+              </>
+            )}
           </p>
         </>
       )}
@@ -487,8 +529,28 @@ export function WhyBlock({ item }: { item: MemoryItem }) {
   );
 }
 
+/** The latest answer, shown on the item card opened from practice. */
+export interface AnswerOutcome {
+  actualDays: number;
+  otherDays: number;
+  otherLabel: string;
+  correct: boolean;
+}
+
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
-export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: MemoryItem; onClose: () => void; onExplain?: () => void; actions?: boolean }) {
+export function ItemSheet({
+  item,
+  onClose,
+  onExplain,
+  actions = true,
+  outcome,
+}: {
+  item: MemoryItem;
+  onClose: () => void;
+  onExplain?: () => void;
+  actions?: boolean;
+  outcome?: AnswerOutcome;
+}) {
   const navigate = useNavigate();
   const next =
     item.dueInDays === null ? '—' : item.dueInDays < 0 ? `Overdue ${days(-item.dueInDays)}` : item.dueInDays === 0 ? 'Today' : day(item.dueAt!);
@@ -500,6 +562,18 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
         <div className="muted mem-sheet-topic">{item.skillName}</div>
       </div>
       <Badge item={item} />
+      {outcome && (
+        <div className="adapted-panel mem-outcome">
+          <div className={`adapted-card ${outcome.correct ? 'is-ok' : 'is-risk'}`}>
+            <span className="adapted-lab">This answer</span>
+            <b>{outcome.actualDays <= 1 ? 'Tomorrow' : `In ${days(outcome.actualDays)}`}</b>
+          </div>
+          <div className="adapted-card ghost">
+            <span className="adapted-lab">{outcome.otherLabel}</span>
+            <b>{outcome.otherDays <= 1 ? 'Tomorrow' : `In ${days(outcome.otherDays)}`}</b>
+          </div>
+        </div>
+      )}
       <WhyBlock item={item} />
       <div className="mem-stats">
         <div>
@@ -533,7 +607,10 @@ export function ItemSheet({ item, onClose, onExplain, actions = true }: { item: 
       </div>
       <SpeedBlock item={item} />
       <h4 className="mem-sheet-h">Memory over time</h4>
-      <ItemMemoryGraph item={item} />
+      <ItemMemoryGraph
+        item={item}
+        fork={outcome ? { otherDays: outcome.otherDays, otherLabel: outcome.otherLabel } : undefined}
+      />
       <h4 className="mem-sheet-h">History</h4>
       <HistorySteps item={item} />
       {actions && <div className="mem-sheet-actions">
