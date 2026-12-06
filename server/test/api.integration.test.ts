@@ -11,6 +11,7 @@ import { QuestionModel, SkillModel } from '../src/db/models/index.js';
 import {
   AccuracyDiagnosisResponse,
   ActiveSessionResponse,
+  CoachNoteResponse,
   DashboardSummaryResponse,
   HabitCalendarResponse,
   HabitDayDetailResponse,
@@ -20,6 +21,7 @@ import {
   MemoryPageResponse,
   NextUpResponse,
   ProjectionResponse,
+  TodayPlan,
 } from '@fyp/shared';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -624,5 +626,57 @@ describe('habits calendar', () => {
     const res = await request(app).get('/api/v1/dashboard/habits/day/not-a-date');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('validation_error');
+  });
+});
+
+describe('home data', () => {
+  it('returns one coherent today plan', async () => {
+    const res = await request(app)
+      .get('/api/v1/dashboard/today')
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    expect(res.status).toBe(200);
+    const body = TodayPlan.parse(res.body);
+    expect(['reviews', 'lesson', 'done', 'rest']).toContain(body.state);
+    expect(body.overdue).toBeLessThanOrEqual(body.due);
+    // The state is the machine: reviews exactly when something is due.
+    expect(body.state === 'reviews').toBe(body.due > 0);
+    if (body.due === 0) expect(body.estimateMinutes).toBe(0);
+    if (body.lesson) {
+      expect(body.lesson.questions).toBeLessThanOrEqual(5);
+      expect(body.lesson.minutes).toBeGreaterThan(0);
+    }
+    if (body.reviewTopic) {
+      expect(body.reviewTopic.due).toBeGreaterThan(0);
+      expect(body.reviewTopic.due).toBeLessThanOrEqual(body.due);
+    }
+  });
+
+  it('persists the coach note and caps manual regeneration at two a day', async () => {
+    const a = await request(app)
+      .get('/api/v1/dashboard/coach')
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    expect(a.status).toBe(200);
+    const first = CoachNoteResponse.parse(a.body);
+
+    // A reload reads the stored note: same timestamp, no new generation.
+    const b = await request(app)
+      .get('/api/v1/dashboard/coach')
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    expect(b.status).toBe(200);
+    const second = CoachNoteResponse.parse(b.body);
+    expect(second.generatedAt).toBe(first.generatedAt);
+    expect(second.remainingRegenerations).toBe(first.remainingRegenerations);
+
+    const r1 = await request(app).post('/api/v1/dashboard/coach/regenerate');
+    expect(r1.status).toBe(200);
+    expect(CoachNoteResponse.parse(r1.body).remainingRegenerations).toBe(1);
+
+    const r2 = await request(app).post('/api/v1/dashboard/coach/regenerate');
+    expect(r2.status).toBe(200);
+    expect(CoachNoteResponse.parse(r2.body).remainingRegenerations).toBe(0);
+
+    const r3 = await request(app).post('/api/v1/dashboard/coach/regenerate');
+    expect(r3.status).toBe(409);
+    expect(r3.body.error.code).toBe('regeneration_limit');
   });
 });

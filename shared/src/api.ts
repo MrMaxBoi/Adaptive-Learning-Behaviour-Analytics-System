@@ -291,6 +291,62 @@ export const DashboardSummaryResponse = z.object({
 });
 export type DashboardSummaryResponse = z.infer<typeof DashboardSummaryResponse>;
 
+/**
+ * GET /dashboard/today — the one real daily plan behind the Home hero.
+ * `state` is the whole machine: reviews first, then a lesson, then done/rest.
+ */
+export const TodayPlan = z.object({
+  state: z.enum(['reviews', 'lesson', 'done', 'rest']),
+  due: z.number().int().nonnegative(),
+  overdue: z.number().int().nonnegative(),
+  doneToday: z.number().int().nonnegative(),
+  /** Whole minutes for the review stage; 0 when nothing is due. */
+  estimateMinutes: z.number().int().nonnegative(),
+  streakDays: z.number().int().nonnegative(),
+  reviewTopic: z
+    .object({
+      skillId: z.string(),
+      name: z.string(),
+      due: z.number().int().nonnegative(),
+    })
+    .nullable(),
+  lesson: z
+    .object({
+      skillId: z.string(),
+      name: z.string(),
+      questions: z.number().int().nonnegative(),
+      minutes: z.number().int().nonnegative(),
+    })
+    .nullable(),
+});
+export type TodayPlan = z.infer<typeof TodayPlan>;
+
+/** One step of the coach's strand. `kind` decides which route opens. */
+export const CoachPick = z.object({
+  kind: z.enum(['review', 'lesson', 'drill']),
+  skillId: z.string(),
+  label: z.string(),
+  meta: z.string(),
+  why: z.string(),
+  minutes: z.number().int().nonnegative(),
+});
+export type CoachPick = z.infer<typeof CoachPick>;
+
+/**
+ * GET /dashboard/coach — a persisted note, not a per-reload generation.
+ * `remainingRegenerations` is what the button is allowed to spend today.
+ */
+export const CoachNoteResponse = z.object({
+  dayKey: z.string(),
+  headline: z.string(),
+  evidence: z.string(),
+  picks: z.array(CoachPick),
+  generatedAt: z.string(),
+  source: z.enum(['ai', 'rules']),
+  remainingRegenerations: z.number().int().nonnegative(),
+});
+export type CoachNoteResponse = z.infer<typeof CoachNoteResponse>;
+
 /** GET /dashboard/next-up — "what to review next" with reasons (FR-52). */
 export const NextUpItem = z.object({
   conceptId: z.string(),

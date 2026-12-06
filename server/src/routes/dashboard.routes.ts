@@ -2,9 +2,11 @@ import { Router } from 'express';
 import type { Env } from '../config.js';
 import { getAccuracyDiagnosis } from '../services/accuracy.service.js';
 import { getInsight } from '../services/ai-insight.service.js';
+import { getCoachNote } from '../services/coach.service.js';
 import { getItems, getNextUp, getProjection, getSummary } from '../services/dashboard.service.js';
 import { getHabitCalendar, getHabitDay } from '../services/habits.service.js';
 import { getMemoryPage } from '../services/memory.service.js';
+import { getTodayPlan } from '../services/today.service.js';
 import { validTimeZone } from '../services/time.js';
 import { getVerdicts } from '../services/verdict.service.js';
 
@@ -137,6 +139,36 @@ export function dashboardRouter(env: Env): Router {
       }
       const { userId } = req.authContext!;
       res.json(await getHabitDay(userId, date, zoneOf(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/today  (Home hero: the one action for today)
+  r.get('/today', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getTodayPlan(userId, new Date(), zoneOf(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/coach  (persisted note; reload reads, it does not generate)
+  r.get('/coach', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getCoachNote(userId, new Date(), zoneOf(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /dashboard/coach/regenerate  (manual refresh, max 2/day)
+  r.post('/coach/regenerate', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getCoachNote(userId, new Date(), zoneOf(req), true));
     } catch (err) {
       next(err);
     }

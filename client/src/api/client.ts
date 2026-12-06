@@ -2,6 +2,7 @@ import type {
   AbandonSessionResponse,
   AccuracyDiagnosisResponse,
   ActiveSessionResponse,
+  CoachNoteResponse,
   CreateSessionResponse,
   DashboardSummaryResponse,
   EducatorOverviewResponse,
@@ -18,6 +19,7 @@ import type {
   ProjectionResponse,
   StrategyName,
   SubmitAnswerResponse,
+  TodayPlan,
   TopicsResponse,
   UpdateProfileRequest,
   VerdictsResponse,
@@ -152,6 +154,10 @@ export function makeApi(getToken: GetToken) {
     getMemory: () => request<MemoryPageResponse>(getToken, '/dashboard/memory'),
     getAccuracy: () => request<AccuracyDiagnosisResponse>(getToken, '/dashboard/accuracy'),
     getVerdicts: () => request<VerdictsResponse>(getToken, '/dashboard/verdicts'),
+    getToday: () => request<TodayPlan>(getToken, '/dashboard/today'),
+    getCoach: () => request<CoachNoteResponse>(getToken, '/dashboard/coach'),
+    regenerateCoach: () =>
+      request<CoachNoteResponse>(getToken, '/dashboard/coach/regenerate', { method: 'POST' }),
     getHabitCalendar: () =>
       request<HabitCalendarResponse>(getToken, '/dashboard/habits/calendar'),
     getHabitDay: (date: string) =>

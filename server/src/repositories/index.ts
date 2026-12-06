@@ -9,6 +9,7 @@ import { Types } from 'mongoose';
 import { masteryStatus } from '../engine/index.js';
 import {
   AttemptModel,
+  CoachNoteModel,
   CoverageModel,
   ExposureModel,
   MemoryModel,
@@ -172,6 +173,17 @@ export const exposures = {
     ExposureModel.findOneAndUpdate(
       { userId, questionId },
       { $inc: { timesShown: 1 }, $set: { lastShownAt: at } },
+      { new: true, upsert: true },
+    ).lean(),
+};
+
+export const coachNotes = {
+  forDay: (userId: string, dayKey: string) =>
+    CoachNoteModel.findOne({ userId, dayKey }).lean(),
+  upsert: (userId: string, dayKey: string, doc: Record<string, unknown>) =>
+    CoachNoteModel.findOneAndUpdate(
+      { userId, dayKey },
+      { $set: { userId, dayKey, ...doc } },
       { new: true, upsert: true },
     ).lean(),
 };

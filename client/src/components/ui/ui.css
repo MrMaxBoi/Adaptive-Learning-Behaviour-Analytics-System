@@ -387,11 +387,18 @@
 }
 @media (max-width: 720px) {
   .w-top-inner {
-    padding: 0 16px;
-    gap: 12px;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 16px 8px;
+    gap: 10px 12px;
   }
   .w-nav {
-    display: none;
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--w-line);
+    gap: 16px;
   }
   .w-tag {
     display: none;

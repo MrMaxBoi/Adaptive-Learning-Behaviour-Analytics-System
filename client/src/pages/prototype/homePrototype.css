@@ -357,6 +357,11 @@
 .proto-updated span {
   color: var(--ink);
 }
+.proto-regen-error {
+  margin: 6px 0 0;
+  color: var(--risk);
+  font-size: 10px;
+}
 
 /* ------------------------------- cleared ------------------------------- */
 

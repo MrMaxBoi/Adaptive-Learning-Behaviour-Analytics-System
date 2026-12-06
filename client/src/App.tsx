@@ -1,8 +1,8 @@
 import { SignedIn, SignedOut, RedirectToSignIn } from '@clerk/clerk-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell.js';
-import { DashboardPage } from './pages/DashboardPage.js';
 import { EducatorPage } from './pages/EducatorPage.js';
+import { HomePage } from './pages/HomePage.js';
 import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SignInPage } from './pages/SignInPage.js';
@@ -10,7 +10,6 @@ import { AccuracyPage } from './pages/progress/AccuracyPage.js';
 import { DesignPage } from './pages/design/DesignPage.js';
 import { HabitsPage } from './pages/progress/HabitsPage.js';
 import { MemoryPage } from './pages/progress/MemoryPage.js';
-import { HomePrototypePage } from './pages/prototype/HomePrototype.js';
 import { TopicDetailPage } from './pages/progress/TopicDetailPage.js';
 import { TopicsPage } from './pages/progress/TopicsPage.js';
 
@@ -29,9 +28,8 @@ export function App() {
           <>
             <SignedIn>
               <Routes>
-                {/* Scratch prototype: full-bleed warm theme, outside the shell. */}
-                <Route path="/prototype" element={<Navigate to="/prototype/home" replace />} />
-                <Route path="/prototype/home" element={<HomePrototypePage />} />
+                {/* The Home brings its own warm top bar and takes the full viewport. */}
+                <Route path="/" element={<HomePage />} />
                 {/* Reference page for the warm tokens and primitives. */}
                 <Route path="/design" element={<DesignPage />} />
                 <Route
@@ -39,7 +37,6 @@ export function App() {
                   element={
                     <AppShell>
                       <Routes>
-                        <Route path="/" element={<DashboardPage />} />
                         <Route path="/progress/memory" element={<MemoryPage />} />
                         <Route path="/progress/topics" element={<TopicsPage />} />
                         <Route path="/progress/topics/:skillId" element={<TopicDetailPage />} />

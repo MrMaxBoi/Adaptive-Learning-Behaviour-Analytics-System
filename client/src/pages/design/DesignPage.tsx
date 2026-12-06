@@ -41,8 +41,9 @@ export function DesignPage() {
         home="/design"
         nav={
           <>
-            <Link to="/prototype/home">Home prototype</Link>
-            <Link to="/">Dashboard</Link>
+            <Link to="/">Home</Link>
+            <Link to="/practice">Practice</Link>
+            <Link to="/progress/topics">Topics</Link>
           </>
         }
         right={
@@ -109,8 +110,8 @@ export function DesignPage() {
         <section className="design-section">
           <h2 className="design-h2">Actions and status</h2>
           <div className="design-actions">
-            <Button to="/prototype/home">Start 26 reviews →</Button>
-            <Button variant="ghost" to="/prototype/home">
+            <Button to="/">Start 26 reviews →</Button>
+            <Button variant="ghost" to="/practice">
               See what&apos;s due
             </Button>
             <Button disabled>Disabled</Button>
@@ -202,7 +203,7 @@ export function DesignPage() {
         <p className="design-note">
           Tokens live in <code>client/src/theme.css</code>; primitives in{' '}
           <code>client/src/components/ui</code>. A page opts in with <code>.theme-warm</code>. The
-          Home prototype and this page are the only consumers so far.
+          live Home and this page are the only consumers so far.
         </p>
       </div>
     </div>

@@ -263,6 +263,8 @@ export function PracticePage() {
       'verdicts',
       'memory',
       'accuracy',
+      'today',
+      'coach',
     ]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }

@@ -170,6 +170,38 @@ const exposureSchema = new Schema(
 );
 exposureSchema.index({ userId: 1, questionId: 1 }, { unique: true });
 
+/**
+ * One persisted coach note per learner per day. The fingerprint is the state
+ * that produced it, so a reload reads the note and a changed state replaces it.
+ */
+const coachPickSchema = new Schema(
+  {
+    kind: { type: String, enum: ['review', 'lesson', 'drill'], required: true },
+    skillId: { type: String, required: true },
+    label: { type: String, required: true },
+    meta: { type: String, required: true },
+    why: { type: String, required: true },
+    minutes: { type: Number, min: 0, required: true },
+  },
+  { _id: false },
+);
+
+const coachNoteSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    dayKey: { type: String, required: true },
+    fingerprint: { type: String, required: true },
+    headline: { type: String, required: true },
+    evidence: { type: String, required: true },
+    picks: { type: [coachPickSchema], default: [] },
+    generatedAt: { type: Date, required: true },
+    source: { type: String, enum: ['ai', 'rules'], default: 'rules' },
+    regenerationsUsed: { type: Number, default: 0 },
+  },
+  { collection: 'coachnotes' },
+);
+coachNoteSchema.index({ userId: 1, dayKey: 1 }, { unique: true });
+
 // Reuse existing models across hot-reloads / repeated test connections.
 function makeModel<TSchema extends Schema>(
   name: string,
@@ -187,6 +219,7 @@ export const AttemptModel = makeModel('Attempt', attemptSchema);
 export const MemoryModel = makeModel('Memory', memorySchema);
 export const CoverageModel = makeModel('Coverage', coverageSchema);
 export const ExposureModel = makeModel('Exposure', exposureSchema);
+export const CoachNoteModel = makeModel('CoachNote', coachNoteSchema);
 
 export type UserDoc = InferSchemaType<typeof userSchema>;
 export type SkillDoc = InferSchemaType<typeof skillSchema>;
@@ -196,6 +229,7 @@ export type AttemptDoc = InferSchemaType<typeof attemptSchema>;
 export type MemoryDoc = InferSchemaType<typeof memorySchema>;
 export type CoverageDoc = InferSchemaType<typeof coverageSchema>;
 export type ExposureDoc = InferSchemaType<typeof exposureSchema>;
+export type CoachNoteDoc = InferSchemaType<typeof coachNoteSchema>;
 
 export const schemas = {
   user: userSchema,
@@ -206,4 +240,5 @@ export const schemas = {
   memory: memorySchema,
   coverage: coverageSchema,
   exposure: exposureSchema,
+  coachNote: coachNoteSchema,
 };

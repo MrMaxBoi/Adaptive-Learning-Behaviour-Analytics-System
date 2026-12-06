@@ -33,6 +33,16 @@ export function useVerdicts() {
   const api = useApi();
   return useQuery({ queryKey: ['verdicts'], queryFn: () => api.getVerdicts() });
 }
+/** The one daily plan behind the Home hero. */
+export function useToday() {
+  const api = useApi();
+  return useQuery({ queryKey: ['today'], queryFn: () => api.getToday(), staleTime: 30_000 });
+}
+/** The persisted coach note; a reload reads it rather than generating again. */
+export function useCoach() {
+  const api = useApi();
+  return useQuery({ queryKey: ['coach'], queryFn: () => api.getCoach(), staleTime: 60_000 });
+}
 export function useMemory(enabled = true) {
   const api = useApi();
   return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled });
