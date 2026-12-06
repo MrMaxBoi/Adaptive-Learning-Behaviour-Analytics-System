@@ -3,7 +3,9 @@ import type { Env } from '../config.js';
 import { getAccuracyDiagnosis } from '../services/accuracy.service.js';
 import { getInsight } from '../services/ai-insight.service.js';
 import { getItems, getNextUp, getProjection, getSummary } from '../services/dashboard.service.js';
+import { getHabitCalendar, getHabitDay } from '../services/habits.service.js';
 import { getMemoryPage } from '../services/memory.service.js';
+import { validTimeZone } from '../services/time.js';
 import { getVerdicts } from '../services/verdict.service.js';
 
 /**
@@ -14,6 +16,11 @@ import { getVerdicts } from '../services/verdict.service.js';
 export function dashboardRouter(env: Env): Router {
   const r = Router();
 
+  // The browser sends its IANA zone, so a streak and a calendar cell follow
+  // the learner's clock rather than the server's. An unknown zone is ignored.
+  const zoneOf = (req: { header: (name: string) => string | undefined }) =>
+    validTimeZone(req.header('x-time-zone'));
+
   // GET /dashboard/insight  (§6). Separate from /summary so the main
   // dashboard never waits on the LLM (NFR-02, NFR-03). The coach also gets
   // the pillar verdicts that need attention, so it can build on them.
@@ -21,7 +28,11 @@ export function dashboardRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       const now = new Date();
-      const [summary, verdicts] = await Promise.all([getSummary(userId, now), getVerdicts(userId, now)]);
+      const tz = zoneOf(req);
+      const [summary, verdicts] = await Promise.all([
+        getSummary(userId, now, tz),
+        getVerdicts(userId, now, tz),
+      ]);
       const focus = Object.values(verdicts)
         .filter((v) => v.status === 'act' || v.status === 'watch')
         .map((v) => `${v.headline}. ${v.meaning}`);
@@ -35,7 +46,7 @@ export function dashboardRouter(env: Env): Router {
   r.get('/verdicts', async (req, res, next) => {
     try {
       const { userId } = req.authContext!;
-      res.json(await getVerdicts(userId));
+      res.json(await getVerdicts(userId, new Date(), zoneOf(req)));
     } catch (err) {
       next(err);
     }
@@ -45,7 +56,7 @@ export function dashboardRouter(env: Env): Router {
   r.get('/summary', async (req, res, next) => {
     try {
       const { userId } = req.authContext!;
-      res.json(await getSummary(userId));
+      res.json(await getSummary(userId, new Date(), zoneOf(req)));
     } catch (err) {
       next(err);
     }
@@ -96,6 +107,36 @@ export function dashboardRouter(env: Env): Router {
     try {
       const { userId } = req.authContext!;
       res.json(await getMemoryPage(userId));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/habits/calendar  (Habits page: ~13 months of day rows)
+  r.get('/habits/calendar', async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      res.json(await getHabitCalendar(userId, new Date(), zoneOf(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /dashboard/habits/day/:date  (Habits page: one day's sessions and topics)
+  r.get('/habits/day/:date', async (req, res, next) => {
+    try {
+      const { date } = req.params;
+      const asDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? new Date(`${date}T00:00:00Z`)
+        : null;
+      if (!asDate || Number.isNaN(asDate.getTime()) || asDate.toISOString().slice(0, 10) !== date) {
+        res.status(400).json({
+          error: { code: 'validation_error', message: 'date must be YYYY-MM-DD.' },
+        });
+        return;
+      }
+      const { userId } = req.authContext!;
+      res.json(await getHabitDay(userId, date, zoneOf(req)));
     } catch (err) {
       next(err);
     }

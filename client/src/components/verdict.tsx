@@ -19,17 +19,28 @@ export function StatusPill({ status }: { status: VerdictStatus }) {
 export function VerdictCard({
   verdict,
   explain,
+  showComparison = true,
+  layout = 'stack',
   children,
 }: {
   verdict: Verdict;
   /** What the pillar measures, shown with the rule behind the status word. */
   explain?: ReactNode;
+  /** Hide the comparison line when the page already says the same thing. */
+  showComparison?: boolean;
+  /** `split` puts the visual beside the text on wide screens (Habits). */
+  layout?: 'stack' | 'split';
   /** A small visual between the meaning and the comparison. */
   children?: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <section className={`metric verdict-card st-border-${verdict.status}`} aria-label="Summary">
+    <section
+      className={`metric verdict-card st-border-${verdict.status}${
+        layout === 'split' ? ' verdict-split' : ''
+      }`}
+      aria-label="Summary"
+    >
       <CardHead
         title="In short"
         info={
@@ -45,7 +56,7 @@ export function VerdictCard({
       <p className="verdict-headline">{verdict.headline}</p>
       <p className="verdict-meaning">{verdict.meaning}</p>
       {children && <div className="verdict-visual">{children}</div>}
-      {verdict.comparison && <p className="verdict-compare">{verdict.comparison}</p>}
+      {verdict.comparison && showComparison && <p className="verdict-compare">{verdict.comparison}</p>}
       <button className="primary verdict-action" onClick={() => navigate(verdict.action.to)}>
         {verdict.action.label}
       </button>

@@ -62,6 +62,9 @@ export const sessions = {
     SessionModel.find({ _id: { $in: ids } }, { focusSkillId: 1 }).lean(),
   listForUser: (userId: string, limit = 50) =>
     SessionModel.find({ userId }).sort({ startedAt: -1 }).limit(limit).lean(),
+  /** Every session for the learner, oldest first (calendar and day detail). */
+  allForUser: (userId: string) =>
+    SessionModel.find({ userId }).sort({ startedAt: 1 }).lean(),
   /** The stage of each learner's most recent session. */
   latestStages: (userIds: string[]) =>
     SessionModel.aggregate<{ _id: unknown; stage: string }>([

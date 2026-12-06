@@ -12,6 +12,8 @@ import {
   AccuracyDiagnosisResponse,
   ActiveSessionResponse,
   DashboardSummaryResponse,
+  HabitCalendarResponse,
+  HabitDayDetailResponse,
   InsightResponse,
   ItemsResponse,
   VerdictsResponse,
@@ -563,5 +565,64 @@ describe('dashboard', () => {
     expect(body.learningHistory.data).toHaveLength(0);
     const projection = await request(app).get('/api/v1/dashboard/projection');
     expect(ProjectionResponse.parse(projection.body).concepts).toHaveLength(0);
+  });
+});
+
+describe('habits calendar', () => {
+  it('returns ~13 months of day rows, oldest first, ending today', async () => {
+    const res = await request(app)
+      .get('/api/v1/dashboard/habits/calendar')
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    expect(res.status).toBe(200);
+    const body = HabitCalendarResponse.parse(res.body);
+    expect(body.days).toHaveLength(400);
+    for (let i = 1; i < body.days.length; i += 1) {
+      expect(body.days[i]!.date > body.days[i - 1]!.date).toBe(true);
+    }
+    expect(body.days.at(-1)!.date).toBe(body.to);
+    expect(body.days[0]!.date).toBe(body.from);
+    for (const day of body.days) {
+      expect(day.correct).toBeLessThanOrEqual(day.questions);
+      expect(day.sessions).toBeLessThanOrEqual(day.questions);
+    }
+    // Alice has answered by now, so the window has activity and a first day.
+    expect(body.days.some((d) => d.questions > 0)).toBe(true);
+    expect(body.firstActivity).not.toBeNull();
+  });
+
+  it("returns one day's sessions, topics and misses", async () => {
+    const calendar = await request(app)
+      .get('/api/v1/dashboard/habits/calendar')
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    const body = HabitCalendarResponse.parse(calendar.body);
+    const day = [...body.days].reverse().find((d) => d.questions > 0)!;
+    expect(day).toBeDefined();
+
+    const res = await request(app)
+      .get(`/api/v1/dashboard/habits/day/${day.date}`)
+      .set('X-Time-Zone', 'Asia/Kuala_Lumpur');
+    expect(res.status).toBe(200);
+    const detail = HabitDayDetailResponse.parse(res.body);
+    expect(detail.date).toBe(day.date);
+    expect(detail.questions).toBe(day.questions);
+    expect(detail.correct).toBe(day.correct);
+    expect(detail.sessions.length).toBe(day.sessions);
+    expect(detail.newQuestions + detail.reviewQuestions).toBe(detail.questions);
+    expect(detail.topics.reduce((n, t) => n + t.questions, 0)).toBe(detail.questions);
+    expect(detail.activeMs).toBeGreaterThan(0);
+    for (const s of detail.sessions) {
+      expect(s.answered).toBeGreaterThan(0);
+      expect(s.correct).toBeLessThanOrEqual(s.answered);
+      expect(s.sessionId).toBeTruthy();
+    }
+    for (const t of detail.topics) {
+      expect(t.correct).toBeLessThanOrEqual(t.questions);
+    }
+  });
+
+  it('rejects a malformed day', async () => {
+    const res = await request(app).get('/api/v1/dashboard/habits/day/not-a-date');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
   });
 });

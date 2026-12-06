@@ -6,6 +6,8 @@ import type {
   DashboardSummaryResponse,
   EducatorOverviewResponse,
   FinishSessionResponse,
+  HabitCalendarResponse,
+  HabitDayDetailResponse,
   InsightResponse,
   IntroResponse,
   IntroSeenResponse,
@@ -54,6 +56,10 @@ async function request<T>(
   const token = await getToken();
   const headers = new Headers(init.headers);
   headers.set('Content-Type', 'application/json');
+  // Calendar days (streak, habits grid) are the learner's days, not the
+  // server's. The API validates the zone and falls back to its own clock.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (zone) headers.set('X-Time-Zone', zone);
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   const res = await fetch(`${BASE}/api/v1${path}`, { ...init, headers });
@@ -146,6 +152,13 @@ export function makeApi(getToken: GetToken) {
     getMemory: () => request<MemoryPageResponse>(getToken, '/dashboard/memory'),
     getAccuracy: () => request<AccuracyDiagnosisResponse>(getToken, '/dashboard/accuracy'),
     getVerdicts: () => request<VerdictsResponse>(getToken, '/dashboard/verdicts'),
+    getHabitCalendar: () =>
+      request<HabitCalendarResponse>(getToken, '/dashboard/habits/calendar'),
+    getHabitDay: (date: string) =>
+      request<HabitDayDetailResponse>(
+        getToken,
+        `/dashboard/habits/day/${encodeURIComponent(date)}`,
+      ),
 
     getClassOverview: (classCode: string) =>
       request<EducatorOverviewResponse>(

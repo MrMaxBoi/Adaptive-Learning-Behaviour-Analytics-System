@@ -34,6 +34,7 @@ import {
   weakConceptSentence,
 } from './insight.service.js';
 import { bankLabels } from './memory.service.js';
+import { dayKeyIn, shiftDayKey } from './time.js';
 
 /**
  * Dashboard read model (SPEC.md §7, FR-50..52). Reads stored records through
@@ -72,7 +73,11 @@ async function conceptInfo(): Promise<{ labels: Map<string, string>; skills: Map
   return { labels, skills };
 }
 
-export async function getSummary(userId: string, now = new Date()): Promise<DashboardSummaryResponse> {
+export async function getSummary(
+  userId: string,
+  now = new Date(),
+  timeZone?: string,
+): Promise<DashboardSummaryResponse> {
   const nowMs = now.getTime();
   const [attemptDocs, covDocs, memDocs, skillDocs, sessionDocs, info] = await Promise.all([
     attemptsRepo.listForUser(userId),
@@ -140,19 +145,18 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
   const rtDirection = responseDirection(rtSeries);
 
   // ---- Revision progress (due today / done today / overdue) ------------
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-  const todayStartMs = todayStart.getTime();
-  const todayEndMs = todayStartMs + DAY_MS;
+  // Compared as calendar-day keys in the learner's zone, so "today" and the
+  // streak's "today" are the same day even when the server runs elsewhere.
+  const todayKey = dayKeyIn(now, timeZone);
   let dueToday = 0;
   let overdue = 0;
   for (const m of memDocs) {
     if (!m.dueAt) continue;
-    const due = m.dueAt.getTime();
-    if (due < todayStartMs) overdue += 1;
-    else if (due < todayEndMs) dueToday += 1;
+    const dueKey = dayKeyIn(m.dueAt, timeZone);
+    if (dueKey < todayKey) overdue += 1;
+    else if (dueKey === todayKey) dueToday += 1;
   }
-  const doneToday = attemptDocs.filter((a) => a.answeredAt.getTime() >= todayStartMs).length;
+  const doneToday = attemptDocs.filter((a) => dayKeyIn(a.answeredAt, timeZone) === todayKey).length;
 
   // ---- Learning history (finished sessions) ----------------------------
   const finished = sessionDocs.filter((s) => s.endedAt);
@@ -169,7 +173,7 @@ export async function getSummary(userId: string, now = new Date()): Promise<Dash
     };
   });
 
-  const highlights = buildHighlights(attemptDocs, now);
+  const highlights = buildHighlights(attemptDocs, now, timeZone);
   const masteryLines = buildMasteryOverTime(
     covDocs as Array<{ skillId: string; history?: Array<{ at: Date; pMastery: number }> }>,
     new Map(skillDocs.map((s) => [s._id, s.name])),
@@ -403,53 +407,41 @@ export async function getItems(userId: string, now = new Date()): Promise<ItemsR
   };
 }
 
-/** Local-time YYYY-MM-DD, so streaks and the calendar follow the learner's day. */
-function localDayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
 /**
  * Headline numbers for the "Today" tier: day streak, this week vs last week
- * (questions and accuracy), and a 56-day activity calendar. A streak still
- * counts if today has no answers yet but yesterday does.
+ * (questions and accuracy), and a 56-day activity calendar. Days are the
+ * learner's calendar days (see `timeZone`), and a streak still counts if today
+ * has no answers yet but yesterday does.
  */
 export function buildHighlights(
   attempts: Array<{ correct: boolean; answeredAt: Date }>,
   now: Date,
+  timeZone?: string,
 ): DashboardSummaryResponse['highlights'] {
   const perDay = new Map<string, number>();
   for (const a of attempts) {
-    const k = localDayKey(a.answeredAt);
+    const k = dayKeyIn(a.answeredAt, timeZone);
     perDay.set(k, (perDay.get(k) ?? 0) + 1);
   }
 
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const dayAt = (offset: number) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - offset);
-    return d;
-  };
+  const todayKey = dayKeyIn(now, timeZone);
 
   let streakDays = 0;
-  let offset = perDay.has(localDayKey(today)) ? 0 : 1;
-  while (perDay.has(localDayKey(dayAt(offset)))) {
+  let offset = perDay.has(todayKey) ? 0 : 1;
+  while (perDay.has(shiftDayKey(todayKey, -offset))) {
     streakDays += 1;
     offset += 1;
   }
 
-  const weekStart = dayAt(6).getTime();
-  const lastWeekStart = dayAt(13).getTime();
+  const weekStartKey = shiftDayKey(todayKey, -6);
+  const lastWeekStartKey = shiftDayKey(todayKey, -13);
   let tw = 0, twc = 0, lw = 0, lwc = 0;
   for (const a of attempts) {
-    const t = a.answeredAt.getTime();
-    if (t >= weekStart) {
+    const k = dayKeyIn(a.answeredAt, timeZone);
+    if (k >= weekStartKey && k <= todayKey) {
       tw += 1;
       if (a.correct) twc += 1;
-    } else if (t >= lastWeekStart) {
+    } else if (k >= lastWeekStartKey && k < weekStartKey) {
       lw += 1;
       if (a.correct) lwc += 1;
     }
@@ -457,7 +449,7 @@ export function buildHighlights(
 
   const activity: SeriesPoint[] = [];
   for (let d = 55; d >= 0; d--) {
-    const k = localDayKey(dayAt(d));
+    const k = shiftDayKey(todayKey, -d);
     activity.push({ date: k, value: perDay.get(k) ?? 0 });
   }
 

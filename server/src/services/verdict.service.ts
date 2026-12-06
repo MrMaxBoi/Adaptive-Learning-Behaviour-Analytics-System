@@ -4,6 +4,7 @@ import { retention } from '../engine/index.js';
 import { attempts as attemptsRepo, users as usersRepo } from '../repositories/index.js';
 import { getItems, getSummary } from './dashboard.service.js';
 import { listTopics } from './practice.service.js';
+import { dayKeyIn, daysBetweenKeys } from './time.js';
 
 /**
  * Pillar verdicts (dashboard + pillar pages). Each pillar gets a status word
@@ -39,18 +40,14 @@ export interface VerdictInput {
   /** Reviews due today plus overdue. */
   due: number;
   now: Date;
+  /** The learner's IANA zone, so "days since practice" follows their day. */
+  timeZone?: string;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 const isAre = (n: number) => (n === 1 ? 'is' : 'are');
 const list = (xs: string[], max = 3) =>
   xs.length <= max ? xs.join(', ') : `${xs.slice(0, max).join(', ')} and ${xs.length - max} more`;
-
-function startOfLocalDay(d: Date): number {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x.getTime();
-}
 
 /** Pure: all four verdicts from already-loaded data. */
 export function buildVerdicts(i: VerdictInput): VerdictsResponse {
@@ -305,7 +302,7 @@ function habitsVerdict(i: VerdictInput): VerdictsResponse['habits'] {
   const activeDays7 = i.highlights.activity.slice(-7).filter((p) => p.value > 0).length;
   const last = i.attempts.at(-1)?.answeredAt;
   const daysSinceLast = last
-    ? Math.round((startOfLocalDay(i.now) - startOfLocalDay(last)) / DAY_MS)
+    ? daysBetweenKeys(dayKeyIn(i.now, i.timeZone), dayKeyIn(last, i.timeZone))
     : null;
   const fadeTomorrow = i.items.filter((x) => x.fadesInDays === 1).length;
 
@@ -363,9 +360,13 @@ function habitsVerdict(i: VerdictInput): VerdictsResponse['habits'] {
 /* ------------------------------ loader ------------------------------ */
 
 /** GET /dashboard/verdicts. Reuses the summary, items and topics read models. */
-export async function getVerdicts(userId: string, now = new Date()): Promise<VerdictsResponse> {
+export async function getVerdicts(
+  userId: string,
+  now = new Date(),
+  timeZone?: string,
+): Promise<VerdictsResponse> {
   const [summary, items, topics, attemptDocs, user] = await Promise.all([
-    getSummary(userId, now),
+    getSummary(userId, now, timeZone),
     getItems(userId, now),
     listTopics(userId, now),
     attemptsRepo.listForUser(userId),
@@ -382,5 +383,6 @@ export async function getVerdicts(userId: string, now = new Date()): Promise<Ver
     doneToday,
     due: dueToday + overdue,
     now,
+    timeZone,
   });
 }

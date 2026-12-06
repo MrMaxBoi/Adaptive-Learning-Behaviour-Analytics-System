@@ -54,4 +54,21 @@ describe('buildHighlights', () => {
     expect(h.activity[55]!.value).toBe(2);
     expect(h.activity[0]!.value).toBe(1);
   });
+
+  it("uses the learner's time zone for the day boundary", () => {
+    // 04:00 UTC on 1 Dec is noon in +08; the answer at 23:30 UTC on 30 Nov is
+    // 07:30 on 1 Dec there, but still 30 Nov in UTC.
+    const at = new Date('2026-11-30T23:30:00Z');
+    const noon = new Date('2026-12-01T04:00:00Z');
+
+    const kl = buildHighlights([{ correct: true, answeredAt: at }], noon, 'Asia/Kuala_Lumpur');
+    expect(kl.activity.at(-1)!.date).toBe('2026-12-01');
+    expect(kl.activity.at(-1)!.value).toBe(1);
+    expect(kl.streakDays).toBe(1);
+
+    const utc = buildHighlights([{ correct: true, answeredAt: at }], noon, 'UTC');
+    expect(utc.activity.at(-1)!.date).toBe('2026-12-01');
+    expect(utc.activity.at(-1)!.value).toBe(0);
+    expect(utc.activity.at(-2)!.value).toBe(1);
+  });
 });

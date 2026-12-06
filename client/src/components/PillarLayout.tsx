@@ -14,6 +14,7 @@ import { DetailsDrawer, VerdictCard } from './verdict.js';
  */
 export function PillarLayout({
   title,
+  titleExtra,
   verdict,
   verdictVisual,
   explain,
@@ -21,10 +22,14 @@ export function PillarLayout({
   action,
   how,
   details,
+  showComparison = true,
+  verdictLayout = 'stack',
   back = { to: '/', label: 'Dashboard' },
   children,
 }: {
   title: string;
+  /** A small badge beside the title (the Habits streak, for example). */
+  titleExtra?: ReactNode;
   verdict?: Verdict;
   verdictVisual?: ReactNode;
   /** What this pillar measures; shown in the verdict's ⓘ (or as the intro). */
@@ -33,6 +38,9 @@ export function PillarLayout({
   action?: ReactNode;
   how: ReactNode;
   details?: ReactNode;
+  showComparison?: boolean;
+  /** `split` sets the verdict's visual beside the text on wide screens. */
+  verdictLayout?: 'stack' | 'split';
   back?: { to: string; label: string };
   children?: ReactNode;
 }) {
@@ -42,12 +50,20 @@ export function PillarLayout({
         ← {back.label}
       </Link>
       <header className="dash-head">
-        <h1>{title}</h1>
+        <div className="title-line">
+          <h1>{title}</h1>
+          {titleExtra}
+        </div>
         {!verdict && lead && <p className="pillar-lead">{renderBold(lead)}</p>}
       </header>
 
       {verdict ? (
-        <VerdictCard verdict={verdict} explain={explain}>
+        <VerdictCard
+          verdict={verdict}
+          explain={explain}
+          showComparison={showComparison}
+          layout={verdictLayout}
+        >
           {verdictVisual}
         </VerdictCard>
       ) : (

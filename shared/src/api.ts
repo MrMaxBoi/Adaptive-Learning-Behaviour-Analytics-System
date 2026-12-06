@@ -641,6 +641,74 @@ export const AccuracyDiagnosisResponse = z.object({
 });
 export type AccuracyDiagnosisResponse = z.infer<typeof AccuracyDiagnosisResponse>;
 
+/**
+ * GET /dashboard/habits/calendar — one row per day, in the learner's time
+ * zone, so a month grid and the streak agree on where a day starts.
+ */
+export const HabitDay = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  questions: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  sessions: z.number().int().nonnegative(),
+});
+export type HabitDay = z.infer<typeof HabitDay>;
+
+export const HabitCalendarResponse = z.object({
+  /** Oldest day in the returned window. */
+  from: z.string(),
+  /** Today, in the learner's time zone. */
+  to: z.string(),
+  /** First day with any answer, so the UI never offers empty pre-history. */
+  firstActivity: z.string().nullable(),
+  days: z.array(HabitDay),
+});
+export type HabitCalendarResponse = z.infer<typeof HabitCalendarResponse>;
+
+const HabitSession = z.object({
+  sessionId: z.string(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  mode: z.enum(['focused', 'mixed']),
+  focusSkillId: z.string().nullable(),
+  focusSkillName: z.string().nullable(),
+  answered: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100),
+  /** Sum of the answers' response times, so idle time never counts as study. */
+  activeMs: z.number().int().nonnegative(),
+});
+
+const HabitTopic = z.object({
+  skillId: z.string(),
+  skillName: z.string(),
+  questions: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100),
+});
+
+const HabitMistake = z.object({
+  conceptId: z.string(),
+  label: z.string(),
+  display: z.string().nullable(),
+  skillName: z.string(),
+});
+
+/** GET /dashboard/habits/day/:date — what actually happened on one day. */
+export const HabitDayDetailResponse = z.object({
+  date: z.string(),
+  questions: z.number().int().nonnegative(),
+  correct: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+  activeMs: z.number().int().nonnegative(),
+  /** Answers the planner marked `new_content`, and everything else. */
+  newQuestions: z.number().int().nonnegative(),
+  reviewQuestions: z.number().int().nonnegative(),
+  sessions: z.array(HabitSession),
+  topics: z.array(HabitTopic),
+  mistakes: z.array(HabitMistake),
+});
+export type HabitDayDetailResponse = z.infer<typeof HabitDayDetailResponse>;
+
 const TimelineItem = z.object({ conceptId: z.string(), label: z.string(), skillId: z.string(), days: z.number().int().nullable() });
 
 export const VerdictsResponse = z.object({

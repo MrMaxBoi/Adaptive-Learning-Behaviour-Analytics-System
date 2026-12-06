@@ -42,6 +42,25 @@ export function useAccuracy() {
   const api = useApi();
   return useQuery({ queryKey: ['accuracy'], queryFn: () => api.getAccuracy() });
 }
+/** About 13 months of day rows, for the Habits month calendar. */
+export function useHabitCalendar() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['habit-calendar'],
+    queryFn: () => api.getHabitCalendar(),
+    staleTime: 60_000,
+  });
+}
+/** One day's sessions, topics and misses; only fetched when a day is opened. */
+export function useHabitDay(date: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['habit-day', date],
+    queryFn: () => api.getHabitDay(date!),
+    enabled: date !== null,
+    staleTime: 60_000,
+  });
+}
 /**
  * The session left midway, if any. Same key as Practice's own lookup, so both
  * pages see one answer: the topic detail must not offer "Practise" while a
