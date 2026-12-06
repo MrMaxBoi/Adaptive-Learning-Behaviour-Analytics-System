@@ -59,83 +59,101 @@ export function ProfilePage() {
   }
 
   return (
-    <>
-    <form className="card profile" onSubmit={save}>
-      <h2>Your profile</h2>
-      <p className="muted">{me.data.email}</p>
-
-      <label className="field">
-        <span className="field-label">Display name</span>
-        <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
-      </label>
-
-      <fieldset className="field">
-        <legend className="field-label">Daily goal (questions)</legend>
-        <div className="goal-presets">
-          {GOAL_PRESETS.map((g) => (
-            <button
-              type="button"
-              key={g}
-              className={`chip ${goal === g ? 'selected' : ''}`}
-              aria-pressed={goal === g}
-              onClick={() => setGoal(g)}
-            >
-              {g}
-            </button>
-          ))}
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={500}
-            aria-label="Custom daily goal"
-            placeholder="Custom"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value ? Math.max(1, Math.min(500, Number(e.target.value))) : '')}
-          />
+    <div className="profile-page">
+      <header className="profile-head">
+        <div>
+          <span className="practice-eyebrow">Profile</span>
+          <h1>Your profile</h1>
+          <p className="profile-sub">{me.data.email}</p>
         </div>
-      </fieldset>
-
-      <label className="field">
-        <span className="field-label">Class code</span>
-        <input
-          value={classCode}
-          maxLength={24}
-          placeholder="From your teacher (optional)"
-          autoCapitalize="characters"
-          onChange={(e) => setClassCode(e.target.value)}
-          aria-invalid={!codeValid}
-          readOnly={isEducator}
-        />
-        <span className={codeValid ? 'field-hint' : 'field-hint error-text'}>
-          {isEducator
-            ? 'This is the class you teach. Share it with your learners. Only an admin can change it.'
-            : codeValid
-              ? 'Your teacher sees class totals and can download answers with names removed, never your name or email. Clear it to leave.'
-              : 'Use letters, numbers and dashes only.'}
+        <span className="profile-role">
+          <i aria-hidden="true" />
+          {isEducator ? 'Educator' : 'Learner'}
         </span>
-      </label>
+      </header>
 
-      <div className="row">
-        <button className="primary" type="submit" disabled={saving || !codeValid}>
-          {saving ? 'Saving…' : 'Save changes'}
-        </button>
-        {status && (
-          <span className={status.kind === 'ok' ? 'save-ok' : 'error-text'} role="status">
-            {status.text}
+      <form className="profile-form" onSubmit={save}>
+        <label className="profile-field">
+          <span className="profile-label">Display name</span>
+          <input
+            value={name}
+            maxLength={80}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="nickname"
+          />
+        </label>
+
+        <div className="profile-field" role="group" aria-labelledby="goal-label">
+          <span id="goal-label" className="profile-label">
+            Daily goal <span>questions</span>
           </span>
-        )}
-      </div>
-    </form>
+          <div className="goal-presets">
+            {GOAL_PRESETS.map((g) => (
+              <button
+                type="button"
+                key={g}
+                className={`chip ${goal === g ? 'selected' : ''}`}
+                aria-pressed={goal === g}
+                onClick={() => setGoal(g)}
+              >
+                {g}
+              </button>
+            ))}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={500}
+              aria-label="Custom daily goal"
+              placeholder="Custom"
+              value={goal}
+              onChange={(e) =>
+                setGoal(e.target.value ? Math.max(1, Math.min(500, Number(e.target.value))) : '')
+              }
+            />
+          </div>
+        </div>
 
-    <section className="card profile">
-      <h2>Your data</h2>
-      <p className="field-hint">
-        Download every answer you've given as a spreadsheet (CSV): when you answered, the topic, what you picked,
-        whether it was right and how long you took.
-      </p>
-      <DownloadCsvButton label="Download my answers (CSV)" download={api.downloadMyAttempts} />
-    </section>
-    </>
+        <label className="profile-field">
+          <span className="profile-label">Class code</span>
+          <input
+            value={classCode}
+            maxLength={24}
+            placeholder="From your teacher (optional)"
+            autoCapitalize="characters"
+            onChange={(e) => setClassCode(e.target.value)}
+            aria-invalid={!codeValid}
+            readOnly={isEducator}
+          />
+          <span className={codeValid ? 'profile-hint' : 'profile-hint is-error'}>
+            {isEducator
+              ? 'This is the class you teach. Share it with your learners. Only an admin can change it.'
+              : codeValid
+                ? 'Your teacher sees class totals and can download answers with names removed, never your name or email. Clear it to leave.'
+                : 'Use letters, numbers and dashes only.'}
+          </span>
+        </label>
+
+        <div className="profile-actions">
+          <button className="primary" type="submit" disabled={saving || !codeValid}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </button>
+          {status && (
+            <span className={status.kind === 'ok' ? 'profile-saved' : 'profile-error'} role="status">
+              {status.text}
+            </span>
+          )}
+        </div>
+      </form>
+
+      <section className="profile-data">
+        <h2>Your data</h2>
+        <p className="profile-hint">
+          Download every answer you&apos;ve given as a spreadsheet (CSV): when you answered, the topic, what you
+          picked, whether it was right and how long you took.
+        </p>
+        <DownloadCsvButton label="Download my answers (CSV)" download={api.downloadMyAttempts} />
+      </section>
+    </div>
   );
 }

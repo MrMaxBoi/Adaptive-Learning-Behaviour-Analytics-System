@@ -24,6 +24,7 @@ export type IconName =
   | 'eye'
   | 'book'
   | 'arrow'
+  | 'download'
   | 'refresh'
   | 'gauge'
   | 'stopwatch'
@@ -113,6 +114,13 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   arrow: <path d="M4 12h15M13 6l6 6-6 6" />,
+  download: (
+    <>
+      <path d="M12 4v10" />
+      <path d="M7.5 9.5 12 14l4.5-4.5" />
+      <path d="M5 20h14" />
+    </>
+  ),
   refresh: (
     <>
       <path d="M20 11a8 8 0 1 0-2.3 6.4" />
