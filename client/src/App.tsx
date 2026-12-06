@@ -5,7 +5,7 @@ import { EducatorPage } from './pages/EducatorPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
-import { SignInPage } from './pages/SignInPage.js';
+import { SignInPage, SignUpPage } from './pages/SignInPage.js';
 import { BootSplash, OnboardingGate, WelcomePage } from './pages/WelcomePage.js';
 import { AccuracyPage } from './pages/progress/AccuracyPage.js';
 import { DesignPage } from './pages/design/DesignPage.js';
@@ -29,6 +29,7 @@ export function App() {
       </ClerkLoading>
       <Routes>
         <Route path="/sign-in/*" element={<SignInPage />} />
+        <Route path="/sign-up/*" element={<SignUpPage />} />
         <Route
           path="/*"
           element={

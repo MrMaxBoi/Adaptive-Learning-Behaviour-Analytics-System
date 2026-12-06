@@ -1,0 +1,31 @@
+/*
+ * The shared memory curve. A flat surface on paper, so it reads as a diagram
+ * rather than a chart: one rule below, muted labels, the accent only on the
+ * branch that happened.
+ */
+
+.memcurve {
+  margin: 0;
+  padding: 18px 18px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.memcurve-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.memcurve-label {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 8px;
+}
+.memcurve-caption {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-10);
+  line-height: 1.5;
+  color: var(--muted);
+}

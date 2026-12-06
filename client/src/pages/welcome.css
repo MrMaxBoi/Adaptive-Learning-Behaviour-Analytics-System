@@ -218,30 +218,8 @@
 
 /* --------------------------------- curve --------------------------------- */
 
-.onb-figure {
-  margin: 30px 0 0;
-  padding: 18px 18px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-.onb-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.onb-svg-label {
-  fill: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 8px;
-}
-.onb-caption {
-  margin: 10px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-10);
-  line-height: 1.5;
-  color: var(--muted);
+.onb-curve {
+  margin-top: 30px;
 }
 
 /* --------------------------------- setup --------------------------------- */

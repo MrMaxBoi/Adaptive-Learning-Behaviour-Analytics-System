@@ -1,0 +1,166 @@
+/*
+ * Sign in and sign up. Two panels: the product's promise on paper, the one
+ * task on a raised surface. Clerk's card is made transparent and restyled in
+ * place, so there is no second design system bolted onto the app.
+ */
+
+.signin {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(420px, 0.95fr);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.signin *,
+.signin *::before,
+.signin *::after {
+  box-sizing: border-box;
+}
+
+/* -------------------------------- story --------------------------------- */
+
+.signin-story {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 44px) clamp(24px, 5vw, 72px) clamp(24px, 4vw, 40px);
+}
+.signin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-14);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.signin-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: var(--fs-18);
+  line-height: 1;
+}
+
+.signin-pitch {
+  margin-top: clamp(40px, 12vh, 120px);
+}
+.signin-eyebrow {
+  font-size: var(--fs-9);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.signin-pitch h1 {
+  max-width: 13ch;
+  margin: 12px 0 16px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(40px, 4.8vw, 62px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.signin-pitch p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.signin-curve {
+  max-width: 440px;
+  margin-top: 30px;
+}
+.signin-foot {
+  margin: auto 0 0;
+  padding-top: 32px;
+  font-size: var(--fs-10);
+  color: var(--muted);
+}
+
+/* -------------------------------- panel --------------------------------- */
+
+.signin-panel-wrap {
+  display: grid;
+  place-items: center;
+  padding: 48px clamp(24px, 4vw, 56px);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+.signin-panel {
+  width: 100%;
+  max-width: 380px;
+}
+.signin-kicker {
+  font-size: var(--fs-9);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.signin-panel h2 {
+  margin: 10px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(28px, 2.6vw, 34px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.signin-sub {
+  margin: 0 0 24px;
+  font-size: var(--fs-12);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.signin-note {
+  margin: 20px 0 0;
+  font-size: var(--fs-10);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* -------------------------------- phones -------------------------------- */
+
+@media (max-width: 900px) {
+  .signin {
+    grid-template-columns: 1fr;
+  }
+  .signin-story {
+    max-width: none;
+    padding: 22px 22px 6px;
+  }
+  .signin-pitch {
+    margin-top: 26px;
+  }
+  .signin-pitch h1 {
+    max-width: 15ch;
+    font-size: clamp(32px, 8.6vw, 44px);
+  }
+  .signin-pitch p {
+    font-size: var(--fs-14);
+  }
+  .signin-curve,
+  .signin-foot {
+    display: none;
+  }
+  .signin-panel-wrap {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 28px 22px 40px;
+  }
+  .signin-panel {
+    max-width: 420px;
+  }
+}
