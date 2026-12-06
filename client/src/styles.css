@@ -1076,6 +1076,17 @@ button:disabled { opacity: 0.55; cursor: default; }
   letter-spacing: -0.02em;
 }
 .profile-data .row { margin-top: 12px; }
+.profile-replay-line {
+  margin: 14px 0 0;
+  font-size: var(--fs-11);
+  color: var(--muted);
+}
+.profile-replay {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 1px;
+}
 .download-btn { display: inline-flex; align-items: center; gap: 7px; }
 
 .field-hint { font-size: var(--fs-12); color: var(--muted); }

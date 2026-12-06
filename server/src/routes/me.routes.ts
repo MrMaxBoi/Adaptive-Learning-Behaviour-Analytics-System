@@ -1,8 +1,29 @@
 import { Router } from 'express';
-import { UpdateProfileRequest } from '@fyp/shared';
+import { OnboardingRequest, UpdateProfileRequest } from '@fyp/shared';
 import { validateBody } from '../middleware/validate.js';
 import { ForbiddenError, NotFoundError } from '../services/practice.service.js';
 import { users as usersRepo } from '../repositories/index.js';
+
+/** One shape for every /me response, so the new onboarding field cannot be missed. */
+function toResponse(user: {
+  _id: unknown;
+  email: string;
+  displayName: string;
+  role: string;
+  classCode?: string | null;
+  dailyGoal?: number | null;
+  onboardedAt?: Date | null;
+}) {
+  return {
+    _id: String(user._id),
+    email: user.email,
+    displayName: user.displayName,
+    role: user.role,
+    classCode: user.classCode ?? null,
+    dailyGoal: user.dailyGoal ?? null,
+    onboardedAt: user.onboardedAt ? user.onboardedAt.toISOString() : null,
+  };
+}
 
 /** GET/PATCH /me — profile (FR-03). */
 export function meRouter(): Router {
@@ -13,14 +34,26 @@ export function meRouter(): Router {
       const { userId } = req.authContext!;
       const user = await usersRepo.findById(userId);
       if (!user) throw new NotFoundError('user not found');
-      res.json({
-        _id: String(user._id),
-        email: user.email,
-        displayName: user.displayName,
-        role: user.role,
-        classCode: user.classCode ?? null,
-        dailyGoal: user.dailyGoal ?? null,
-      });
+      res.json(toResponse(user));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
+   * POST /me/onboarding. One atomic call for the first-run flow: the name and
+   * goal the learner chose, plus the timestamp that stops the intro reappearing.
+   * Skipping sends an empty body, so it never nags.
+   */
+  r.post('/onboarding', validateBody(OnboardingRequest), async (req, res, next) => {
+    try {
+      const { userId } = req.authContext!;
+      const patch: Record<string, unknown> = { onboardedAt: new Date() };
+      if (req.body.displayName !== undefined) patch.displayName = req.body.displayName;
+      if (req.body.dailyGoal !== undefined) patch.dailyGoal = req.body.dailyGoal;
+      const user = await usersRepo.updateProfile(userId, patch);
+      if (!user) throw new NotFoundError('user not found');
+      res.json(toResponse(user));
     } catch (err) {
       next(err);
     }
@@ -42,14 +75,7 @@ export function meRouter(): Router {
       }
       const user = await usersRepo.updateProfile(userId, patch);
       if (!user) throw new NotFoundError('user not found');
-      res.json({
-        _id: String(user._id),
-        email: user.email,
-        displayName: user.displayName,
-        role: user.role,
-        classCode: user.classCode ?? null,
-        dailyGoal: user.dailyGoal ?? null,
-      });
+      res.json(toResponse(user));
     } catch (err) {
       next(err);
     }

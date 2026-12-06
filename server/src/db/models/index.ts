@@ -18,6 +18,8 @@ const userSchema = new Schema(
     role: { type: String, enum: ['learner', 'educator'], required: true },
     classCode: { type: String, default: null },
     dailyGoal: { type: Number, default: null },
+    /** When the first-run intro was finished or skipped (FR-03, onboarding). */
+    onboardedAt: { type: Date, default: null },
     /** Skills whose intro the learner finished or skipped. */
     uncoveredSkillIds: { type: [String], default: [] },
     createdAt: { type: Date, default: () => new Date() },

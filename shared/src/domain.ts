@@ -45,6 +45,8 @@ export const User = z.object({
   role: Role,
   classCode: z.string().nullable(),
   dailyGoal: z.number().int().positive().nullable(),
+  /** When the first-run intro was finished or skipped; null = never seen. */
+  onboardedAt: z.coerce.date().nullable(),
   /** Skills whose intro the learner has finished or skipped ("uncovered"). */
   uncoveredSkillIds: z.array(z.string()).default([]),
   createdAt: z.coerce.date(),
@@ -202,6 +204,8 @@ export const PracticeSession = z.object({
   plan: z.array(SessionPlanItem),
   startedAt: z.coerce.date(),
   endedAt: z.coerce.date().nullable(),
+  /** Set when an unfinished session was discarded (kept for analytics). */
+  abandonedAt: z.coerce.date().nullable().default(null),
   summary: SessionSummary,
 });
 export type PracticeSession = z.infer<typeof PracticeSession>;

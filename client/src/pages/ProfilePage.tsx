@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../api/hooks.js';
 import { DownloadCsvButton } from '../components/DownloadCsvButton.js';
 
@@ -155,6 +156,14 @@ export function ProfilePage() {
           picked, whether it was right and how long you took.
         </p>
         <DownloadCsvButton label="Download my answers (CSV)" download={api.downloadMyAttempts} />
+        {!isEducator && (
+          <p className="profile-replay-line">
+            <Link className="profile-replay" to="/welcome">
+              Replay the intro
+            </Link>{' '}
+            · the three-screen explanation you saw when you joined.
+          </p>
+        )}
       </section>
     </div>
   );

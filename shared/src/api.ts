@@ -23,6 +23,8 @@ export const MeResponse = z.object({
   role: Role,
   classCode: z.string().nullable(),
   dailyGoal: z.number().int().positive().nullable(),
+  /** When the first-run intro was finished or skipped. Null = show it now. */
+  onboardedAt: z.string().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
@@ -39,6 +41,17 @@ export const UpdateProfileRequest = z.object({
     .optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
+
+/**
+ * POST /me/onboarding. Completes the first-run flow in one call: it records
+ * the chosen name and daily goal, then marks the intro as seen. Both fields
+ * are optional because skipping completes the intro without changing them.
+ */
+export const OnboardingRequest = z.object({
+  displayName: z.string().trim().min(1).max(80).optional(),
+  dailyGoal: z.number().int().positive().max(500).optional(),
+});
+export type OnboardingRequest = z.infer<typeof OnboardingRequest>;
 
 /** POST /practice/sessions (FR-40..43). */
 export const CreateSessionRequest = z.object({

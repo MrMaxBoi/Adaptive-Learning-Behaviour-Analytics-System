@@ -15,6 +15,7 @@ import type {
   ItemsResponse,
   MemoryPageResponse,
   MeResponse,
+  OnboardingRequest,
   StrategyName,
   SubmitAnswerResponse,
   TodayPlan,
@@ -103,6 +104,12 @@ export function makeApi(getToken: GetToken) {
     getMe: () => request<MeResponse>(getToken, '/me'),
     updateMe: (patch: UpdateProfileRequest) =>
       request<MeResponse>(getToken, '/me', { method: 'PATCH', body: JSON.stringify(patch) }),
+    /** First-run completion: records the name/goal and marks the intro seen. */
+    completeOnboarding: (body: OnboardingRequest) =>
+      request<MeResponse>(getToken, '/me/onboarding', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
 
     createSession: (strategy?: StrategyName, focusSkillId?: string | null) =>
       request<CreateSessionResponse>(getToken, '/practice/sessions', {

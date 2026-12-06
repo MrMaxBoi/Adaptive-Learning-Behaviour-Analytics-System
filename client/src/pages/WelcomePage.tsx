@@ -1,0 +1,351 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import type { OnboardingRequest, TodayPlan } from '@fyp/shared';
+import { useApi } from '../api/hooks.js';
+import { useMe, useToday } from './progress/queries.js';
+import './welcome.css';
+
+/**
+ * First-run onboarding (three screens) and the gate that decides whether to
+ * show it. The intro is per account, not per browser: `onboardedAt` lives on
+ * User, so signing in on another device does not replay it. Skipping records
+ * the same timestamp, so it never blocks the app again; Profile can replay it.
+ */
+
+const STEPS = [
+  {
+    eyebrow: 'Welcome',
+    title: 'You won’t decide what to study.',
+    body: 'Each day the app gives you one plan: what’s due, what’s new, and when to stop. No decks to pick, no guessing what to revise.',
+  },
+  {
+    eyebrow: 'How it works',
+    title: 'It remembers for you.',
+    body: 'Every answer moves the next review. Get it right and the gap grows; miss it and the word comes back tomorrow. The engine does the scheduling — you just answer.',
+  },
+  {
+    eyebrow: 'Your pace',
+    title: 'Set your daily goal.',
+    body: 'A short session every day works better than one long one. You can change this any time in Profile.',
+  },
+] as const;
+
+/** The real first plan, previewed on the first screen. */
+function PlanPreview({ plan }: { plan: TodayPlan | undefined }) {
+  if (!plan) {
+    return (
+      <div className="onb-preview" aria-hidden="true">
+        <span className="onb-preview-kicker">Today’s plan</span>
+        <div className="onb-preview-line" />
+        <div className="onb-preview-line is-short" />
+      </div>
+    );
+  }
+
+  if (plan.state === 'reviews') {
+    return (
+      <div className="onb-preview">
+        <span className="onb-preview-kicker">Today · clear the deck</span>
+        <div className="onb-preview-big">
+          <b>{plan.due}</b>
+          <span>
+            reviews due
+            <br />
+            <em>≈ {plan.estimateMinutes} min</em>
+          </span>
+        </div>
+        <span className="onb-preview-cta">Start {plan.plannedReviews} reviews →</span>
+      </div>
+    );
+  }
+
+  if (plan.state === 'lesson') {
+    return (
+      <div className="onb-preview">
+        <span className="onb-preview-kicker">Today · move forward</span>
+        <h3>{plan.lesson?.name ?? 'A new topic'}</h3>
+        <p>
+          A new topic
+          {plan.lesson ? ` · ≈ ${plan.lesson.minutes} min` : ''}
+        </p>
+        <span className="onb-preview-cta">Start the lesson →</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="onb-preview">
+      <span className="onb-preview-kicker">Today</span>
+      <h3>{plan.state === 'rest' ? 'Nothing due yet.' : 'Day clear.'}</h3>
+      <p>Reviews appear here as they come up. Until then, browse the topics.</p>
+      <span className="onb-preview-cta">Browse topics →</span>
+    </div>
+  );
+}
+
+/** The mechanism screen: one curve, one gap that moved. */
+function MemoryCurve() {
+  return (
+    <figure className="onb-figure">
+      <svg
+        className="onb-svg"
+        viewBox="0 0 320 118"
+        role="img"
+        aria-label="A word's next review moved from 16 days to 43 days after one right answer"
+      >
+        <line
+          x1="20"
+          y1="66"
+          x2="296"
+          y2="66"
+          stroke="var(--border)"
+          strokeDasharray="3 4"
+        />
+        <text x="20" y="60" className="onb-svg-label">
+          50% · due
+        </text>
+        <path
+          d="M20 20 C 80 26, 220 52, 292 66"
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth="2"
+        />
+        <circle cx="20" cy="20" r="3" fill="var(--primary)" />
+        <circle cx="121" cy="35" r="3" fill="var(--muted)" />
+        <circle cx="292" cy="66" r="3" fill="var(--primary)" />
+        <text x="20" y="110" className="onb-svg-label">
+          today
+        </text>
+        <text x="120" y="80" textAnchor="middle" className="onb-svg-label">
+          was 16 days
+        </text>
+        <text x="292" y="80" textAnchor="end" className="onb-svg-label">
+          43 days
+        </text>
+      </svg>
+      <figcaption className="onb-caption">
+        One right answer moved this word’s next review from 16 days to 43. A miss would have
+        brought it back tomorrow.
+      </figcaption>
+    </figure>
+  );
+}
+
+export function BootSplash() {
+  return (
+    <div className="boot" role="status" aria-label="Loading Adaptive Learning">
+      <span className="boot-mark" aria-hidden="true">
+        あ
+      </span>
+      <span className="boot-word">Adaptive Learning</span>
+      <span className="boot-rule" aria-hidden="true" />
+    </div>
+  );
+}
+
+/**
+ * Holds the signed-in app until the profile says whether the intro was seen.
+ * A failed profile read lets the app through rather than trapping it behind a
+ * screen it cannot complete.
+ */
+export function OnboardingGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const me = useMe();
+
+  if (me.isLoading) return <BootSplash />;
+  if (me.isError || !me.data) return <>{children}</>;
+
+  // Educators never practise; the learner intro would only get in their way.
+  if (me.data.role === 'educator') return <>{children}</>;
+
+  if (!me.data.onboardedAt && pathname !== '/welcome') {
+    return <Navigate to="/welcome" replace />;
+  }
+  return <>{children}</>;
+}
+
+export function WelcomePage() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const me = useMe();
+  const today = useToday();
+
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(me.data?.displayName ?? '');
+  const [goal, setGoal] = useState(me.data?.dailyGoal ?? 10);
+  const [error, setError] = useState<string | null>(null);
+
+  const replaying = me.data?.onboardedAt != null;
+  const goals = Array.from(new Set([5, 10, 20, 30, me.data?.dailyGoal ?? 10])).sort(
+    (a, b) => a - b,
+  );
+
+  const complete = useMutation({
+    mutationFn: (body: OnboardingRequest) => api.completeOnboarding(body),
+    onSuccess: (updated) => {
+      // Write straight into the cache so the gate sees the timestamp before
+      // the route changes; otherwise it would bounce back to /welcome.
+      qc.setQueryData(['me'], updated);
+      void qc.invalidateQueries({ queryKey: ['today'] });
+    },
+  });
+
+  const current = STEPS[step]!;
+
+  function goHomeOrFirstLesson() {
+    const skillId =
+      today.data?.lesson?.skillId ?? today.data?.reviewTopic?.skillId ?? null;
+    // If the plan has not arrived, Home is the honest fallback: it shows the
+    // same recommendation without dumping the learner into the session picker.
+    if (!skillId) {
+      navigate('/', { replace: true });
+      return;
+    }
+    navigate(`/practice?focus=${encodeURIComponent(skillId)}`, { replace: true });
+  }
+
+  async function finish(withDetails: boolean, toFirstLesson = true) {
+    setError(null);
+    try {
+      await complete.mutateAsync(
+        withDetails
+          ? { displayName: name.trim() || undefined, dailyGoal: goal }
+          : {},
+      );
+      if (toFirstLesson) {
+        goHomeOrFirstLesson();
+      } else {
+        // Skipping means "get out of the intro", not "start a session now".
+        navigate('/', { replace: true });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save your setup. Try again.');
+    }
+  }
+
+  function skip() {
+    if (replaying) {
+      navigate('/');
+      return;
+    }
+    void finish(false, false);
+  }
+
+  if (!me.data) return <BootSplash />;
+
+  return (
+    <div className="onb">
+      <header className="onb-bar">
+        <div className="onb-brand">
+          <span className="onb-mark" aria-hidden="true">
+            あ
+          </span>
+          <span>Adaptive Learning</span>
+        </div>
+        <button type="button" className="onb-skip" onClick={skip} disabled={complete.isPending}>
+          {replaying ? 'Back to Home' : 'Skip'}
+        </button>
+      </header>
+
+      <main className="onb-main">
+        <div className="onb-progress">
+          <span className="onb-count">
+            {String(step + 1).padStart(2, '0')} <i>/ 03</i>
+          </span>
+          <span
+            className="onb-track"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={3}
+            aria-valuenow={step + 1}
+            aria-label="Intro progress"
+          >
+            <i style={{ width: `${((step + 1) / 3) * 100}%` }} />
+          </span>
+        </div>
+
+        <div className="onb-body" key={step}>
+          <span className="onb-eyebrow">{current.eyebrow}</span>
+          <h1>{current.title}</h1>
+          <p className="onb-copy">{current.body}</p>
+
+          {step === 0 && <PlanPreview plan={today.data} />}
+          {step === 1 && <MemoryCurve />}
+
+          {step === 2 && (
+            <div className="onb-setup">
+              <label className="onb-field">
+                <span>What should we call you?</span>
+                <input
+                  value={name}
+                  maxLength={80}
+                  autoComplete="nickname"
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void finish(true);
+                  }}
+                />
+                <em>From your sign-in. Correct it if you like.</em>
+              </label>
+
+              <div className="onb-field" role="group" aria-labelledby="onb-goal-label">
+                <span id="onb-goal-label">Daily goal · questions</span>
+                <div className="onb-goals">
+                  {goals.map((g) => (
+                    <button
+                      type="button"
+                      key={g}
+                      className={goal === g ? 'on' : ''}
+                      aria-pressed={goal === g}
+                      onClick={() => setGoal(g)}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+                <em>You can change this any time in Profile.</em>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      <footer className="onb-dock">
+        <div className="onb-dock-inner">
+          <button
+            type="button"
+            className="onb-back"
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            disabled={step === 0 || complete.isPending}
+          >
+            Back
+          </button>
+          <div className="onb-dock-right">
+            {error && (
+              <span className="onb-error" role="alert">
+                {error}
+              </span>
+            )}
+            <button
+              type="button"
+              className="onb-next"
+              disabled={complete.isPending}
+              onClick={() => {
+                if (step < STEPS.length - 1) setStep((s) => s + 1);
+                else void finish(true);
+              }}
+            >
+              {complete.isPending
+                ? 'Saving…'
+                : step === STEPS.length - 1
+                  ? 'Start your first lesson →'
+                  : 'Next →'}
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
