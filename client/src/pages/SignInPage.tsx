@@ -1,5 +1,6 @@
 import { SignIn, SignUp } from '@clerk/clerk-react';
 import type { ComponentProps, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { MemoryCurve } from '../components/MemoryCurve.js';
 import './signin.css';
 
@@ -163,6 +164,10 @@ function AuthShell({ mode, children }: { mode: 'in' | 'up'; children: ReactNode 
           <p className="signin-note">
             Sign-in is handled by Clerk. This app stores your name, email and practice data, and
             nothing else.
+          </p>
+          <p className="signin-legal">
+            By continuing you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
+            <Link to="/privacy">Privacy Policy</Link>.
           </p>
         </div>
       </section>

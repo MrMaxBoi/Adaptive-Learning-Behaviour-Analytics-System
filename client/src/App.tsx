@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell.js';
 import { EducatorPage } from './pages/EducatorPage.js';
 import { HomePage } from './pages/HomePage.js';
+import { PrivacyPage, TermsPage } from './pages/LegalPage.js';
 import { PracticePage } from './pages/PracticePage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SignInPage, SignUpPage } from './pages/SignInPage.js';
@@ -30,6 +31,8 @@ export function App() {
       <Routes>
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/sign-up/*" element={<SignUpPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route
           path="/*"
           element={

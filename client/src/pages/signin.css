@@ -130,6 +130,17 @@
   line-height: 1.5;
   color: var(--muted);
 }
+.signin-legal {
+  margin: 8px 0 0;
+  font-size: var(--fs-10);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.signin-legal a {
+  color: var(--text);
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 1px;
+}
 
 /* -------------------------------- phones -------------------------------- */
 

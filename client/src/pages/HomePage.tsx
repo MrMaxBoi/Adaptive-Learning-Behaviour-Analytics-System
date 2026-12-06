@@ -570,7 +570,8 @@ export function HomePage() {
         </section>
 
         <p className="proto-foot">
-          Live home · the plan and the coach are built from your own practice data.
+          Live home · the plan and the coach are built from your own practice data ·{' '}
+          <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link>
         </p>
       </div>
     </div>

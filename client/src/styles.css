@@ -1068,6 +1068,19 @@ button:disabled { opacity: 0.55; cursor: default; }
   border-bottom: 1px solid var(--border-strong);
   padding-bottom: 1px;
 }
+.profile-legal {
+  margin: 22px 0 0;
+  font-size: var(--fs-10);
+  color: var(--muted);
+}
+.profile-legal a {
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 1px;
+}
+.profile-legal a:hover {
+  color: var(--text);
+}
 .download-btn { display: inline-flex; align-items: center; gap: 7px; }
 
 .field-hint { font-size: var(--fs-12); color: var(--muted); }

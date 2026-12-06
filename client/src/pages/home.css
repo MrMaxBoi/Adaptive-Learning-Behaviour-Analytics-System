@@ -540,6 +540,14 @@
   line-height: 1.5;
   color: var(--muted);
 }
+.proto-foot a {
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule-strong);
+  padding-bottom: 1px;
+}
+.proto-foot a:hover {
+  color: var(--ink);
+}
 .proto-loading {
   margin: 80px 0;
   font-family: Georgia, ui-serif, serif;

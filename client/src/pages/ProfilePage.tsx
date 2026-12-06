@@ -166,6 +166,10 @@ export function ProfilePage() {
           </p>
         )}
       </section>
+
+      <p className="profile-legal">
+        <Link to="/terms">Terms of Service</Link> · <Link to="/privacy">Privacy Policy</Link>
+      </p>
     </div>
   );
 }
