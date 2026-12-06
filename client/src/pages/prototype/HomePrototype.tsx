@@ -239,7 +239,7 @@ export function HomePrototypePage() {
         <span className="proto-deck-bar" aria-hidden>
           <i className="moss" style={{ width: `${pct(v.memory.health.strong)}%` }} />
           <i className="ochre" style={{ width: `${pct(v.memory.health.fading)}%` }} />
-          <i className="ver" style={{ flex: 1 }} />
+          <i className="risk" style={{ flex: 1 }} />
         </span>
       ),
     },

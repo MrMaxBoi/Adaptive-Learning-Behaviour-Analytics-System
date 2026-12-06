@@ -11,8 +11,8 @@
   --muted: #7c6a5a;
   --rule: #e6d7c3;
   --rule-strong: #d3bfa6;
-  --ver: #b23a22;
-  --ver-soft: #f6ded4;
+  --accent: #2c4a6e;
+  --risk: #b23a22;
   --ochre: #a8741a;
   --ochre-soft: #f3e6cc;
   --moss: #4c6844;
@@ -43,7 +43,7 @@
   cursor: pointer;
 }
 .proto :focus-visible {
-  outline: 2px solid var(--ver);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -82,8 +82,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--ver);
-  color: #fff8ee;
+  background: var(--accent);
+  color: var(--paper);
   font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
   font-size: 14px;
   font-weight: 700;
@@ -222,14 +222,14 @@
   padding: 20px;
 }
 .proto-today {
-  border-left: 3px solid var(--state-accent, var(--ver));
+  border-left: 3px solid var(--state-accent, var(--accent));
   min-height: 248px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 .proto-today.is-reviews {
-  --state-accent: var(--ver);
+  --state-accent: var(--accent);
 }
 .proto-today.is-lesson {
   --state-accent: var(--ochre);
@@ -291,7 +291,7 @@
   font-weight: 800;
 }
 .proto-btn:hover {
-  background: color-mix(in srgb, var(--ink) 88%, var(--ver));
+  background: color-mix(in srgb, var(--ink) 88%, var(--accent));
 }
 .proto-secondary {
   width: 100%;
@@ -408,8 +408,8 @@
   z-index: 1;
 }
 .proto-node.on .proto-dot {
-  background: var(--ver);
-  border-color: var(--ver);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .proto-node-label {
   font-size: 11.5px;
@@ -419,7 +419,7 @@
   white-space: nowrap;
 }
 .proto-node.on .proto-node-label {
-  color: var(--ver);
+  color: var(--accent);
 }
 .proto-node-meta {
   font-size: 9px;
@@ -542,7 +542,7 @@
   background: currentColor;
 }
 .proto-card-status.act {
-  color: var(--ver);
+  color: var(--accent);
 }
 .proto-card-status.watch {
   color: var(--ochre);
@@ -579,7 +579,7 @@
   color: var(--ink);
 }
 .proto-card-neg {
-  color: var(--ver);
+  color: var(--risk);
 }
 .proto-card-ok {
   color: var(--moss);
@@ -617,8 +617,8 @@
 .proto-deck-bar .ochre {
   background: var(--ochre);
 }
-.proto-deck-bar .ver {
-  background: var(--ver);
+.proto-deck-bar .risk {
+  background: var(--risk);
 }
 .proto-matrix {
   display: grid;
