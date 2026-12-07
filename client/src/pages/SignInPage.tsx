@@ -1,4 +1,4 @@
-import { SignIn, SignUp } from '@clerk/clerk-react';
+import { SignIn, SignUp } from '@clerk/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MemoryCurve } from '../components/MemoryCurve.js';
@@ -17,14 +17,13 @@ const APPEARANCE: ComponentProps<typeof SignIn>['appearance'] = {
     colorPrimaryForeground: '#faf3e6',
     colorBackground: '#fffdf7',
     colorForeground: '#241b16',
-    colorText: '#241b16',
-    colorTextSecondary: '#7c6a5a',
     colorMutedForeground: '#7c6a5a',
-    colorInputBackground: '#faf3e6',
-    colorInputText: '#241b16',
+    colorInput: '#faf3e6',
+    colorInputForeground: '#241b16',
     colorBorder: '#e6d7c3',
     colorDanger: '#b23a22',
-    colorRing: '#2c4a6e',
+    // Core 3 renders colorRing at full opacity; keep the old 15% focus ring.
+    colorRing: 'rgba(44, 74, 110, 0.15)',
     fontFamily: "'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
     fontSize: '14px',
     borderRadius: '10px',
@@ -69,7 +68,9 @@ const APPEARANCE: ComponentProps<typeof SignIn>['appearance'] = {
       textTransform: 'uppercase',
     },
     formFieldInput: {
+      // Core 3 gives the input its own height rule; minHeight is what wins.
       height: '48px',
+      minHeight: '48px',
       border: '1px solid var(--border)',
       borderRadius: '10px',
       backgroundColor: 'var(--bg)',
@@ -182,7 +183,7 @@ export function SignInPage() {
         routing="path"
         path="/sign-in"
         signUpUrl="/sign-up"
-        afterSignInUrl="/"
+        fallbackRedirectUrl="/"
         appearance={APPEARANCE}
       />
     </AuthShell>
@@ -196,7 +197,7 @@ export function SignUpPage() {
         routing="path"
         path="/sign-up"
         signInUrl="/sign-in"
-        afterSignUpUrl="/"
+        fallbackRedirectUrl="/"
         appearance={APPEARANCE}
       />
     </AuthShell>

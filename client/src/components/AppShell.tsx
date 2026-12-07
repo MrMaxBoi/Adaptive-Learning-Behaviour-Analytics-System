@@ -1,4 +1,4 @@
-import { UserButton } from '@clerk/clerk-react';
+import { UserButton } from '@clerk/react';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -56,7 +56,7 @@ export function AppShell({ children, flush = false }: { children: ReactNode; flu
             {l.label}
           </NavLink>
         ))}
-        right={<UserButton afterSignOutUrl="/sign-in" />}
+        right={<UserButton />}
       />
       <main className={flush ? 'content content-flush' : 'content'}>{children}</main>
       <nav className="tabbar" aria-label="Main">

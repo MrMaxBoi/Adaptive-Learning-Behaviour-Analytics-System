@@ -1,4 +1,4 @@
-import { ClerkLoading, SignedIn, SignedOut, RedirectToSignIn } from '@clerk/clerk-react';
+import { ClerkLoading, RedirectToSignIn, Show } from '@clerk/react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell.js';
 import { EducatorPage } from './pages/EducatorPage.js';
@@ -16,9 +16,10 @@ import { TopicDetailPage } from './pages/progress/TopicDetailPage.js';
 import { TopicsPage } from './pages/progress/TopicsPage.js';
 
 /**
- * Route table. Clerk's <SignedIn>/<SignedOut> gate the app: an unauthenticated
- * visitor is redirected to Clerk's hosted sign-in; a signed-in learner lands on
- * the dashboard. The practice screen and dashboard live inside the shared shell.
+ * Route table. Clerk's <Show> gates the app (Core 3 replaced SignedIn/SignedOut):
+ * an unauthenticated visitor is redirected to our own sign-in page; a signed-in
+ * learner lands on the dashboard. The practice screen and dashboard live inside
+ * the shared shell.
  */
 export function App() {
   return (
@@ -37,7 +38,7 @@ export function App() {
           path="/*"
           element={
             <>
-              <SignedIn>
+              <Show when="signed-in">
                 <OnboardingGate>
                   <Routes>
                     {/* First run lives outside the shell: no nav, one decision per screen. */}
@@ -78,10 +79,10 @@ export function App() {
                     />
                   </Routes>
                 </OnboardingGate>
-              </SignedIn>
-              <SignedOut>
+              </Show>
+              <Show when="signed-out">
                 <RedirectToSignIn />
-              </SignedOut>
+              </Show>
             </>
           }
         />
