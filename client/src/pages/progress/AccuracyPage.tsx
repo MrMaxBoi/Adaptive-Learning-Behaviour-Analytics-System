@@ -78,6 +78,20 @@ export function AccuracyPage() {
   const [openConcept, setOpenConcept] = useState<string | null>(null);
   /** A day on the hero line, opened in the same sheet the Habits calendar uses. */
   const [openDay, setOpenDay] = useState<string | null>(null);
+  /** The node's press and selected states; the ring outlives the sheet. */
+  const [pressedDay, setPressedDay] = useState<string | null>(null);
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
+  const [dayHintSeen, setDayHintSeen] = useState(
+    () => localStorage.getItem('accDayHintSeen') === '1',
+  );
+  const openDaySheet = (date: string) => {
+    setChosenDay(date);
+    setOpenDay(date);
+    if (!dayHintSeen) {
+      setDayHintSeen(true);
+      localStorage.setItem('accDayHintSeen', '1');
+    }
+  };
   const [walkthrough, setWalkthrough] = useState(false);
   // The full item statistics are only loaded once an item is opened.
   const memory = useMemory(openConcept !== null);
@@ -218,7 +232,16 @@ export function AccuracyPage() {
                   dataKey="accuracy"
                   stroke="var(--primary)"
                   strokeWidth={2.4}
-                  dot={<DayDot onOpen={setOpenDay} />}
+                  dot={
+                    <DayDot
+                      onOpen={openDaySheet}
+                      onPress={setPressedDay}
+                      onRelease={() => setPressedDay(null)}
+                      selectedDate={chosenDay}
+                      pressedDate={pressedDay}
+                      hintDate={dayHintSeen ? null : (lastDay ?? null)}
+                    />
+                  }
                   activeDot={{ r: 4.5 }}
                   isAnimationActive={false}
                 />
@@ -247,8 +270,8 @@ export function AccuracyPage() {
                 <li key={day.date}>
                   <button
                     type="button"
-                    className="acc-list-row"
-                    onClick={() => setOpenDay(day.date)}
+                    className={`acc-list-row${chosenDay === day.date ? ' is-selected' : ''}`}
+                    onClick={() => openDaySheet(day.date)}
                     aria-label={`${shortDay(day.date)}: ${day.correct} of ${day.answered} right, ${day.accuracy}%`}
                   >
                     <span className="acc-list-name">
@@ -591,25 +614,53 @@ function DayTooltip({
 }
 
 /**
- * A day's mark on the hero line. The visible dot is the same 2.5px, but the
- * transparent one around it is thumb-sized: 2.5px is not a tap target. The
- * sheet it opens is the one the Habits calendar already uses, so a day means
- * the same thing on both pages.
+ * A day's mark on the hero line. The visible dot is 3px, but the transparent
+ * one around it is thumb-sized. Press is shown on pointerdown, before the sheet
+ * opens on release; the selected ring stays after the sheet closes, so the
+ * chart remembers which day was inspected.
  */
 function DayDot({
   cx,
   cy,
   payload,
   onOpen,
+  onPress,
+  onRelease,
+  selectedDate,
+  pressedDate,
+  hintDate,
 }: {
   cx?: number;
   cy?: number;
   payload?: DailyAccuracy;
   onOpen: (date: string) => void;
+  onPress: (date: string) => void;
+  onRelease: () => void;
+  selectedDate: string | null;
+  pressedDate: string | null;
+  hintDate: string | null;
 }) {
   if (cx === undefined || cy === undefined || !payload) return <g />;
+  const pressed = pressedDate === payload.date;
+  const selected = selectedDate === payload.date;
+  const hint = hintDate === payload.date;
   return (
     <g>
+      {hint && (
+        <circle
+          className="day-dot-hint"
+          cx={cx}
+          cy={cy}
+          r={9}
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth={1}
+        />
+      )}
+      {pressed && <circle cx={cx} cy={cy} r={9} fill="var(--primary)" opacity={0.16} />}
+      {selected && !pressed && (
+        <circle cx={cx} cy={cy} r={7.5} fill="none" stroke="var(--primary)" strokeWidth={1.5} />
+      )}
       <circle
         cx={cx}
         cy={cy}
@@ -617,9 +668,20 @@ function DayDot({
         fill="transparent"
         pointerEvents="all"
         style={{ cursor: 'pointer' }}
+        onPointerDown={() => onPress(payload.date)}
+        onPointerUp={onRelease}
+        onPointerCancel={onRelease}
+        onPointerLeave={onRelease}
         onClick={() => onOpen(payload.date)}
       />
-      <circle cx={cx} cy={cy} r={2.5} fill="var(--primary)" pointerEvents="none" />
+      <circle
+        className="day-dot-mark"
+        cx={cx}
+        cy={cy}
+        r={pressed ? 5.2 : selected ? 3.6 : 3}
+        fill="var(--primary)"
+        pointerEvents="none"
+      />
     </g>
   );
 }

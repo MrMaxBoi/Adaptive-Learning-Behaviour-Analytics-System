@@ -6,7 +6,16 @@ import {
   skills as skillsRepo,
 } from '../repositories/index.js';
 import { bankLabels } from './memory.service.js';
+import { ACCURACY_BANDS } from './accuracy.service.js';
 import { dayKeyIn, shiftDayKey } from './time.js';
+
+/** The Accuracy page's three bands, so a day colours a session the same way. */
+const bandOf = (accuracy: number): 'on_track' | 'watch' | 'needs_work' =>
+  accuracy >= ACCURACY_BANDS.onTrackAt
+    ? 'on_track'
+    : accuracy >= ACCURACY_BANDS.watchAt
+      ? 'watch'
+      : 'needs_work';
 
 /**
  * Habits read models. Everything is bucketed by the learner's calendar day
@@ -89,6 +98,7 @@ export async function getHabitDay(
       const doc = sessionById.get(sessionId);
       const right = rows.filter((a) => a.correct).length;
       const focusSkillId = doc?.focusSkillId ?? null;
+      const accuracy = Math.round((right / rows.length) * 100);
       return {
         sessionId,
         startedAt: (doc?.startedAt ?? rows[0]!.answeredAt).toISOString(),
@@ -98,7 +108,8 @@ export async function getHabitDay(
         focusSkillName: focusSkillId ? (skillNames.get(focusSkillId) ?? focusSkillId) : null,
         answered: rows.length,
         correct: right,
-        accuracy: Math.round((right / rows.length) * 100),
+        accuracy,
+        band: bandOf(accuracy),
         activeMs: rows.reduce((sum, a) => sum + a.responseTimeMs, 0),
       };
     })
@@ -113,13 +124,17 @@ export async function getHabitDay(
     bySkill.set(a.skillId, row);
   }
   const topics = [...bySkill.entries()]
-    .map(([skillId, row]) => ({
-      skillId,
-      skillName: skillNames.get(skillId) ?? skillId,
-      questions: row.q,
-      correct: row.c,
-      accuracy: Math.round((row.c / row.q) * 100),
-    }))
+    .map(([skillId, row]) => {
+      const accuracy = Math.round((row.c / row.q) * 100);
+      return {
+        skillId,
+        skillName: skillNames.get(skillId) ?? skillId,
+        questions: row.q,
+        correct: row.c,
+        accuracy,
+        band: bandOf(accuracy),
+      };
+    })
     .sort((a, b) => b.questions - a.questions);
 
   // ---- What was missed, one row per concept, most frequent first.
@@ -139,8 +154,33 @@ export async function getHabitDay(
         label: b?.label ?? m.conceptId,
         display: b?.display ?? null,
         skillName: skillNames.get(m.skillId) ?? m.skillId,
+        count: m.n,
       };
     });
+
+  // Each answer, so the sheet can replay a session or a topic without another
+  // request. Only answers already given are sent, so the correct option is not
+  // a leak.
+  const qById = new Map(qs.map((q) => [String(q._id), q]));
+  const answers: HabitDayDetailResponse['attempts'] = dayAttempts.map((a) => {
+    const q = qById.get(a.questionId);
+    const b = bank.get(a.conceptId);
+    return {
+      questionId: a.questionId,
+      sessionId: String(a.sessionId),
+      skillId: a.skillId,
+      conceptId: a.conceptId,
+      label: b?.label ?? a.conceptId,
+      display: b?.display ?? null,
+      prompt: q?.prompt ?? '',
+      type: (q?.type ?? 'multiple_choice') as HabitDayDetailResponse['attempts'][number]['type'],
+      selected: a.selected,
+      answer: q?.answer ?? '',
+      correct: a.correct,
+      responseTimeMs: a.responseTimeMs,
+      answeredAt: a.answeredAt.toISOString(),
+    };
+  });
 
   return {
     date,
@@ -153,5 +193,6 @@ export async function getHabitDay(
     sessions,
     topics,
     mistakes,
+    attempts: answers,
   };
 }

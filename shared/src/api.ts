@@ -760,6 +760,8 @@ const HabitSession = z.object({
   answered: z.number().int().nonnegative(),
   correct: z.number().int().nonnegative(),
   accuracy: z.number().min(0).max(100),
+  /** The Accuracy page's bands, so a session is coloured the same way here. */
+  band: z.enum(['on_track', 'watch', 'needs_work']),
   /** Sum of the answers' response times, so idle time never counts as study. */
   activeMs: z.number().int().nonnegative(),
 });
@@ -770,6 +772,7 @@ const HabitTopic = z.object({
   questions: z.number().int().nonnegative(),
   correct: z.number().int().nonnegative(),
   accuracy: z.number().min(0).max(100),
+  band: z.enum(['on_track', 'watch', 'needs_work']),
 });
 
 const HabitMistake = z.object({
@@ -777,7 +780,32 @@ const HabitMistake = z.object({
   label: z.string(),
   display: z.string().nullable(),
   skillName: z.string(),
+  /** How many times it was missed that day. */
+  count: z.number().int().positive(),
 });
+
+/**
+ * One answered question in a day, oldest first. The day sheet groups this by
+ * session and by topic, so a session can be read question by question without
+ * a second request. `answer` is only ever sent for a question already answered.
+ */
+export const HabitAttempt = z.object({
+  questionId: z.string(),
+  sessionId: z.string(),
+  skillId: z.string(),
+  conceptId: z.string(),
+  /** The item's face (Japanese) or, when it has none, its reading. */
+  label: z.string(),
+  display: z.string().nullable(),
+  prompt: z.string(),
+  type: QuestionType,
+  selected: z.string(),
+  answer: z.string(),
+  correct: z.boolean(),
+  responseTimeMs: z.number().nonnegative(),
+  answeredAt: z.string(),
+});
+export type HabitAttempt = z.infer<typeof HabitAttempt>;
 
 /** GET /dashboard/habits/day/:date — what actually happened on one day. */
 export const HabitDayDetailResponse = z.object({
@@ -792,6 +820,8 @@ export const HabitDayDetailResponse = z.object({
   sessions: z.array(HabitSession),
   topics: z.array(HabitTopic),
   mistakes: z.array(HabitMistake),
+  /** Every answer that day, for the session and topic drill-downs. */
+  attempts: z.array(HabitAttempt),
 });
 export type HabitDayDetailResponse = z.infer<typeof HabitDayDetailResponse>;
 

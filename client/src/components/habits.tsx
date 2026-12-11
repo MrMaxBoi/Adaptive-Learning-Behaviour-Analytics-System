@@ -1,6 +1,9 @@
 import type { HabitCalendarResponse, HabitDayDetailResponse } from '@fyp/shared';
-import { useMemo, useRef, useState } from 'react';
-import { useHabitDay } from '../pages/progress/queries.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useHabitDay, useMemory } from '../pages/progress/queries.js';
+import { ItemSheetBody } from './memory.js';
+import { Icon } from './ui/Icon.js';
 import { Modal } from './Modal.js';
 
 /**
@@ -204,26 +207,155 @@ export function MonthCalendar({
   );
 }
 
+/** Day -> session (or topic) -> item, all inside one modal. */
+type DayView =
+  | { kind: 'day' }
+  | { kind: 'session'; sessionId: string }
+  | { kind: 'topic'; skillId: string }
+  | { kind: 'item'; conceptId: string };
+
+const bandClass = (band: 'on_track' | 'watch' | 'needs_work') =>
+  band === 'on_track' ? 'ok' : band === 'watch' ? 'warn' : 'no';
+
+function seconds(ms: number): string {
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
 export function HabitDaySheet({ date, onClose }: { date: string; onClose: () => void }) {
   const day = useHabitDay(date);
+  /**
+   * One modal, a stack of views. A second Modal for the item would double the
+   * backdrop and both would close on Escape; this keeps one scroll container
+   * and one close button at every level.
+   */
+  const [stack, setStack] = useState<DayView[]>([{ kind: 'day' }]);
+  const view = stack[stack.length - 1]!;
+  const memory = useMemory(view.kind === 'item');
+  const d = day.data;
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // A new level: start at the top and move focus so the change is announced.
+  useEffect(() => {
+    sheetRef.current?.closest<HTMLElement>('.modal')?.scrollTo({ top: 0 });
+    if (stack.length > 1) titleRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stack.length]);
+
+  const push = (next: DayView) => setStack((s) => [...s, next]);
+  const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+
+  const session =
+    view.kind === 'session' ? d?.sessions.find((s) => s.sessionId === view.sessionId) : undefined;
+  const topic = view.kind === 'topic' ? d?.topics.find((t) => t.skillId === view.skillId) : undefined;
+  const item =
+    view.kind === 'item'
+      ? (memory.data?.items.find((i) => i.conceptId === view.conceptId) ?? null)
+      : null;
+
+  const parent = stack.length > 1 ? stack[stack.length - 2]! : null;
+  const backLabel =
+    parent?.kind === 'day' ? 'Day' : parent?.kind === 'session' ? 'Session' : 'Topic';
+
+  const title =
+    view.kind === 'day'
+      ? dayLabel(date)
+      : view.kind === 'session'
+        ? session
+          ? session.mode === 'focused'
+            ? (session.focusSkillName ?? 'One topic')
+            : 'Mixed session'
+          : 'Session'
+        : view.kind === 'topic'
+          ? (topic?.skillName ?? 'Topic')
+          : item
+            ? (item.display ?? item.label)
+            : 'Item';
+
+  const eyebrow =
+    view.kind === 'day'
+      ? 'Day detail'
+      : view.kind === 'session'
+        ? `Session · ${session ? clock(session.startedAt) : ''}`
+        : view.kind === 'topic'
+          ? 'Topic · this day'
+          : 'Item';
+
   return (
-    <Modal onClose={onClose} labelledBy="habit-day-title" className="habit-sheet">
-      <header className="habit-sheet-head">
-        <p className="habit-sheet-eyebrow">Day detail</p>
-        <h2 id="habit-day-title">{dayLabel(date)}</h2>
-      </header>
-      {day.isLoading ? (
-        <p className="muted">Loading…</p>
-      ) : day.isError || !day.data ? (
-        <p className="error">Could not load this day.</p>
-      ) : (
-        <DayBody d={day.data} />
-      )}
+    <Modal onClose={onClose} labelledBy="habit-sheet-title" className="habit-sheet">
+      <div className="habit-sheet-body" ref={sheetRef}>
+        {parent && (
+          <button type="button" className="day-back" onClick={back}>
+            <span aria-hidden="true">←</span> {backLabel}
+          </button>
+        )}
+        {view.kind === 'item' ? (
+          <h2 id="habit-sheet-title" ref={titleRef} tabIndex={-1} className="sr-only">
+            {title}
+          </h2>
+        ) : (
+          <header className="habit-sheet-head">
+            <p className="habit-sheet-eyebrow">{eyebrow}</p>
+            <h2 id="habit-sheet-title" ref={titleRef} tabIndex={-1}>
+              {title}
+            </h2>
+          </header>
+        )}
+
+        {day.isLoading ? (
+          <p className="muted">Loading…</p>
+        ) : day.isError || !d ? (
+          <p className="error">Could not load this day.</p>
+        ) : view.kind === 'day' ? (
+          <DayBody
+            d={d}
+            onOpenSession={(sessionId) => push({ kind: 'session', sessionId })}
+            onOpenTopic={(skillId) => push({ kind: 'topic', skillId })}
+            onOpenItem={(conceptId) => push({ kind: 'item', conceptId })}
+          />
+        ) : view.kind === 'session' ? (
+          session ? (
+            <SessionBody
+              d={d}
+              session={session}
+              onOpenItem={(conceptId) => push({ kind: 'item', conceptId })}
+            />
+          ) : (
+            <p className="muted">That session is not in this day.</p>
+          )
+        ) : view.kind === 'topic' ? (
+          topic ? (
+            <TopicBody
+              d={d}
+              topic={topic}
+              onOpenItem={(conceptId) => push({ kind: 'item', conceptId })}
+            />
+          ) : (
+            <p className="muted">That topic is not in this day.</p>
+          )
+        ) : memory.isLoading ? (
+          <p className="muted">Loading the item…</p>
+        ) : item ? (
+          <ItemSheetBody item={item} actions={false} />
+        ) : (
+          <p className="muted">This item is no longer in your deck.</p>
+        )}
+      </div>
     </Modal>
   );
 }
 
-function DayBody({ d }: { d: HabitDayDetailResponse }) {
+function DayBody({
+  d,
+  onOpenSession,
+  onOpenTopic,
+  onOpenItem,
+}: {
+  d: HabitDayDetailResponse;
+  onOpenSession: (sessionId: string) => void;
+  onOpenTopic: (skillId: string) => void;
+  onOpenItem: (conceptId: string) => void;
+}) {
   if (d.questions === 0) {
     return (
       <p className="habit-empty">
@@ -259,15 +391,37 @@ function DayBody({ d }: { d: HabitDayDetailResponse }) {
         <ul className="habit-sessions">
           {d.sessions.map((s) => (
             <li key={s.sessionId}>
-              <span className="habit-s-time">
-                {clock(s.startedAt)} · {minutes(s.activeMs)}
-              </span>
-              <span className="habit-s-what">
-                {s.mode === 'focused' ? (s.focusSkillName ?? 'One topic') : 'Mixed'}
-              </span>
-              <span className="habit-s-n">
-                {s.answered} Q · {s.accuracy}%
-              </span>
+              <button
+                type="button"
+                className="habit-session"
+                onClick={() => onOpenSession(s.sessionId)}
+                aria-label={`Open ${s.mode === 'focused' ? (s.focusSkillName ?? 'one topic') : 'mixed'} session: ${s.answered} asked, ${s.accuracy}% right`}
+              >
+                <span className="habit-session-head">
+                  <span className="habit-session-what">
+                    {s.mode === 'focused' ? (s.focusSkillName ?? 'One topic') : 'Mixed session'}
+                  </span>
+                  <Icon name="arrow" size={13} />
+                </span>
+                <span className="habit-s-cells">
+                  <span className="habit-s-cell">
+                    <b>{clock(s.startedAt)}</b>
+                    <span>start</span>
+                  </span>
+                  <span className="habit-s-cell">
+                    <b>{minutes(s.activeMs)}</b>
+                    <span>active</span>
+                  </span>
+                  <span className="habit-s-cell">
+                    <b>{s.answered}</b>
+                    <span>asked</span>
+                  </span>
+                  <span className={`habit-s-cell is-${bandClass(s.band)}`}>
+                    <b>{s.accuracy}%</b>
+                    <span>right</span>
+                  </span>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -278,13 +432,25 @@ function DayBody({ d }: { d: HabitDayDetailResponse }) {
         <ul className="habit-topics">
           {d.topics.map((t) => (
             <li key={t.skillId}>
-              <span className="habit-t-name">{t.skillName}</span>
-              <span className="habit-t-bar" aria-hidden>
-                <i style={{ width: `${t.accuracy}%` }} className={t.accuracy < 60 ? 'weak' : ''} />
-              </span>
-              <span className="habit-t-n">
-                {t.questions} Q · {t.accuracy}%
-              </span>
+              <button
+                type="button"
+                className="habit-topic"
+                onClick={() => onOpenTopic(t.skillId)}
+                aria-label={`Open ${t.skillName}: ${t.questions} asked, ${t.accuracy}% right`}
+              >
+                <span className="habit-topic-main">
+                  <span className="habit-t-name">{t.skillName}</span>
+                  <span className="habit-t-bar" aria-hidden="true">
+                    <i
+                      style={{ width: `${t.accuracy}%` }}
+                      className={t.band === 'needs_work' ? 'weak' : t.band === 'watch' ? 'watch' : ''}
+                    />
+                  </span>
+                </span>
+                <span className="habit-t-q">{t.questions} Q</span>
+                <span className={`habit-t-pct is-${bandClass(t.band)}`}>{t.accuracy}%</span>
+                <Icon name="arrow" size={13} />
+              </button>
             </li>
           ))}
         </ul>
@@ -293,18 +459,145 @@ function DayBody({ d }: { d: HabitDayDetailResponse }) {
       {d.mistakes.length > 0 && (
         <section className="habit-day-sec">
           <h3>Missed</h3>
-          <div className="habit-miss">
-            {d.mistakes.slice(0, 12).map((m) => (
-              <span key={m.conceptId} className="habit-miss-chip" title={m.skillName}>
-                {m.display ?? m.label}
-              </span>
+          <ul className="habit-miss-list">
+            {d.mistakes.map((m) => (
+              <li key={m.conceptId}>
+                <button
+                  type="button"
+                  className="habit-miss-row"
+                  onClick={() => onOpenItem(m.conceptId)}
+                  aria-label={`Open ${m.display ?? m.label}: missed ${m.count} ${m.count === 1 ? 'time' : 'times'}`}
+                >
+                  <span className="habit-miss-word">{m.display ?? m.label}</span>
+                  <span className="habit-miss-meta">{m.skillName}</span>
+                  <span className="habit-miss-count">{m.count}×</span>
+                  <Icon name="arrow" size={13} />
+                </button>
+              </li>
             ))}
-            {d.mistakes.length > 12 && (
-              <span className="muted habit-miss-more">+{d.mistakes.length - 12} more</span>
-            )}
-          </div>
+          </ul>
         </section>
       )}
     </div>
+  );
+}
+
+/** One session, question by question, in the order they were answered. */
+function SessionBody({
+  d,
+  session,
+  onOpenItem,
+}: {
+  d: HabitDayDetailResponse;
+  session: HabitDayDetailResponse['sessions'][number];
+  onOpenItem: (conceptId: string) => void;
+}) {
+  const rows = d.attempts.filter((a) => a.sessionId === session.sessionId);
+  return (
+    <div className="habit-day">
+      <div className="habit-s-cells">
+        <span className="habit-s-cell">
+          <b>{clock(session.startedAt)}</b>
+          <span>start</span>
+        </span>
+        <span className="habit-s-cell">
+          <b>{minutes(session.activeMs)}</b>
+          <span>active</span>
+        </span>
+        <span className="habit-s-cell">
+          <b>{session.answered}</b>
+          <span>asked</span>
+        </span>
+        <span className={`habit-s-cell is-${bandClass(session.band)}`}>
+          <b>{session.accuracy}%</b>
+          <span>right</span>
+        </span>
+      </div>
+      <section className="habit-day-sec">
+        <h3>
+          {rows.length} {rows.length === 1 ? 'question' : 'questions'} · in order
+        </h3>
+        <QuestionList rows={rows} onOpenItem={onOpenItem} />
+      </section>
+    </div>
+  );
+}
+
+/** One topic's questions for the day, with the way to the full topic page. */
+function TopicBody({
+  d,
+  topic,
+  onOpenItem,
+}: {
+  d: HabitDayDetailResponse;
+  topic: HabitDayDetailResponse['topics'][number];
+  onOpenItem: (conceptId: string) => void;
+}) {
+  const rows = d.attempts.filter((a) => a.skillId === topic.skillId);
+  return (
+    <div className="habit-day">
+      <div className="habit-s-cells">
+        <span className="habit-s-cell">
+          <b>{topic.questions}</b>
+          <span>asked</span>
+        </span>
+        <span className="habit-s-cell">
+          <b>{topic.correct}</b>
+          <span>right</span>
+        </span>
+        <span className={`habit-s-cell is-${bandClass(topic.band)}`}>
+          <b>{topic.accuracy}%</b>
+          <span>accuracy</span>
+        </span>
+        <span className="habit-s-cell">
+          <b>{topic.questions - topic.correct}</b>
+          <span>missed</span>
+        </span>
+      </div>
+      <section className="habit-day-sec">
+        <h3>Questions · in order</h3>
+        <QuestionList rows={rows} onOpenItem={onOpenItem} />
+      </section>
+      <Link className="habit-topic-link" to={`/progress/topics/${topic.skillId}`}>
+        Open the topic →
+      </Link>
+    </div>
+  );
+}
+
+function QuestionList({
+  rows,
+  onOpenItem,
+}: {
+  rows: HabitDayDetailResponse['attempts'];
+  onOpenItem: (conceptId: string) => void;
+}) {
+  return (
+    <ol className="habit-q-list">
+      {rows.map((a, i) => (
+        <li key={`${a.questionId}-${i}`}>
+          <button
+            type="button"
+            className="habit-q"
+            onClick={() => onOpenItem(a.conceptId)}
+            aria-label={`Question ${i + 1}: ${a.display ?? a.label}, ${a.correct ? 'right' : 'wrong'}${a.correct ? '' : `, you chose ${a.selected}, answer ${a.answer}`}`}
+          >
+            <span className={`habit-q-mark ${a.correct ? 'ok' : 'no'}`} aria-hidden="true">
+              <Icon name={a.correct ? 'check' : 'x'} size={11} strokeWidth={2.6} />
+            </span>
+            <span className="habit-q-body">
+              <b>{a.display ?? a.label}</b>
+              <small>{a.prompt}</small>
+              {!a.correct && (
+                <em>
+                  you chose {a.selected} · answer {a.answer}
+                </em>
+              )}
+            </span>
+            <span className="habit-q-time">{seconds(a.responseTimeMs)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }

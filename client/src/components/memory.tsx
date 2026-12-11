@@ -552,24 +552,38 @@ export interface AnswerOutcome {
 }
 
 /** Pop-up for one item: its numbers, history, why it's in its group, and what to do. */
-export function ItemSheet({
-  item,
-  onClose,
-  onExplain,
-  actions = true,
-  outcome,
-}: {
+export function ItemSheet({ item, onClose, onExplain, actions = true, outcome }: ItemSheetProps) {
+  return (
+    <Modal onClose={onClose} labelledBy="mem-sheet-title" className="mem-sheet">
+      <ItemSheetBody item={item} onExplain={onExplain} actions={actions} outcome={outcome} />
+    </Modal>
+  );
+}
+
+export interface ItemSheetProps {
   item: MemoryItem;
   onClose: () => void;
   onExplain?: () => void;
   actions?: boolean;
   outcome?: AnswerOutcome;
-}) {
+}
+
+/**
+ * The card without its modal, so the Habits day sheet can drill down into an
+ * item inside its own sheet instead of stacking a second dialog (two dialogs
+ * would double the backdrop and both would close on Escape).
+ */
+export function ItemSheetBody({
+  item,
+  onExplain,
+  actions = true,
+  outcome,
+}: Omit<ItemSheetProps, 'onClose'>) {
   const navigate = useNavigate();
   const next =
     item.dueInDays === null ? '—' : item.dueInDays < 0 ? `Overdue ${days(-item.dueInDays)}` : item.dueInDays === 0 ? 'Today' : day(item.dueAt!);
   return (
-    <Modal onClose={onClose} labelledBy="mem-sheet-title" className="mem-sheet">
+    <>
       <div className="mem-sheet-head">
         <span id="mem-sheet-title" className="mem-sheet-jp">{nameOf(item)}</span>
         {item.display && <span className="mem-sheet-reading">{item.label}</span>}
@@ -637,7 +651,7 @@ export function ItemSheet({
           </button>
         )}
       </div>}
-    </Modal>
+    </>
   );
 }
 

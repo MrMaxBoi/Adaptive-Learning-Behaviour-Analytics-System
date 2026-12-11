@@ -675,13 +675,26 @@ describe('habits calendar', () => {
     expect(detail.newQuestions + detail.reviewQuestions).toBe(detail.questions);
     expect(detail.topics.reduce((n, t) => n + t.questions, 0)).toBe(detail.questions);
     expect(detail.activeMs).toBeGreaterThan(0);
+    // Every answer is sent in order, so the session view needs no second call.
+    expect(detail.attempts).toHaveLength(detail.questions);
+    expect(detail.attempts.reduce((n, a) => n + (a.correct ? 1 : 0), 0)).toBe(detail.correct);
+    for (const a of detail.attempts) {
+      expect(a.prompt).toBeTruthy();
+      expect(a.sessionId).toBeTruthy();
+      expect(a.answeredAt).toBeTruthy();
+    }
     for (const s of detail.sessions) {
       expect(s.answered).toBeGreaterThan(0);
       expect(s.correct).toBeLessThanOrEqual(s.answered);
       expect(s.sessionId).toBeTruthy();
+      expect(['on_track', 'watch', 'needs_work']).toContain(s.band);
     }
     for (const t of detail.topics) {
       expect(t.correct).toBeLessThanOrEqual(t.questions);
+      expect(['on_track', 'watch', 'needs_work']).toContain(t.band);
+    }
+    for (const m of detail.mistakes) {
+      expect(m.count).toBeGreaterThan(0);
     }
   });
 
