@@ -60,6 +60,8 @@ export function PracticePage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [summary, setSummary] = useState<FinishSessionResponse | null>(null);
+  /** The session the summary belongs to, so its redo can name its misses. */
+  const [finishedId, setFinishedId] = useState<string | null>(null);
   /** Topic focus: null = all topics. `?focus=<skillId>` (from the dashboard) preselects one. */
   const [params, setParams] = useSearchParams();
   const [focus, setFocus] = useState<string | null>(() => params.get('focus'));
@@ -292,6 +294,7 @@ export function PracticePage() {
     try {
       const res = await api.finishSession(sessionId);
       setSummary(res);
+      setFinishedId(sessionId);
       reset();
       clearActiveCache();
       refreshAfterSession();
@@ -352,12 +355,34 @@ export function PracticePage() {
     setError(null);
     setLoading(true);
     setSummary(null);
+    setFinishedId(null);
     try {
       const res = await api.createSession(strategy, skillId);
       setFocus(skillId);
       startSession(res.sessionId, res.questions);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start a session.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /**
+   * The summary's second look: the server replays the misses of `sourceId`,
+   * so the client never has to remember which questions were wrong. The
+   * summary stays on screen if the call fails, so its band is not lost.
+   */
+  async function beginRedo(sourceId: string) {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await api.createSession('adaptive', null, sourceId);
+      setSummary(null);
+      setFinishedId(null);
+      setFocus(res.focusSkillId ?? null);
+      startSession(res.sessionId, res.questions);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the redo.');
     } finally {
       setLoading(false);
     }
@@ -397,6 +422,7 @@ export function PracticePage() {
       try {
         const s = await api.finishSession(sessionId);
         setSummary(s);
+        setFinishedId(sessionId);
         reset();
         clearActiveCache();
         refreshAfterSession();
@@ -448,11 +474,17 @@ export function PracticePage() {
             ? 'Progress made'
             : 'A tough set';
     const average = summary.avgResponseMs > 0 ? `${(summary.avgResponseMs / 1000).toFixed(1)}s` : '—';
+    // The engine's reset list is exactly the set the server replays: concepts
+    // whose last answer in this session was wrong. A redo of a redo is refused.
+    const missed = summary.engine?.reset ?? [];
+    const canRedo = summary.strategy !== 'redo' && missed.length > 0 && finishedId !== null;
     return (
       <section className="practice-summary">
         <header className="practice-summary-head">
           <div>
-            <span className="practice-eyebrow">Session complete</span>
+            <span className="practice-eyebrow">
+              {summary.strategy === 'redo' ? 'Second look complete' : 'Session complete'}
+            </span>
             <h1>{verdict}</h1>
             <p>
               {summary.correct} of {summary.answered} right
@@ -479,8 +511,45 @@ export function PracticePage() {
           </div>
         </div>
         {summary.engine && <EngineSummary engine={summary.engine} />}
+        {error && <p className="error">{error}</p>}
+        {canRedo && (
+          <section className="practice-redo" aria-labelledby="practice-redo-title">
+            <span className="practice-eyebrow">To fix</span>
+            <h2 id="practice-redo-title" className="practice-redo-title">
+              {missed.length === 1 ? 'One to take again.' : `${missed.length} to take again.`}
+            </h2>
+            <p className="practice-redo-lead">
+              Only the ones you missed. Same questions, nothing new.
+            </p>
+            <div className="practice-redo-chips">
+              {missed.slice(0, 6).map((name, k) => (
+                <span key={`${name}-${k}`}>{name}</span>
+              ))}
+              {missed.length > 6 && <span className="is-more">+{missed.length - 6}</span>}
+            </div>
+            <button
+              className="primary practice-cta"
+              disabled={loading}
+              onClick={() => {
+                if (finishedId) void beginRedo(finishedId);
+              }}
+            >
+              {loading
+                ? 'Starting…'
+                : missed.length === 1
+                  ? 'Redo the one you missed →'
+                  : `Redo the ${missed.length} you missed →`}
+            </button>
+          </section>
+        )}
+        {summary.strategy === 'redo' && missed.length > 0 && (
+          <p className="practice-redo-note">
+            Still {missed.length === 1 ? 'one' : missed.length} to fix.{' '}
+            {missed.length === 1 ? 'It' : 'They'}&apos;ll be back tomorrow.
+          </p>
+        )}
         <div className="practice-summary-actions">
-          <button className="primary" onClick={() => begin('adaptive')}>
+          <button className={canRedo ? 'ghost' : 'primary'} onClick={() => begin('adaptive')}>
             {focusName ? `Practise ${focusName} again` : 'Practise again'}
           </button>
           <button

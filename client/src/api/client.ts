@@ -111,12 +111,13 @@ export function makeApi(getToken: GetToken) {
         body: JSON.stringify(body),
       }),
 
-    createSession: (strategy?: StrategyName, focusSkillId?: string | null) =>
+    createSession: (strategy?: StrategyName, focusSkillId?: string | null, redoOf?: string) =>
       request<CreateSessionResponse>(getToken, '/practice/sessions', {
         method: 'POST',
         body: JSON.stringify({
           ...(strategy ? { strategy } : {}),
           ...(focusSkillId ? { focusSkillId } : {}),
+          ...(redoOf ? { redoOf } : {}),
         }),
       }),
     getActiveSession: () =>

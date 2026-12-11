@@ -189,6 +189,69 @@ describe('practice flow', () => {
       .send({});
     expect(finish.status).toBe(200);
     expect(finish.body.answered).toBe(1);
+    expect(finish.body.strategy).toBe('adaptive');
+  });
+
+  it('redoes exactly the questions a finished session missed', async () => {
+    await clearActiveSession();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    expect(create.status).toBe(201);
+    const sessionId: string = create.body.sessionId;
+    const q0 = create.body.questions[0];
+
+    // An option outside the bank is always wrong, so the miss is deterministic.
+    const wrong = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: '__not_an_option__', responseTimeMs: 2000 });
+    expect(wrong.body.correct).toBe(false);
+
+    const finish = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/finish`)
+      .send({});
+    expect(finish.body.answered).toBe(1);
+    expect(finish.body.engine.reset).toHaveLength(1);
+
+    const redo = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ redoOf: sessionId });
+    expect(redo.status).toBe(201);
+    expect(redo.body.strategy).toBe('redo');
+    expect(redo.body.questions).toHaveLength(1);
+    expect(redo.body.questions[0]._id).toBe(q0._id);
+    expect(redo.body.questions[0].reason).toBe('redo');
+
+    // One level only: finish the redo, then a redo of the redo is refused.
+    await request(app)
+      .post(`/api/v1/practice/sessions/${redo.body.sessionId}/answers`)
+      .send({ questionId: q0._id, selectedOption: '__not_an_option__', responseTimeMs: 1500 });
+    await request(app)
+      .post(`/api/v1/practice/sessions/${redo.body.sessionId}/finish`)
+      .send({});
+    const again = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ redoOf: redo.body.sessionId });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('already_redone');
+  });
+
+  it('refuses a redo when the session missed nothing', async () => {
+    await clearActiveSession();
+    const create = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ strategy: 'adaptive' });
+    const sessionId: string = create.body.sessionId;
+    // Finish without answering: there is no miss to replay.
+    const finish = await request(app)
+      .post(`/api/v1/practice/sessions/${sessionId}/finish`)
+      .send({});
+    expect(finish.status).toBe(200);
+    const redo = await request(app)
+      .post('/api/v1/practice/sessions')
+      .send({ redoOf: sessionId });
+    expect(redo.status).toBe(409);
+    expect(redo.body.error.code).toBe('nothing_to_redo');
   });
 
   it('lists topics for the focus picker', async () => {

@@ -26,6 +26,7 @@ export function practiceRouter(env: Env): Router {
       const { userId } = req.authContext!;
       const strategy = req.body.strategy ?? 'adaptive';
       const focusSkillId = req.body.focusSkillId ?? null;
+      const redoOf = req.body.redoOf ?? null;
       const now = new Date();
       const result = await createSession(
         userId,
@@ -34,6 +35,7 @@ export function practiceRouter(env: Env): Router {
         now,
         now.getTime() & 0xffffffff,
         focusSkillId,
+        redoOf,
       );
       res.status(201).json(result);
     } catch (err) {

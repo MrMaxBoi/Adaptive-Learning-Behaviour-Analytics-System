@@ -99,6 +99,8 @@ export function reasonText(reason: SelectionReason, label: string): string {
       return `Something new to learn: ${bold(label)}.`;
     case 'reinforcement':
       return `A little more practice on ${bold(label)} to lock it in.`;
+    case 'redo':
+      return `You missed ${bold(label)} a moment ago, so it is back for a second look.`;
   }
 }
 

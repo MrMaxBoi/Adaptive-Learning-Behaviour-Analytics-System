@@ -15,6 +15,7 @@ const WRONG_QUALITY = 1;
 type Mem = { intervalDays: number; easeFactor: number; repetitions?: number; lastReviewedAt?: Date | null; dueAt?: Date | null };
 
 export function kindOf(reason: PlannedItem['reason'], item: MemoryItem | null): QuestionKind {
+  if (reason === 'redo') return 'redo';
   if (!item) return 'new';
   if (reason === 'weak_skill') return 'weak_topic';
   if (item.badge === 'missed') return 'missed';

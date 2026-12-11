@@ -20,6 +20,7 @@ export const KIND: Record<QuestionKind, { icon: IconName; label: string }> = {
   weak_topic: { icon: 'target', label: 'Weak topic' },
   new: { icon: 'spark', label: 'New' },
   refresh: { icon: 'refresh', label: 'Refresher' },
+  redo: { icon: 'undo', label: 'Second look' },
 };
 
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -69,6 +70,14 @@ function QuestionWhy({ ctx }: { ctx: QuestionContext }) {
         label="You haven't met this item yet, so this is your first look."
         because={<><span className="why-big"><Icon name="spark" size={22} /></span><span className="why-sm">you haven't met it yet</span></>}
         so={<><span className="why-big">First look</span><span className="why-sm">{ctx.newIndex ?? 1} of {ctx.newCount} new today</span></>}
+      />
+    );
+  if (ctx.kind === 'redo')
+    return (
+      <WhyPair
+        label="You missed this a moment ago, so it is back for a second look."
+        because={<><span className="why-big why-inline"><Icon name="undo" size={20} /> Missed</span><span className="why-sm">on your last answer</span></>}
+        so={<><span className="why-big">Second look</span><span className="why-sm">before tomorrow&apos;s review</span></>}
       />
     );
   if (ctx.kind === 'weak_topic') {

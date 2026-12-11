@@ -55,7 +55,9 @@ export function LearningHistory({
                     ? name.get(s.focusSkillId) ?? s.focusSkillId
                     : s.strategy === 'static'
                       ? 'Baseline set'
-                      : 'Mixed'}
+                      : s.strategy === 'redo'
+                        ? 'Redo'
+                        : 'Mixed'}
                 </span>
                 <span className="h-n">{s.answered} Q</span>
                 <span className="h-acc">{s.accuracy}%</span>

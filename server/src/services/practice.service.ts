@@ -83,7 +83,11 @@ export async function createSession(
   now: Date = new Date(),
   seed: number = now.getTime() & 0xffffffff,
   focusSkillId: string | null = null,
+  redoOf: string | null = null,
 ): Promise<CreateSessionResponse> {
+  // A redo is not planned: it replays the misses of a finished session.
+  if (redoOf) return createRedoSession(userId, redoOf, now);
+
   const [snapshot, bankDocs, user] = await Promise.all([
     buildSnapshot(userId),
     questionsRepo.all(),
@@ -165,19 +169,120 @@ export async function createSession(
     plan.map((p) => exposuresRepo.recordShown(userId, p.questionId, now)),
   );
 
+  return buildSessionResponse(
+    userId,
+    String(session._id),
+    strategy,
+    focusSkillId,
+    plan,
+    bank,
+    now,
+  );
+}
+
+/** Map a stored plan to the public questions the client renders, with their why-chip context. */
+async function buildSessionResponse(
+  userId: string,
+  sessionId: string,
+  strategy: StrategyName,
+  focusSkillId: string | null,
+  plan: PlannedItem[],
+  bank: Question[],
+  now: Date,
+): Promise<CreateSessionResponse> {
   const byId = new Map(bank.map((q) => [q._id, q]));
   const planned = plan
     .map((p) => ({ p, q: byId.get(p.questionId) }))
-    .filter((x): x is { p: (typeof plan)[number]; q: Question } => x.q !== undefined);
-  const contexts = await loadContexts(userId, bank, planned.map(({ p, q }) => ({ ...p, conceptId: q.conceptId, skillId: q.skillId })), now);
-  const questions = planned.map(({ p, q }, k) => ({ ...questionToPublic(q, p.reason), context: contexts[k] }));
-
+    .filter((x): x is { p: PlannedItem; q: Question } => x.q !== undefined);
+  const contexts = await loadContexts(
+    userId,
+    bank,
+    planned.map(({ p, q }) => ({ ...p, conceptId: q.conceptId, skillId: q.skillId })),
+    now,
+  );
+  const questions = planned.map(({ p, q }, k) => ({
+    ...questionToPublic(q, p.reason),
+    context: contexts[k],
+  }));
   return {
-    sessionId: String(session._id),
+    sessionId,
     strategy,
     focusSkillId,
     questions: questions as CreateSessionResponse['questions'],
   };
+}
+
+/**
+ * A second look at the questions a finished session got wrong (the summary's
+ * "Redo the N you missed"). It replays exactly those question ids, in the order
+ * they were answered -- no new planning and no new items -- and the scheduler
+ * treats each answer like any other review. One level only: a redo of a redo is
+ * refused, because a third pass at the same items in one sitting is cramming,
+ * not practice.
+ */
+async function createRedoSession(
+  userId: string,
+  sourceId: string,
+  now: Date,
+): Promise<CreateSessionResponse> {
+  const source = await sessionsRepo.byId(sourceId);
+  if (!source) throw new NotFoundError('session not found');
+  if (String(source.userId) !== userId) throw new ForbiddenError('not your session');
+  if (source.abandonedAt) {
+    throw new ConflictError('session_abandoned', 'That session was discarded. Nothing to redo.');
+  }
+  if (!source.endedAt) {
+    throw new ConflictError('session_not_finished', 'Finish the session before redoing its misses.');
+  }
+  if (source.strategy === 'redo') {
+    throw new ConflictError('already_redone', 'A redo cannot be redone. Practise again instead.');
+  }
+
+  const all = await attemptsRepo.listForUser(userId);
+  const plan = redoPlan(all.filter((a) => String(a.sessionId) === sourceId));
+  if (plan.length === 0) {
+    throw new ConflictError('nothing_to_redo', 'Nothing was missed in that session.');
+  }
+
+  await closeOpenSessions(userId, now);
+  const session = await sessionsRepo.create({
+    userId,
+    strategy: 'redo',
+    focusSkillId: source.focusSkillId ?? null,
+    stage: source.stage,
+    plan,
+    startedAt: now,
+    endedAt: null,
+    abandonedAt: null,
+    summary: { answered: 0, correct: 0, avgResponseMs: 0 },
+  });
+
+  const bank = (await questionsRepo.all()) as unknown as Question[];
+  return buildSessionResponse(
+    userId,
+    String(session._id),
+    'redo',
+    source.focusSkillId ?? null,
+    plan,
+    bank,
+    now,
+  );
+}
+
+/**
+ * The questions a redo should ask: each missed concept once, in the order it was
+ * first answered. A concept answered right later in the same session is not a
+ * miss, so the last answer per concept decides.
+ */
+export function redoPlan(
+  attempts: Array<{ conceptId: string; questionId: string; correct: boolean; answeredAt: Date }>,
+): PlannedItem[] {
+  const last = new Map<string, (typeof attempts)[number]>();
+  const ordered = [...attempts].sort((a, b) => a.answeredAt.getTime() - b.answeredAt.getTime());
+  for (const a of ordered) last.set(a.conceptId, a);
+  return [...last.values()]
+    .filter((a) => !a.correct)
+    .map((a) => ({ questionId: a.questionId, reason: 'redo' }));
 }
 
 /**
@@ -554,5 +659,5 @@ export async function finishSession(
   const [qs, skillDocs] = await Promise.all([questionsRepo.all(), skillsRepo.all()]);
   const names = new Map([...bankLabels(qs)].map(([id, b]) => [id, b.display ?? b.label]));
   const engine = buildEngineSummary(sessionId, all, names, new Map(skillDocs.map((s) => [s._id, s.name])));
-  return { ...summary, engine };
+  return { ...summary, strategy: session.strategy as StrategyName, engine };
 }

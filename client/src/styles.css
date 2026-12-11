@@ -434,6 +434,38 @@ button:disabled { opacity: 0.55; cursor: default; }
   margin-top: 18px;
 }
 .practice-summary-actions .primary { flex: 1; min-width: 180px; }
+.practice-summary-actions .ghost { flex: 1; min-width: 180px; }
+/* The summary's second look: only the questions this session missed. */
+.practice-redo {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.practice-redo-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-22);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.practice-redo-lead {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}
+.practice-redo-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.practice-redo-chips span {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--no-soft);
+  color: var(--no);
+  font-size: var(--fs-11);
+  font-weight: 700;
+}
+.practice-redo-chips .is-more { background: transparent; color: var(--muted); }
+.practice-redo-note { margin: 16px 0 0; color: var(--muted); font-size: var(--fs-12); }
 @media (max-width: 420px) {
   .practice-summary-score { text-align: left; }
 }
@@ -2098,7 +2130,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 .reason-text { padding-top: 1px; }
 .reason-chip.reason-due,
 .reason-chip.reason-weak_topic { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
-.reason-chip.reason-missed { color: var(--no); border-color: color-mix(in srgb, var(--no) 35%, var(--border)); }
+.reason-chip.reason-missed,
+.reason-chip.reason-redo { color: var(--no); border-color: color-mix(in srgb, var(--no) 35%, var(--border)); }
 .reason-chip.reason-new,
 .reason-chip.reason-refresh { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
 .reason-chip:hover { background: var(--surface-2); border-color: var(--border-strong); }
@@ -2108,7 +2141,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   100% { box-shadow: 0 0 0 12px transparent; }
 }
 .reason-hint { margin: -6px 0 10px; font-size: var(--fs-12); color: var(--muted); font-weight: 600; text-align: right; animation: fade-in 0.3s var(--ease); }
-.reason-badge.reason-missed { background: var(--no-soft); color: var(--no); }
+.reason-badge.reason-missed, .reason-badge.reason-redo { background: var(--no-soft); color: var(--no); }
 .reason-badge.reason-due { background: var(--warn-soft); color: var(--warn); }
 .reason-badge.reason-weak_topic { background: var(--warn-soft); color: var(--warn); }
 .reason-badge.reason-new, .reason-badge.reason-refresh { background: var(--primary-soft); color: var(--primary); }

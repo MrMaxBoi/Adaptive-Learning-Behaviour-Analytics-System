@@ -63,6 +63,12 @@ export const CreateSessionRequest = z.object({
   strategy: StrategyName.optional(), // defaults to 'adaptive'
   /** Topic focus: restrict the session to one skill. Omit for a full session. */
   focusSkillId: z.string().min(1).max(64).optional(),
+  /**
+   * Redo the questions a finished session got wrong. Set instead of a strategy:
+   * the server replays that session's misses, in their original order, and
+   * refuses a redo of a redo.
+   */
+  redoOf: z.string().min(1).max(64).optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequest>;
 
@@ -192,6 +198,8 @@ export type SubmitAnswerResponse = z.infer<typeof SubmitAnswerResponse>;
 
 /** POST /practice/sessions/:id/finish (FR-12). */
 export const FinishSessionResponse = z.object({
+  /** The plan behind the session; `redo` is a second look at an earlier session's misses. */
+  strategy: StrategyName,
   answered: z.number().int().nonnegative(),
   correct: z.number().int().nonnegative(),
   avgResponseMs: z.number().nonnegative(),
@@ -862,7 +870,7 @@ export type EducatorOverviewResponse = z.infer<typeof EducatorOverviewResponse>;
  * chip. `kind` picks the "Because -> So the app" picture; `item` is the same
  * read model as the Memory page (null for an item never seen before).
  */
-export const QuestionKind = z.enum(['missed', 'due', 'weak_topic', 'new', 'refresh']);
+export const QuestionKind = z.enum(['missed', 'due', 'weak_topic', 'new', 'refresh', 'redo']);
 export type QuestionKind = z.infer<typeof QuestionKind>;
 
 export const QuestionContext = z.object({

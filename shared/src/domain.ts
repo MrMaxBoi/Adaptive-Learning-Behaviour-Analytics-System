@@ -22,10 +22,17 @@ export const SelectionReason = z.enum([
   'weak_skill',
   'new_content',
   'reinforcement',
+  /** A second look at a question the same session got wrong. */
+  'redo',
 ]);
 export type SelectionReason = z.infer<typeof SelectionReason>;
 
-export const StrategyName = z.enum(['adaptive', 'static']);
+/**
+ * `redo` replays the questions a finished session got wrong. It is a strategy
+ * so the plan, the resume card and the history all keep one vocabulary; the
+ * engine never plans with it.
+ */
+export const StrategyName = z.enum(['adaptive', 'static', 'redo']);
 export type StrategyName = z.infer<typeof StrategyName>;
 
 /**
