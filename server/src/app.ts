@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -28,6 +31,55 @@ export interface AppOptions {
   preAuth?: express.RequestHandler[];
 }
 
+/**
+ * Locate the built SPA. The module runs from `server/dist/src` in the image and
+ * from `server/src` under vite/vitest, so walk up instead of hard-coding depth.
+ */
+function findClientDist(): string | null {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (let depth = 0; depth < 6; depth += 1) {
+    const candidate = path.join(dir, 'client', 'dist');
+    if (existsSync(path.join(candidate, 'index.html'))) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+/** Clerk's frontend API host, decoded from the publishable key (public value). */
+function clerkFrontendHost(publishableKey: string | undefined): string | null {
+  if (!publishableKey) return null;
+  const encoded = publishableKey.replace(/^pk_(test|live)_/, '');
+  if (encoded === publishableKey) return null;
+  const host = Buffer.from(encoded, 'base64').toString('utf8').replace(/\$$/, '');
+  return /^[a-z0-9.-]+$/i.test(host) ? host : null;
+}
+
+/**
+ * CSP for the SPA document. Helmet's default fits JSON, but the page loads
+ * Clerk's frontend API, Cloudflare's bot check and Clerk's runtime-injected
+ * styles. Directives follow Clerk's manual CSP guide.
+ */
+function spaCsp(publishableKey: string | undefined): string {
+  const host = clerkFrontendHost(publishableKey);
+  const fapi = host ? `https://${host}` : 'https://*.clerk.accounts.dev';
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' ${fapi} https://challenges.cloudflare.com https://*.protect.clerk.com`,
+    `connect-src 'self' ${fapi} https://*.protect.clerk.com:*`,
+    "img-src 'self' data: https://img.clerk.com",
+    "worker-src 'self' blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "frame-src 'self' https://challenges.cloudflare.com https://*.protect.clerk.com",
+    "form-action 'self'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+  ].join('; ');
+}
+
 export function createApp(opts: AppOptions): Express {
   const { env, resolve = clerkResolver, preAuth = [] } = opts;
   const app = express();
@@ -41,7 +93,7 @@ export function createApp(opts: AppOptions): Express {
 
   app.use(
     helmet({
-      // The API is JSON only, but the browser client is on another origin.
+      // JSON by default; the SPA document overrides CSP and COOP below.
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
@@ -128,6 +180,47 @@ export function createApp(opts: AppOptions): Express {
   api.use('/educator', educatorRouter());
   api.use('/export', exportRouter());
   app.use('/api/v1', api);
+
+  // Single-host deployment: the same service serves the built SPA, so the
+  // browser calls /api/v1 on its own origin -- no CORS, no VITE_API_BASE.
+  // Production only; `vite dev` owns the client in development.
+  if (production) {
+    const clientDist = findClientDist();
+    if (!clientDist) {
+      // eslint-disable-next-line no-console
+      console.warn('[app] client/dist not found; serving the API only');
+    } else {
+      const indexHtml = readFileSync(path.join(clientDist, 'index.html'), 'utf8').replaceAll(
+        '__CLERK_PUBLISHABLE_KEY__',
+        env.CLERK_PUBLISHABLE_KEY ?? '',
+      );
+      const csp = spaCsp(env.CLERK_PUBLISHABLE_KEY);
+
+      // `/index.html` would bypass the injection below; send it to the route
+      // that serves the prepared document.
+      app.get('/index.html', (_req, res) => res.redirect(301, '/'));
+
+      // Vite fingerprints everything under assets/, so it can be cached hard.
+      app.use(
+        '/assets',
+        express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }),
+      );
+      app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+
+      app.get('*', (req, res, next) => {
+        // Unknown API paths keep the JSON 404 envelope, and a missing hashed
+        // asset must not be answered with HTML.
+        if (req.path === '/api' || req.path.startsWith('/api/')) return next();
+        if (req.path.startsWith('/assets/')) return next();
+        if (!req.accepts('html')) return next();
+        res.setHeader('Content-Security-Policy', csp);
+        // Clerk's OAuth popup needs the opener relationship to survive.
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+        res.setHeader('Cache-Control', 'no-store');
+        res.type('html').send(indexHtml);
+      });
+    }
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

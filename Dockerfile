@@ -27,8 +27,11 @@ RUN NODE_ENV=development npm ci --include=dev --ignore-scripts --no-audit --no-f
 
 COPY . .
 
+# Build both. The API serves the compiled SPA from client/dist, so this image
+# is the whole application: one Railway service, no second host and no CORS.
 # `tsc -b` follows the project reference into ../shared, so both emit dist/.
 RUN npm run build --workspace server \
+ && npm run build --workspace client \
  && npm prune --omit=dev --no-audit --no-fund
 
 ENV NODE_ENV=production

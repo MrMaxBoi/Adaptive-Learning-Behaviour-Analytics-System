@@ -1,7 +1,7 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
-watchPatterns = ["server/**", "shared/**", "content/**", "package.json", "package-lock.json", "Dockerfile", ".dockerignore"]
+watchPatterns = ["server/**", "shared/**", "client/**", "content/**", "package.json", "package-lock.json", "Dockerfile", ".dockerignore"]
 
 [deploy]
 startCommand = "node server/dist/src/index.js"

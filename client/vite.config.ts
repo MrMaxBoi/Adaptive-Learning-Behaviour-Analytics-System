@@ -2,9 +2,10 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Vite + React. The dev server proxies /api to the local backend so the
- * client can call relative URLs in development; in production the client uses
- * VITE_API_BASE (set on Vercel) to reach the Render backend.
+ * Vite + React. The dev server proxies /api to the local backend, so the client
+ * can call relative URLs. The same relative URLs work in the single-host image,
+ * where the API serves client/dist. VITE_API_BASE is only for a split
+ * deployment (client on Vercel, API elsewhere).
  */
 export default defineConfig({
   plugins: [react()],
