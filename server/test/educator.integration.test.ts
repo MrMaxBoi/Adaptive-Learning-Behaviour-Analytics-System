@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { EducatorOverviewResponse } from '@fyp/shared';
+import { ClassLearnerDetailResponse, EducatorOverviewResponse } from '@fyp/shared';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ClerkIdentity } from '../src/middleware/auth.js';
@@ -100,6 +100,37 @@ describe('demo data + educator overview', () => {
   it("forbids an educator from reading another class", async () => {
     as('clerk_teacher');
     const res = await request(app).get('/api/v1/educator/classes/OTHER/overview');
+    expect(res.status).toBe(403);
+  });
+
+  it("opens one learner's four pillars from a pseudonym", async () => {
+    as('clerk_teacher');
+    const overview = await request(app).get('/api/v1/educator/classes/DEMO/overview?period=4');
+    const pseudonym = overview.body.perLearner[0].pseudonym as string;
+    const res = await request(app).get(
+      `/api/v1/educator/classes/DEMO/learners/${encodeURIComponent(pseudonym)}?period=4`,
+    );
+    expect(res.status).toBe(200);
+    const body = ClassLearnerDetailResponse.parse(res.body);
+    expect(body.pseudonym).toBe(pseudonym);
+    expect(body.periodWeeks).toBe(4);
+    expect(body.topics.length).toBeGreaterThan(0);
+    expect(body.sentence.length).toBeGreaterThan(0);
+    // The item-level view still never names the account.
+    const raw = JSON.stringify(res.body);
+    for (const id of demoIds) expect(raw).not.toContain(id);
+    expect(raw).not.toContain('@demo.invalid');
+  });
+
+  it('does not resolve a pseudonym outside the class', async () => {
+    as('clerk_teacher');
+    const res = await request(app).get('/api/v1/educator/classes/DEMO/learners/learner-zzzz');
+    expect(res.status).toBe(404);
+  });
+
+  it("forbids a learner opening a classmate's detail", async () => {
+    as('clerk_learner');
+    const res = await request(app).get('/api/v1/educator/classes/DEMO/learners/learner-zzzz');
     expect(res.status).toBe(403);
   });
 

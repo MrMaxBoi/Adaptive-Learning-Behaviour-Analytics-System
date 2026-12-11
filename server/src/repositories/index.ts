@@ -53,6 +53,11 @@ export const questions = {
   all: () => QuestionModel.find().lean(),
   byId: (id: string) => QuestionModel.findById(id).lean(),
   byIds: (ids: string[]) => QuestionModel.find({ _id: { $in: ids } }).lean(),
+  /** Question id -> type, for the modality diagnosis (small, cached by Mongo). */
+  typeMap: async (): Promise<Map<string, string>> => {
+    const rows = await QuestionModel.find({}, { type: 1 }).lean();
+    return new Map(rows.map((q) => [String(q._id), String(q.type)]));
+  },
 };
 
 export const sessions = {
@@ -66,6 +71,28 @@ export const sessions = {
   /** Every session for the learner, oldest first (calendar and day detail). */
   allForUser: (userId: string) =>
     SessionModel.find({ userId }).sort({ startedAt: 1 }).lean(),
+  /** Sessions started in the window, for length, volume and abandonment. */
+  inWindow: (userIds: string[], since: Date) =>
+    SessionModel.find(
+      { userId: { $in: userIds }, startedAt: { $gte: since } },
+      {
+        userId: 1, stage: 1, startedAt: 1, endedAt: 1, abandonedAt: 1, summary: 1, _id: 0,
+      },
+    ).lean(),
+  /** The stage each learner held just before the window opened (stage flow). */
+  lastBefore: async (userIds: string[], before: Date): Promise<Array<{ _id: unknown; stage: string }>> => {
+    if (userIds.length === 0) return [];
+    return SessionModel.aggregate<{ _id: unknown; stage: string }>([
+      {
+        $match: {
+          userId: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+          startedAt: { $lt: before },
+        },
+      },
+      { $sort: { startedAt: -1 } },
+      { $group: { _id: '$userId', stage: { $first: '$stage' } } },
+    ]);
+  },
   /** The stage of each learner's most recent session. */
   latestStages: (userIds: string[]) =>
     SessionModel.aggregate<{ _id: unknown; stage: string }>([
@@ -119,12 +146,26 @@ export const attempts = {
   create: (doc: Record<string, unknown>) => AttemptModel.create(doc),
   countForUser: (userId: string) => AttemptModel.countDocuments({ userId }),
   listForUser: (userId: string) => AttemptModel.find({ userId }).sort({ answeredAt: 1 }).lean(),
-  /** Only the fields the class view needs, for a set of learners since a date. */
+  /**
+   * The class view's window. Wide enough for every layer of the review: the
+   * topic, modality, speed and reason analyses all come from this one read.
+   */
   forUsersSince: (userIds: string[], since: Date) =>
     AttemptModel.find(
       { userId: { $in: userIds }, answeredAt: { $gte: since } },
-      { userId: 1, correct: 1, answeredAt: 1, _id: 0 },
+      {
+        userId: 1, correct: 1, answeredAt: 1, skillId: 1, questionId: 1,
+        responseTimeMs: 1, reason: 1, _id: 0,
+      },
     ).lean(),
+  /** The most recent answer per learner, across all time (lapse detection). */
+  lastForUsers: async (userIds: string[]): Promise<Array<{ _id: unknown; last: Date }>> => {
+    if (userIds.length === 0) return [];
+    return AttemptModel.aggregate<{ _id: unknown; last: Date }>([
+      { $match: { userId: { $in: userIds.map((id) => new Types.ObjectId(id)) } } },
+      { $group: { _id: '$userId', last: { $max: '$answeredAt' } } },
+    ]);
+  },
   /** Every attempt by a set of learners, oldest first (CSV export, FR-56). */
   forUsersExport: (userIds: string[]) =>
     AttemptModel.find(
@@ -148,14 +189,44 @@ export const memories = {
       { $set: toMemoryDoc(userId, conceptId, state) },
       { new: true, upsert: true },
     ).lean(),
+  /** Items due now, per learner (the review backlog a class is sitting on). */
+  dueCountForUsers: async (userIds: string[], now: Date): Promise<Array<{ _id: unknown; n: number }>> => {
+    if (userIds.length === 0) return [];
+    return MemoryModel.aggregate<{ _id: unknown; n: number }>([
+      {
+        $match: {
+          userId: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+          dueAt: { $lte: now },
+        },
+      },
+      { $group: { _id: '$userId', n: { $sum: 1 } } },
+    ]);
+  },
+  /**
+   * Every reviewed item for a cohort, with only the fields the retention
+   * estimate needs. The class Memory pillar counts bands from this rather than
+   * replaying each learner's answers: same estimate, one query.
+   */
+  healthForUsers: (userIds: string[]) =>
+    MemoryModel.find(
+      { userId: { $in: userIds }, lastReviewedAt: { $ne: null } },
+      { userId: 1, intervalDays: 1, lastReviewedAt: 1, dueAt: 1, _id: 0 },
+    ).lean(),
 };
 
 export const coverage = {
   forUser: (userId: string) => CoverageModel.find({ userId }).lean(),
+  /**
+   * Coverage for a cohort. The history is what makes mastery gain possible:
+   * without it the class view can only show a snapshot.
+   */
   forUsers: (userIds: string[]) =>
     CoverageModel.find(
       { userId: { $in: userIds } },
-      { userId: 1, skillId: 1, pMastery: 1, status: 1, attempts: 1, _id: 0 },
+      {
+        userId: 1, skillId: 1, pMastery: 1, status: 1, attempts: 1,
+        history: 1, firstSeenAt: 1, masteredAt: 1, _id: 0,
+      },
     ).lean(),
   bySkill: (userId: string, skillId: string) =>
     CoverageModel.findOne({ userId, skillId }).lean(),

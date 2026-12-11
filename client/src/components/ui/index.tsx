@@ -109,6 +109,7 @@ export function ReadoutCard({
   qualifier,
   instrument,
   to,
+  onSelect,
 }: {
   index: string;
   name: string;
@@ -119,6 +120,8 @@ export function ReadoutCard({
   qualifier: ReactNode;
   instrument: ReactNode;
   to?: string;
+  /** Used instead of `to` when the card jumps to a section on the same page. */
+  onSelect?: () => void;
 }) {
   const body = (
     <>
@@ -126,7 +129,7 @@ export function ReadoutCard({
         <span className="w-readout-idx">{index}</span>
         <span className="w-readout-name">{name}</span>
         <StatusDot status={status} />
-        {to && (
+        {(to || onSelect) && (
           <span className="w-readout-go" aria-hidden>
             <svg
               viewBox="0 0 24 24"
@@ -152,7 +155,11 @@ export function ReadoutCard({
       <div className="w-readout-inst">{instrument}</div>
     </>
   );
-  return to ? (
+  return onSelect ? (
+    <button type="button" className="w-readout w-readout-btn" onClick={onSelect}>
+      {body}
+    </button>
+  ) : to ? (
     <Link className="w-readout" to={to}>
       {body}
     </Link>

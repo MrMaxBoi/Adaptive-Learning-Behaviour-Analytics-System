@@ -872,13 +872,181 @@ export type VerdictsResponse = z.infer<typeof VerdictsResponse>;
 export const ClassStage = z.enum([...Stage.options, 'not_started']);
 export type ClassStage = z.infer<typeof ClassStage>;
 
+/** The Accuracy page's bands, so a class figure colours the same way. */
+export const ClassBand = z.enum(['on_track', 'watch', 'needs_work']);
+export type ClassBand = z.infer<typeof ClassBand>;
+
+/** One option in the scope selector. A segment is a filter, never a person. */
+export const ClassSegmentOption = z.object({
+  key: z.string(),
+  label: z.string(),
+  learners: z.number().int().nonnegative(),
+});
+export type ClassSegmentOption = z.infer<typeof ClassSegmentOption>;
+
+/** One week of the participation chart. A week with no answers is a gap. */
+export const ClassWeekPoint = z.object({
+  week: z.string(),
+  activeLearners: z.number().int().nonnegative(),
+  answers: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+});
+export type ClassWeekPoint = z.infer<typeof ClassWeekPoint>;
+
+/** The one-word state the class table shows for a learner. */
+export const ClassFlag = z.enum(['lapsed', 'stalled', 'needs_work', 'coasting', 'new', 'on_track']);
+export type ClassFlag = z.infer<typeof ClassFlag>;
+
+/** One anonymised learner. `pseudonym` is term-stable and cannot be reversed. */
+export const ClassLearnerRow = z.object({
+  pseudonym: z.string(),
+  lastActiveDays: z.number().int().nonnegative().nullable(),
+  sessions: z.number().int().nonnegative(),
+  answers: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+  gainPts: z.number().nullable(),
+  mastered: z.number().int().nonnegative(),
+  stage: ClassStage,
+  dueBacklog: z.number().int().nonnegative(),
+  newItemShare: z.number().min(0).max(100).nullable(),
+  flag: ClassFlag,
+});
+export type ClassLearnerRow = z.infer<typeof ClassLearnerRow>;
+
+export const ClassTopicRow = z.object({
+  skillId: z.string(),
+  skillName: z.string(),
+  answers: z.number().int().nonnegative(),
+  wrong: z.number().int().nonnegative(),
+  wrongShare: z.number().min(0).max(100),
+  learnersAttempted: z.number().int().nonnegative(),
+  learnersWeak: z.number().int().nonnegative(),
+  /** Change in wrong-share against the prior period; positive = worse. */
+  deltaWrongPts: z.number().nullable(),
+});
+export type ClassTopicRow = z.infer<typeof ClassTopicRow>;
+
+export const ClassModalityRow = z.object({
+  type: z.string(),
+  answers: z.number().int().nonnegative(),
+  wrongShare: z.number().min(0).max(100),
+});
+export type ClassModalityRow = z.infer<typeof ClassModalityRow>;
+
+/**
+ * The class's Memory pillar: item counts in the same three bands the Memory
+ * page uses. Items, not answers -- an item is what can be forgotten.
+ */
+export const ClassMemoryBlock = z.object({
+  items: z.number().int().nonnegative(),
+  strong: z.number().int().nonnegative(),
+  fading: z.number().int().nonnegative(),
+  atRisk: z.number().int().nonnegative(),
+  due: z.number().int().nonnegative(),
+  learnersWithItems: z.number().int().nonnegative(),
+});
+export type ClassMemoryBlock = z.infer<typeof ClassMemoryBlock>;
+
+/** One day of the class's seven-day strip: how many learners answered. */
+export const ClassDayPoint = z.object({
+  date: z.string(),
+  learners: z.number().int().nonnegative(),
+});
+export type ClassDayPoint = z.infer<typeof ClassDayPoint>;
+
+/** The class Topics pillar: how much of the course is opened, and how much is weak. */
+export const ClassTopicSummary = z.object({
+  opened: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  weak: z.number().int().nonnegative(),
+  mastered: z.number().int().nonnegative(),
+});
+export type ClassTopicSummary = z.infer<typeof ClassTopicSummary>;
+
+/**
+ * The Consistency pillar. `medianActiveDays7` is the median learner's distinct
+ * answer days in the last seven, so one daily learner cannot carry the class.
+ */
+export const ClassConsistencyBlock = z.object({
+  active7: z.number().int().nonnegative(),
+  medianActiveDays7: z.number().nullable(),
+  sessionsPerLearner: z.number().nullable(),
+  days: z.array(ClassDayPoint),
+});
+export type ClassConsistencyBlock = z.infer<typeof ClassConsistencyBlock>;
+
 export const EducatorOverviewResponse = z.object({
   classCode: z.string(),
+  /** Learners in the selected segment (the whole class for `all`). */
   learnerCount: z.number().int().nonnegative(),
   /** Learners with at least one answer in the last 7 days. */
   activeThisWeek: z.number().int().nonnegative(),
   sentence: z.string(),
-  /** Class accuracy per week (week-start date, whole percent); weeks with no answers are omitted. */
+  /** The window the figures cover, and what they are compared against. */
+  periodWeeks: z.number().int().positive(),
+  compareWeeks: z.number().int().positive(),
+  segment: z.object({ key: z.string(), label: z.string() }),
+  segments: z.array(ClassSegmentOption),
+  /** More than one learner but fewer than five: read as description, not comparison. */
+  smallSample: z.boolean(),
+
+  /** Layer 0 -- dose. Answers are a denominator, never a headline. */
+  dose: z.object({
+    learners: z.number().int().nonnegative(),
+    activeLearners: z.number().int().nonnegative(),
+    answers: z.number().int().nonnegative(),
+    sessions: z.number().int().nonnegative(),
+    abandonedSessions: z.number().int().nonnegative(),
+    /** Share of answers from the two busiest learners; null with no answers. */
+    top2Share: z.number().min(0).max(100).nullable(),
+    lapsed14: z.number().int().nonnegative(),
+    medianSessionMinutes: z.number().nonnegative().nullable(),
+  }),
+
+  /** Pillar 1 -- what the class can still recall. */
+  memory: ClassMemoryBlock,
+
+  /** Pillar 4 -- whether the habit is holding, learner by learner. */
+  consistency: ClassConsistencyBlock,
+
+  /** Pillar 2 -- the course map at class level. */
+  topics: ClassTopicSummary,
+
+  /** Layer 1 -- learning. The outcomes, not the setpoint. */
+  learning: z.object({
+    meanGainPts: z.number().nullable(),
+    medianGainPts: z.number().nullable(),
+    skillsMastered: z.number().int().nonnegative(),
+    medianWeeksPerSkill: z.number().nonnegative().nullable(),
+    movedUp: z.number().int().nonnegative(),
+    stayed: z.number().int().nonnegative(),
+    movedDown: z.number().int().nonnegative(),
+    neverStarted: z.number().int().nonnegative(),
+  }),
+
+  /** Accuracy, demoted: the adaptive engine targets a band by design. */
+  accuracy: z.object({
+    percent: z.number().min(0).max(100).nullable(),
+    deltaPts: z.number().nullable(),
+    band: ClassBand.nullable(),
+  }),
+
+  /** Layer 2 -- diagnosis. */
+  stuck: z.object({
+    topics: z.array(ClassTopicRow),
+    modalities: z.array(ClassModalityRow),
+    newItemShare: z.number().min(0).max(100).nullable(),
+    reviewOnlyLearners: z.number().int().nonnegative(),
+  }),
+
+  /** Layer 3 -- the scope selector's members, oldest activity first. */
+  perLearner: z.array(ClassLearnerRow),
+
+  /** Participation and accuracy per week, for the chart. */
+  weekly: z.array(ClassWeekPoint),
+
+  // ---- Kept for the existing summary and the day-one page ----
+  /** Class accuracy per week (week-start date, whole percent); empty weeks omitted. */
   accuracyTrend: z.array(SeriesPoint),
   /** Up to 5 skills the most learners are weak at. */
   weakSkills: z.array(
@@ -888,12 +1056,70 @@ export const EducatorOverviewResponse = z.object({
       learnersWeak: z.number().int().nonnegative(),
       learnersStarted: z.number().int().nonnegative(),
       avgMasteryPercent: z.number().min(0).max(100),
+      answers: z.number().int().nonnegative(),
+      wrong: z.number().int().nonnegative(),
+      learnersAttempted: z.number().int().nonnegative(),
+      deltaWrongPts: z.number().nullable(),
     }),
   ),
   /** Learners per stage, from the stage of each learner's latest session. */
   stages: z.array(z.object({ stage: ClassStage, learners: z.number().int().nonnegative() })),
 });
 export type EducatorOverviewResponse = z.infer<typeof EducatorOverviewResponse>;
+
+/** One topic in a single learner's drill-down. */
+export const ClassLearnerTopic = z.object({
+  skillId: z.string(),
+  skillName: z.string(),
+  status: SkillStatus,
+  masteryPercent: z.number().min(0).max(100),
+  answers: z.number().int().nonnegative(),
+  wrong: z.number().int().nonnegative(),
+  accuracy: z.number().min(0).max(100).nullable(),
+});
+export type ClassLearnerTopic = z.infer<typeof ClassLearnerTopic>;
+
+/** A question this learner got wrong, with its prompt -- the "specific word". */
+export const ClassMissedItem = z.object({
+  questionId: z.string(),
+  prompt: z.string(),
+  skillId: z.string(),
+  skillName: z.string(),
+  answers: z.number().int().nonnegative(),
+  wrong: z.number().int().nonnegative(),
+});
+export type ClassMissedItem = z.infer<typeof ClassMissedItem>;
+
+/**
+ * GET /educator/classes/:code/learners/:pseudonym. One learner's four pillars,
+ * resolved from the pseudonym inside the caller's own class. Item-level detail
+ * is visible to the educator; the account is never named.
+ */
+export const ClassLearnerDetailResponse = z.object({
+  classCode: z.string(),
+  pseudonym: z.string(),
+  periodWeeks: z.number().int().positive(),
+  stage: ClassStage,
+  flag: ClassFlag,
+  lastActiveDays: z.number().int().nonnegative().nullable(),
+  /** "Is this learner doing well?", in one plain sentence. */
+  sentence: z.string(),
+  memory: ClassMemoryBlock,
+  accuracy: z.object({
+    percent: z.number().min(0).max(100).nullable(),
+    deltaPts: z.number().nullable(),
+    medianMs: z.number().nonnegative().nullable(),
+  }),
+  consistency: z.object({
+    activeDays7: z.number().int().nonnegative(),
+    sessions: z.number().int().nonnegative(),
+    abandoned: z.number().int().nonnegative(),
+  }),
+  topics: z.array(ClassLearnerTopic),
+  /** The items this learner missed most in the window, by prompt. */
+  missed: z.array(ClassMissedItem),
+});
+export type ClassLearnerDetailResponse = z.infer<typeof ClassLearnerDetailResponse>;
 
 /**
  * Practice: why the engine put a question in the session, shown by the reason

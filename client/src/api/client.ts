@@ -5,6 +5,7 @@ import type {
   CoachNoteResponse,
   CreateSessionResponse,
   DashboardSummaryResponse,
+  ClassLearnerDetailResponse,
   EducatorOverviewResponse,
   FinishSessionResponse,
   HabitCalendarResponse,
@@ -171,11 +172,28 @@ export function makeApi(getToken: GetToken) {
         `/dashboard/habits/day/${encodeURIComponent(date)}`,
       ),
 
-    getClassOverview: (classCode: string) =>
-      request<EducatorOverviewResponse>(
+    getClassOverview: (classCode: string, opts: { period?: number; segment?: string } = {}) => {
+      const q = new URLSearchParams();
+      if (opts.period) q.set('period', String(opts.period));
+      if (opts.segment) q.set('segment', opts.segment);
+      const qs = q.toString();
+      const suffix = qs ? `?${qs}` : '';
+      return request<EducatorOverviewResponse>(
         getToken,
-        `/educator/classes/${encodeURIComponent(classCode)}/overview`,
-      ),
+        `/educator/classes/${encodeURIComponent(classCode)}/overview${suffix}`,
+      );
+    },
+
+    getClassLearner: (classCode: string, pseudonym: string, opts: { period?: number } = {}) => {
+      const q = new URLSearchParams();
+      if (opts.period) q.set('period', String(opts.period));
+      const qs = q.toString();
+      const suffix = qs ? `?${qs}` : '';
+      return request<ClassLearnerDetailResponse>(
+        getToken,
+        `/educator/classes/${encodeURIComponent(classCode)}/learners/${encodeURIComponent(pseudonym)}${suffix}`,
+      );
+    },
 
     downloadMyAttempts: () => downloadCsv(getToken, '/export/attempts.csv'),
     downloadClassAttempts: (classCode: string) =>

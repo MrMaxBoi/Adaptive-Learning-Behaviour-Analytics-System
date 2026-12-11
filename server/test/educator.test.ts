@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildClassOverview, classSentence, weekStartKey } from '../src/services/educator.service.js';
+import {
+  buildClassOverview,
+  buildClassReview,
+  classSentence,
+  weekStartKey,
+} from '../src/services/educator.service.js';
 
 const now = new Date('2026-12-02T12:00:00Z'); // a Wednesday
 
@@ -53,5 +58,119 @@ describe('educator aggregation (FR-54)', () => {
     expect(classSentence(1, 1, [{ date: 'x', value: 70 }])).toBe(
       '1 learner in this class, 1 active this week. Class accuracy is 70% this week.',
     );
+  });
+});
+
+describe('class review layers (FR-54)', () => {
+  const at = (iso: string) => new Date(iso);
+  const attempt = (userId: string, correct: boolean, iso: string, skillId = 'k', reason = 'due') => ({
+    userId, correct, answeredAt: at(iso), skillId, questionId: `${skillId}-q`, reason,
+  });
+
+  const review = (segment?: string) =>
+    buildClassReview({
+      classCode: 'C1',
+      learnerIds: ['u1', 'u2', 'u3', 'u4', 'u5'],
+      attempts: [
+        attempt('u1', true, '2026-11-10T10:00:00Z'),
+        attempt('u1', true, '2026-11-10T10:01:00Z'),
+        attempt('u1', true, '2026-11-10T10:02:00Z'),
+        attempt('u1', true, '2026-11-10T10:03:00Z', 'k', 'new_content'),
+        attempt('u2', true, '2026-11-11T10:00:00Z'),
+        attempt('u2', false, '2026-11-11T10:01:00Z'),
+        attempt('u3', false, '2026-11-12T10:00:00Z', 'v'),
+        attempt('u4', true, '2026-11-13T10:00:00Z', 'v'),
+        attempt('u5', true, '2026-11-14T10:00:00Z', 'v'),
+        // prior period: K row was 50% wrong, so its delta can be checked
+        attempt('u1', true, '2026-10-20T10:00:00Z'),
+        attempt('u1', false, '2026-10-20T10:01:00Z'),
+      ],
+      coverage: [
+        {
+          userId: 'u1',
+          skillId: 'k',
+          pMastery: 0.5,
+          status: 'developing',
+          attempts: 6,
+          history: [
+            { at: at('2026-10-01T00:00:00Z'), pMastery: 0.2 },
+            { at: at('2026-11-10T00:00:00Z'), pMastery: 0.5 },
+          ],
+          firstSeenAt: at('2026-10-01T00:00:00Z'),
+          masteredAt: null,
+        },
+        {
+          userId: 'u1',
+          skillId: 'v',
+          pMastery: 0.9,
+          status: 'mastered',
+          attempts: 5,
+          history: [],
+          firstSeenAt: at('2026-10-21T00:00:00Z'),
+          masteredAt: at('2026-11-18T00:00:00Z'),
+        },
+      ],
+      latestStages: [
+        { _id: 'u1', stage: 'core_practice' },
+        { _id: 'u2', stage: 'foundation_building' },
+        { _id: 'u3', stage: 'not_started' },
+        { _id: 'u4', stage: 'not_started' },
+        { _id: 'u5', stage: 'not_started' },
+      ],
+      skillNames: new Map([
+        ['k', 'K row'],
+        ['v', 'Vowels'],
+      ]),
+      now,
+      periodWeeks: 4,
+      segment,
+      questionType: new Map([
+        ['k-q', 'mcq'],
+        ['v-q', 'build'],
+      ]),
+    });
+
+  it('reads dose, gain and diagnosis from the same window', () => {
+    const o = review();
+    expect(o.dose.answers).toBe(9);
+    // u1 answered 4 and u2 answered 2 of the 9.
+    expect(o.dose.top2Share).toBe(67);
+    // u1's K row moved 0.2 -> 0.5 inside the window.
+    expect(o.learning.meanGainPts).toBe(30);
+    expect(o.learning.skillsMastered).toBe(1);
+    expect(o.learning.medianWeeksPerSkill).toBe(4);
+    expect(o.accuracy.percent).toBe(78);
+
+    const k = o.stuck.topics.find((t) => t.skillId === 'k')!;
+    expect(k.wrongShare).toBe(17);
+    expect(k.deltaWrongPts).toBe(17 - 50);
+    expect(k.learnersAttempted).toBe(2);
+
+    const build = o.stuck.modalities.find((m) => m.type === 'build')!;
+    expect(build.wrongShare).toBe(33);
+    expect(o.stuck.newItemShare).toBe(11); // 1 of 9
+  });
+
+  it('never emits an id or an email, only a stable pseudonym', () => {
+    const o = review();
+    const raw = JSON.stringify(o);
+    expect(raw).not.toContain('"u1"');
+    expect(raw).not.toContain('@');
+    for (const row of o.perLearner) expect(row.pseudonym).toMatch(/^learner-[0-9a-f]{4}$/);
+    const again = review().perLearner.map((r) => r.pseudonym);
+    expect(again).toEqual(o.perLearner.map((r) => r.pseudonym));
+  });
+
+  it('filters by segment without losing the rail', () => {
+    const o = review('stage:core_practice');
+    expect(o.learnerCount).toBe(1);
+    expect(o.segment.key).toBe('stage:core_practice');
+    expect(o.segments.find((s) => s.key === 'all')!.learners).toBe(5);
+    expect(o.segments.find((s) => s.key === 'stage:core_practice')!.learners).toBe(1);
+  });
+
+  it('flags a small sample and an unknown segment falls back to everyone', () => {
+    expect(review().smallSample).toBe(false);
+    expect(review('not-a-segment').segment.key).toBe('all');
   });
 });

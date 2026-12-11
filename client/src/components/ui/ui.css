@@ -242,6 +242,56 @@ a.w-readout:focus-visible {
   outline: 2px solid var(--w-accent);
   outline-offset: 2px;
 }
+/* The same door, for a card that jumps to a section on the current page. */
+button.w-readout {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  animation: w-readout-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    background 0.16s ease;
+}
+button.w-readout:nth-child(2) {
+  animation-delay: 0.05s;
+}
+button.w-readout:nth-child(3) {
+  animation-delay: 0.1s;
+}
+button.w-readout:nth-child(4) {
+  animation-delay: 0.15s;
+}
+button.w-readout:hover {
+  border-color: var(--w-accent);
+  background: color-mix(in srgb, var(--w-accent-soft) 30%, var(--w-surface));
+  box-shadow:
+    0 14px 26px -18px color-mix(in srgb, var(--w-ink) 55%, transparent),
+    0 2px 0 color-mix(in srgb, var(--w-accent) 22%, transparent);
+  transform: translateY(-4px);
+}
+button.w-readout:active {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -12px color-mix(in srgb, var(--w-ink) 50%, transparent);
+}
+button.w-readout:focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.w-readout {
+    animation: none;
+    transition: none;
+  }
+  button.w-readout:hover,
+  button.w-readout:active {
+    transform: none;
+  }
+}
 .w-readout-go {
   display: grid;
   place-items: center;
