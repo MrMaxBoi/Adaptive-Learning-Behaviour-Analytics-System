@@ -21,6 +21,7 @@ import {
 } from 'recharts';
 import type { InfoSpec } from '../../components/cardInfo.js';
 import { InfoButton } from '../../components/MetricCard.js';
+import { HabitDaySheet } from '../../components/habits.js';
 import {
   HowItWorksButton,
   ItemSheet,
@@ -75,6 +76,8 @@ export function AccuracyPage() {
   const diagnosis = useAccuracy();
   const [open, setOpen] = useState<CauseKey | null>(null);
   const [openConcept, setOpenConcept] = useState<string | null>(null);
+  /** A day on the hero line, opened in the same sheet the Habits calendar uses. */
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const [walkthrough, setWalkthrough] = useState(false);
   // The full item statistics are only loaded once an item is opened.
   const memory = useMemory(openConcept !== null);
@@ -215,22 +218,60 @@ export function AccuracyPage() {
                   dataKey="accuracy"
                   stroke="var(--primary)"
                   strokeWidth={2.4}
-                  dot={{ r: 2.5 }}
+                  dot={<DayDot onOpen={setOpenDay} />}
                   activeDot={{ r: 4.5 }}
                   isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
-            {windowStart && lastDay && (
-              <p className="acc-chart-note">
-                Shaded: the last {d.windowDays} days, the window behind the number.
-              </p>
-            )}
+            <p className="acc-chart-note">
+              {windowStart && lastDay && (
+                <>Shaded: the last {d.windowDays} days, the window behind the number. </>
+              )}
+              Tap a point for that day&apos;s sessions and misses.
+            </p>
           </div>
         ) : (
           <p className="acc-empty-line">
             The line starts after two days of practice. One day is a point, not a trend.
           </p>
+        )}
+
+        {d.daily.length > 0 && (
+          <details className="acc-days">
+            <summary className="acc-days-summary">
+              Every day in this line <span aria-hidden="true">▾</span>
+            </summary>
+            <ul className="acc-list acc-days-list">
+              {[...d.daily].reverse().map((day) => (
+                <li key={day.date}>
+                  <button
+                    type="button"
+                    className="acc-list-row"
+                    onClick={() => setOpenDay(day.date)}
+                    aria-label={`${shortDay(day.date)}: ${day.correct} of ${day.answered} right, ${day.accuracy}%`}
+                  >
+                    <span className="acc-list-name">
+                      <b>{shortDay(day.date)}</b>
+                      <small>{day.answered} answered</small>
+                    </span>
+                    <span className="acc-meta">
+                      {day.correct} of {day.answered} right ·{' '}
+                      <b
+                        className={`acc-day-acc ${bandClass(
+                          day.accuracy,
+                          d.rules.onTrackAt,
+                          d.rules.watchAt,
+                        )}`}
+                      >
+                        {day.accuracy}%
+                      </b>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
 
         <div className="acc-hero-stats">
@@ -512,6 +553,7 @@ export function AccuracyPage() {
         )}
       </section>
 
+      {openDay && <HabitDaySheet date={openDay} onClose={() => setOpenDay(null)} />}
       {sheetItem && (
         <ItemSheet item={sheetItem} onClose={() => setOpenConcept(null)} actions={false} />
       )}
@@ -546,6 +588,45 @@ function DayTooltip({
       </span>
     </div>
   );
+}
+
+/**
+ * A day's mark on the hero line. The visible dot is the same 2.5px, but the
+ * transparent one around it is thumb-sized: 2.5px is not a tap target. The
+ * sheet it opens is the one the Habits calendar already uses, so a day means
+ * the same thing on both pages.
+ */
+function DayDot({
+  cx,
+  cy,
+  payload,
+  onOpen,
+}: {
+  cx?: number;
+  cy?: number;
+  payload?: DailyAccuracy;
+  onOpen: (date: string) => void;
+}) {
+  if (cx === undefined || cy === undefined || !payload) return <g />;
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={11}
+        fill="transparent"
+        pointerEvents="all"
+        style={{ cursor: 'pointer' }}
+        onClick={() => onOpen(payload.date)}
+      />
+      <circle cx={cx} cy={cy} r={2.5} fill="var(--primary)" pointerEvents="none" />
+    </g>
+  );
+}
+
+/** The day's band, for the colour of one percentage in the day list. */
+function bandClass(accuracy: number, onTrackAt: number, watchAt: number): string {
+  return accuracy >= onTrackAt ? 'ok' : accuracy >= watchAt ? 'warn' : 'no';
 }
 
 function BandChip({ band }: { band: AccuracyDiagnosisResponse['band'] }) {

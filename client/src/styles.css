@@ -3264,6 +3264,33 @@ button.item-tile:hover { border-color: var(--border-strong); }
   text-overflow: ellipsis;
 }
 .acc-meta { flex: none; font-size: var(--fs-10); color: var(--muted); text-align: right; }
+/* Every day in the hero line: the same day sheet, reachable from the keyboard. */
+.acc-days { margin-top: 10px; }
+.acc-days-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  color: var(--muted);
+  font-size: var(--fs-11);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.acc-days-summary::-webkit-details-marker { display: none; }
+.acc-days-summary:hover { color: var(--primary); }
+.acc-days-summary span { transition: transform 0.16s var(--ease); }
+.acc-days[open] .acc-days-summary span { transform: rotate(180deg); }
+.acc-days-list {
+  max-height: none;
+  margin-top: 0;
+  border-top: 0;
+}
+.acc-day-acc { font-weight: 800; }
+.acc-day-acc.ok { color: var(--ok); }
+.acc-day-acc.warn { color: var(--warn); }
+.acc-day-acc.no { color: var(--no); }
 .acc-tip {
   padding: 6px 9px;
   border: 1px solid var(--border-strong);
