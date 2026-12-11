@@ -15,7 +15,7 @@ const LINKS: NavItem[] = [
   { to: '/progress/topics', label: 'Topics', icon: 'topics', end: false },
   { to: '/profile', label: 'Profile', icon: 'profile', end: false },
 ];
-const EDUCATOR_LINK: NavItem = { to: '/educator', label: 'Class', icon: 'class', end: false };
+const EDUCATOR_LINK: NavItem = { to: '/educator', label: 'Educator', icon: 'class', end: false };
 
 /**
  * One frame for every signed-in page, Home included. The warm TopBar is the

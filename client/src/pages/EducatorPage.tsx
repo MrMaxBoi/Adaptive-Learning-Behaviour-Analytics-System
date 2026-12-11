@@ -64,7 +64,7 @@ export function EducatorPage() {
               <span className="stat-label">latest weekly accuracy</span>
             </div>
           </div>
-          <p className="field-hint">Share the code <strong>{o.classCode}</strong> with learners. They join from their Profile page.</p>
+          <p className="field-hint">Class code <strong>{o.classCode}</strong>. Membership is assigned by an administrator.</p>
           <DownloadCsvButton
             label="Download class answers (CSV)"
             download={() => api.downloadClassAttempts(o.classCode)}

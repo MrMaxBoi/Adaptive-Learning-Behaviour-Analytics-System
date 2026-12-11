@@ -5,12 +5,10 @@ import { useApi } from '../api/hooks.js';
 import { DownloadCsvButton } from '../components/DownloadCsvButton.js';
 import { ProfileSkeleton } from '../components/ui/Skeletons.js';
 
-const GOAL_PRESETS = [10, 20, 30, 50];
-
 /**
- * Profile (FR-03): display name, daily goal and class code. The daily goal
- * feeds the dashboard's goal ring; the class code links the learner to an
- * educator's class view (FR-54). Role is never editable here (NFR-05).
+ * Profile (FR-03): your display name, your data and the legal record.
+ * Role and class membership are assigned out of band (NFR-05), so there is
+ * nothing to choose here; the daily goal is set once during onboarding.
  */
 export function ProfilePage() {
   const api = useApi();
@@ -18,42 +16,26 @@ export function ProfilePage() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.getMe() });
 
   const [name, setName] = useState('');
-  const [goal, setGoal] = useState<number | ''>('');
-  const [classCode, setClassCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (!me.data) return;
     setName(me.data.displayName);
-    setGoal(me.data.dailyGoal ?? '');
-    setClassCode(me.data.classCode ?? '');
   }, [me.data]);
 
   if (me.isLoading) return <ProfileSkeleton />;
   if (me.isError || !me.data) return <p className="error">Could not load your profile.</p>;
 
   const isEducator = me.data.role === 'educator';
-  const codeValid = /^[A-Za-z0-9-]*$/.test(classCode.trim());
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!codeValid) return;
     setSaving(true);
     setStatus(null);
     try {
-      await api.updateMe({
-        displayName: name.trim() || undefined,
-        ...(goal !== '' ? { dailyGoal: goal } : {}),
-        ...(isEducator ? {} : { classCode: classCode.trim() || null }),
-      });
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['me'] }),
-        qc.invalidateQueries({ queryKey: ['summary'] }),
-        qc.invalidateQueries({ queryKey: ['verdicts'] }),
-        // The goal is part of the Today plan; refresh it so Home shows the new target.
-        qc.invalidateQueries({ queryKey: ['today'] }),
-      ]);
+      await api.updateMe({ displayName: name.trim() || undefined });
+      await qc.invalidateQueries({ queryKey: ['me'] });
       setStatus({ kind: 'ok', text: 'Saved.' });
     } catch (err) {
       setStatus({ kind: 'error', text: err instanceof Error ? err.message : 'Could not save.' });
@@ -87,59 +69,8 @@ export function ProfilePage() {
           />
         </label>
 
-        <div className="profile-field" role="group" aria-labelledby="goal-label">
-          <span id="goal-label" className="profile-label">
-            Daily goal <span>questions</span>
-          </span>
-          <div className="goal-presets">
-            {GOAL_PRESETS.map((g) => (
-              <button
-                type="button"
-                key={g}
-                className={`chip ${goal === g ? 'selected' : ''}`}
-                aria-pressed={goal === g}
-                onClick={() => setGoal(g)}
-              >
-                {g}
-              </button>
-            ))}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={500}
-              aria-label="Custom daily goal"
-              placeholder="Custom"
-              value={goal}
-              onChange={(e) =>
-                setGoal(e.target.value ? Math.max(1, Math.min(500, Number(e.target.value))) : '')
-              }
-            />
-          </div>
-        </div>
-
-        <label className="profile-field">
-          <span className="profile-label">Class code</span>
-          <input
-            value={classCode}
-            maxLength={24}
-            placeholder="From your teacher (optional)"
-            autoCapitalize="characters"
-            onChange={(e) => setClassCode(e.target.value)}
-            aria-invalid={!codeValid}
-            readOnly={isEducator}
-          />
-          <span className={codeValid ? 'profile-hint' : 'profile-hint is-error'}>
-            {isEducator
-              ? 'This is the class you teach. Share it with your learners. Only an admin can change it.'
-              : codeValid
-                ? 'Your teacher sees class totals and can download answers with names removed, never your name or email. Clear it to leave.'
-                : 'Use letters, numbers and dashes only.'}
-          </span>
-        </label>
-
         <div className="profile-actions">
-          <button className="primary" type="submit" disabled={saving || !codeValid}>
+          <button className="primary" type="submit" disabled={saving}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>
           {status && (

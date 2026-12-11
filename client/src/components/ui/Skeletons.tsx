@@ -97,7 +97,7 @@ export function TilesSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-/** Profile: head, three fields, then the data section. */
+/** Profile: head, the one editable field, then the data section. */
 export function ProfileSkeleton() {
   return (
     <div className="profile-page sk-wrap" aria-busy="true">
@@ -111,12 +111,10 @@ export function ProfileSkeleton() {
         <Skeleton width="78px" height="20px" radius="999px" />
       </header>
       <div className="profile-form">
-        {[0, 1, 2].map((i) => (
-          <div className="profile-field" key={i}>
-            <Skeleton width="92px" height="9px" />
-            <Skeleton width="100%" height="48px" radius="10px" className="sk-gap" />
-          </div>
-        ))}
+        <div className="profile-field">
+          <Skeleton width="92px" height="9px" />
+          <Skeleton width="100%" height="48px" radius="10px" className="sk-gap" />
+        </div>
       </div>
       <section className="profile-data">
         <Skeleton width="110px" height="22px" radius="4px" />
