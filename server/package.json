@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc -b",
     "build": "tsc -b",
-    "start": "node --env-file=.env dist/src/index.js",
+    "start": "node dist/src/index.js",
+    "start:local": "node --env-file=.env dist/src/index.js",
     "dev": "tsc -b --watch & node --watch --env-file=.env dist/src/index.js",
     "seed": "tsc -b && node --env-file=.env dist/src/db/seed.js",
     "seed:demo": "tsc -b && node --env-file=.env dist/src/db/seed-demo.js",
@@ -20,17 +24,20 @@
   "dependencies": {
     "@clerk/express": "^2.1.105",
     "@fyp/shared": "*",
+    "compression": "^1.8.2",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "mongoose": "^8.9.3",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
     "@vitest/coverage-v8": "^2.1.8",
     "mongodb-memory-server": "^10.1.2",
     "supertest": "^7.0.0",
-    "@types/supertest": "^6.0.2",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
   }

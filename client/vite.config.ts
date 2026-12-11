@@ -8,6 +8,19 @@ import react from '@vitejs/plugin-react';
  */
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Split the three heavy, rarely-changing dependencies so the first
+        // load is not one 1 MB chunk (S12 in the readiness report).
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          clerk: ['@clerk/react'],
+          charts: ['recharts'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // Dev only: let Tailscale names (tailscale serve / MagicDNS) reach the dev server.

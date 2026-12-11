@@ -16,7 +16,7 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true },
     displayName: { type: String, required: true },
     role: { type: String, enum: ['learner', 'educator'], required: true },
-    classCode: { type: String, default: null },
+    classCode: { type: String, default: null, index: true },
     dailyGoal: { type: Number, default: null },
     /** When the first-run intro was finished or skipped (FR-03, onboarding). */
     onboardedAt: { type: Date, default: null },

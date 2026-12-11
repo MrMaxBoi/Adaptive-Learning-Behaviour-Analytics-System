@@ -14,7 +14,7 @@
     "typecheck": "tsc -b"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.6"
   },
   "allowScripts": {
     "esbuild@0.21.5": true

@@ -161,7 +161,7 @@ export function PrivacyPage() {
         <ul>
           <li>
             <b>Account.</b> Your name and email from Google through Clerk, your role (learner or
-            educator), and a class code if you enter one.
+            educator), and, if an administrator assigns you to a class, its class code.
           </li>
           <li>
             <b>Practice.</b> The questions shown, the answer you chose, whether it was right, how
@@ -213,8 +213,10 @@ export function PrivacyPage() {
       <section>
         <h2>4. Classes and educators</h2>
         <p>
-          If you join a class with a code, your educator sees class totals and can export answers
-          with names removed. That export contains no name, email, user id or Clerk id.
+          If your account is assigned to a class, your educator sees class totals and a per-learner
+          view under a term-stable pseudonym, never your name or email. They can open one learner's
+          topics and the questions that learner missed. The CSV export uses labels that are
+          reshuffled on every download and contains no name, email, user id or Clerk id.
         </p>
       </section>
 
@@ -239,7 +241,7 @@ export function PrivacyPage() {
       <section>
         <h2>7. Your choices</h2>
         <p>
-          You can download your answers from Profile, correct your name and daily goal there, and
+          You can download your answers from Profile, correct your name there, and
           ask the project maintainer for a copy or deletion of your data. Depending on where you
           live, you may also have rights to access, correct, delete, restrict or object to
           processing; we will respond within a reasonable time.
