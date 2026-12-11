@@ -107,6 +107,8 @@ export function PracticePage() {
     ? (focusTopic?.name ?? activeSession?.focusName ?? focus)
     : null;
   const uncoveredCount = topics.data?.uncoveredCount ?? 0;
+  /** The topic wall behind the mixed card's disclosure. */
+  const hasOpenedTopics = topics.data?.topics.some((t) => t.uncovered) ?? false;
   const recommendationId = verdicts.data?.topics.action.to.match(/[?&]focus=([^&]+)/)?.[1];
   const recommended =
     topics.data?.topics.find((t) => t.skillId === recommendationId) ??
@@ -651,57 +653,76 @@ export function PracticePage() {
 
         {!activeSession && uncoveredCount > 0 && (
           <>
-            <section className="practice-mixed">
-              <div className="practice-mixed-copy">
-                <span className="practice-eyebrow">Or</span>
-                <h3>Mixed session</h3>
-                <p>
-                  {memory.data
-                    ? `${memory.data.session.size} questions · ${uncoveredCount} topics`
-                    : `${uncoveredCount} topics opened`}{' '}
-                  · due reviews, weak spots and new items
-                </p>
+            {/* The alternative is a peer of Next up, not a footnote: same card
+                shell, its own details, a full-width action. The rule and the
+                outline button keep Next up ranked first. */}
+            {recommended && (
+              <div className="practice-or" aria-hidden="true">
+                <span>or</span>
               </div>
+            )}
+            <section className="practice-next practice-mixed-card">
+              <div className="practice-next-head">
+                <span className="practice-eyebrow">All topics</span>
+                <span className="practice-next-state">
+                  {memory.data
+                    ? `${memory.data.session.size} questions`
+                    : `${uncoveredCount} ${uncoveredCount === 1 ? 'topic' : 'topics'}`}
+                </span>
+              </div>
+              <div className="practice-next-main">
+                <div className="practice-stack" aria-hidden="true">
+                  <span>あ</span>
+                  <span>ア</span>
+                  <span>語</span>
+                </div>
+                <div>
+                  <h2>Mixed session</h2>
+                  <p className="practice-next-reason">
+                    {memory.data
+                      ? `Due reviews, weak spots and new items from the ${uncoveredCount} ${
+                          uncoveredCount === 1 ? 'topic' : 'topics'
+                        } you've opened.`
+                      : "Due reviews, weak spots and new items from the topics you've opened."}
+                  </p>
+                </div>
+              </div>
+              {memory.data && <MixBar session={memory.data.session} />}
+              {memory.isLoading && <p className="practice-mixed-note">Reading your mix…</p>}
+              {memory.isError && (
+                <p className="practice-mixed-note">Could not read the mix; you can still start.</p>
+              )}
               <button
-                className="practice-text"
+                className="ghost practice-cta practice-mixed-cta"
                 disabled={loading || sessionLocked}
                 onClick={() => void beginWith(null)}
               >
-                {loading ? 'Starting…' : 'Start mixed →'}
+                {loading ? 'Starting…' : 'Start mixed session →'}
               </button>
-            </section>
-
-            {/* One DOM, two layouts: on a wide screen CSS forces this open and
-                hides the summary, so the mix shows by default; on a narrow
-                phone it stays a tap-to-open disclosure. */}
-            <details className="practice-mix-fold" open>
-              <summary className="practice-more">
-                What&apos;s inside <span aria-hidden="true">▾</span>
-              </summary>
-              <div className="practice-detail">
-                {memory.isLoading && <p className="muted">Reading your mix…</p>}
-                {memory.isError && <p className="muted">Could not read the mix; you can still start.</p>}
-                {memory.data && (
-                  <MixPreview
-                    session={memory.data.session}
-                    topics={topics.data?.topics ?? []}
+              {topics.data && hasOpenedTopics && (
+                <details className="practice-mixed-topics">
+                  <summary className="practice-more">
+                    Which topics? <span aria-hidden="true">▾</span>
+                  </summary>
+                  <MixTopics
+                    topics={topics.data.topics}
                     onOpenTopic={(t) =>
                       navigate(`/progress/topics/${t.skillId}`, { state: { from: 'practice' } })
                     }
                   />
-                )}
-                {SHOW_BASELINE && (
-                  <button
-                    className="link-btn"
-                    disabled={loading || sessionLocked}
-                    onClick={() => void beginWith(null, 'static')}
-                    title="Research baseline: a fixed sequence, not chosen for you"
-                  >
-                    Start a baseline set (research)
-                  </button>
-                )}
-              </div>
-            </details>
+                </details>
+              )}
+              {SHOW_BASELINE && (
+                <button
+                  className="link-btn"
+                  disabled={loading || sessionLocked}
+                  onClick={() => void beginWith(null, 'static')}
+                  title="Research baseline: a fixed sequence, not chosen for you"
+                >
+                  Start a baseline set (research)
+                </button>
+              )}
+            </section>
           </>
         )}
 
@@ -894,18 +915,9 @@ const MIX_ROWS = [
   { key: 'reinforcement', label: 'refreshers', colour: 'var(--ok)' },
 ] as const;
 
-/** What the mixed session will contain, from the same planner the Memory page uses. */
-function MixPreview({
-  session,
-  topics,
-  onOpenTopic,
-}: {
-  session: MemoryPageResponse['session'];
-  topics: TopicOption[];
-  onOpenTopic: (topic: TopicOption) => void;
-}) {
+/** The mixed session's composition: one share rule, then its legend. */
+function MixBar({ session }: { session: MemoryPageResponse['session'] }) {
   const mix = MIX_ROWS.filter((r) => session.shares[r.key] > 0);
-  const opened = topics.filter((t) => t.uncovered);
   return (
     <>
       <div
@@ -925,17 +937,27 @@ function MixPreview({
           </span>
         ))}
       </div>
-      {opened.length > 0 && (
-        <div className="practice-mix-topics">
-          <div className="practice-eyebrow">Drawn from these topics</div>
-          <div className="topic-wall">
-            {opened.map((t) => (
-              <TopicBadge key={t.skillId} topic={t} onOpen={onOpenTopic} />
-            ))}
-          </div>
-          <p className="practice-line practice-mix-hint">Tap a topic to see what&apos;s in it.</p>
-        </div>
-      )}
     </>
+  );
+}
+
+/** Which topics feed the mix; sits behind the card's "Which topics?" tap. */
+function MixTopics({
+  topics,
+  onOpenTopic,
+}: {
+  topics: TopicOption[];
+  onOpenTopic: (topic: TopicOption) => void;
+}) {
+  const opened = topics.filter((t) => t.uncovered);
+  return (
+    <div className="practice-mix-topics">
+      <div className="topic-wall">
+        {opened.map((t) => (
+          <TopicBadge key={t.skillId} topic={t} onOpen={onOpenTopic} />
+        ))}
+      </div>
+      <p className="practice-line practice-mix-hint">Tap a topic to see what&apos;s in it.</p>
+    </div>
   );
 }
