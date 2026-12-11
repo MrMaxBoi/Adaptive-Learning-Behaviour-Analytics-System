@@ -267,54 +267,6 @@
   flex-direction: column;
   min-height: 248px;
 }
-.proto-coach-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.proto-regen {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--fs-10);
-  font-weight: 700;
-  line-height: 1;
-}
-.proto-regen svg {
-  display: block;
-}
-.proto-regen:hover:not(:disabled) {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.proto-regen:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.proto-regen svg.is-spinning {
-  animation: proto-spin 0.45s ease;
-}
-@keyframes proto-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (max-width: 460px) {
-  .proto-regen {
-    width: 30px;
-    padding: 0;
-    justify-content: center;
-  }
-  .proto-regen-label {
-    display: none;
-  }
-}
 .proto-chead {
   margin: 8px 0 3px;
   font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', ui-serif, serif;
@@ -332,6 +284,7 @@
 .proto-strand {
   position: relative;
   display: grid;
+  margin-top: 8px;
 }
 .proto-node {
   position: relative;
@@ -357,10 +310,6 @@
   background: var(--card);
   z-index: 1;
 }
-.proto-node.on .proto-dot {
-  background: var(--accent);
-  border-color: var(--accent);
-}
 .proto-node-label {
   font-size: var(--fs-12);
   font-weight: 700;
@@ -371,36 +320,48 @@
 .proto-node.on .proto-node-label {
   color: var(--accent);
 }
+
+/* Each pick's meta is its own colour box, keyed by what the pick is: a due
+   review is ochre, a new lesson indigo, a drill on a weak spot risk red. The
+   tone is set here so the row, its dot and its box cannot drift apart. */
+.proto-node[data-kind='review'] {
+  --pick-tone: var(--ochre);
+}
+.proto-node[data-kind='lesson'] {
+  --pick-tone: var(--accent);
+}
+.proto-node[data-kind='drill'] {
+  --pick-tone: var(--risk);
+}
+.proto-node .proto-dot {
+  border-color: color-mix(in srgb, var(--pick-tone, var(--rule-strong)) 65%, var(--rule-strong));
+}
+.proto-node.on .proto-dot {
+  background: var(--pick-tone, var(--accent));
+  border-color: var(--pick-tone, var(--accent));
+}
 .proto-node-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--pick-tone, var(--rule-strong)) 34%, var(--rule));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pick-tone, var(--rule-strong)) 10%, var(--card));
+  color: color-mix(in srgb, var(--pick-tone, var(--muted)) 82%, var(--ink));
   font-size: var(--fs-9);
-  color: var(--muted);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   white-space: nowrap;
 }
 .proto-node:hover .proto-node-label {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.proto-why {
-  margin: 6px 0 0;
-  padding-top: 9px;
-  border-top: 1px solid var(--rule);
-  font-size: var(--fs-10);
-  line-height: 1.5;
-  color: var(--muted);
-}
-.proto-updated {
-  margin: auto 0 0;
-  padding-top: 10px;
-  font-size: var(--fs-9);
-  color: var(--muted);
-}
-.proto-updated span {
-  color: var(--ink);
-}
-.proto-regen-error {
-  margin: 6px 0 0;
-  color: var(--risk);
-  font-size: var(--fs-10);
+.proto-node:hover .proto-node-meta {
+  border-color: color-mix(in srgb, var(--pick-tone, var(--rule-strong)) 60%, var(--rule));
 }
 
 /* ------------------------------- cleared ------------------------------- */
@@ -474,13 +435,6 @@
   line-height: 1.45;
   letter-spacing: -0.01em;
   color: var(--ink);
-}
-.proto-read-foot {
-  max-width: 68ch;
-  margin: 8px 0 0;
-  font-size: var(--fs-10);
-  line-height: 1.5;
-  color: var(--muted);
 }
 .proto-read-wait {
   margin: 9px 0 0;

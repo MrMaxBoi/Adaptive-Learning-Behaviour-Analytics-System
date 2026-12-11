@@ -126,6 +126,22 @@ export function ReadoutCard({
         <span className="w-readout-idx">{index}</span>
         <span className="w-readout-name">{name}</span>
         <StatusDot status={status} />
+        {to && (
+          <span className="w-readout-go" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              width="11"
+              height="11"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h13M12 5.5 18.5 12 12 18.5" />
+            </svg>
+          </span>
+        )}
       </div>
       <div className="w-readout-val">
         {value}

@@ -1,8 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { CoachPick, InsightResponse, VerdictStatus } from '@fyp/shared';
-import { useApi } from '../api/hooks.js';
 import { Icon } from '../components/ui/Icon.js';
 import { Skeleton } from '../components/ui/Skeletons.js';
 import {
@@ -48,16 +46,6 @@ function seconds(ms: number | null): string {
 function pickTo(p: CoachPick): string {
   if (p.kind === 'review') return p.skillId ? `/practice?focus=${p.skillId}` : '/practice';
   return p.skillId ? `/progress/topics/${p.skillId}` : '/progress/topics';
-}
-
-function timeAgo(iso: string): string {
-  const diff = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  if (diff < 90) return 'just now';
-  const m = Math.round(diff / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.round(h / 24)}d ago`;
 }
 
 /** The page's own shape, held while the four Home queries land. */
@@ -110,9 +98,8 @@ function HomeSkeleton() {
 
 /**
  * FR-55: the AI summary, in its own band rather than inside the coach card.
- * The coach note is persisted and has a regeneration budget; this summary has
- * its own daily cache, its own source and its own timestamp, so merging the
- * two would make the "Updated" line lie about one of them.
+ * It has its own daily cache, its own source and its own timestamp, so merging
+ * it into the coach would make one card claim two different origins.
  */
 function InsightBand({
   data,
@@ -154,23 +141,15 @@ function InsightBand({
           The summary is unavailable right now. Everything else on this page is up to date.
         </p>
       ) : data ? (
-        <>
-          <p className="proto-read-text" aria-live="polite">
-            {data.sentences.join(' ')}
-          </p>
-          <p className="proto-read-foot">
-            Built from your counts, topics and timing only — never your name, email or
-            individual answers.
-          </p>
-        </>
+        <p className="proto-read-text" aria-live="polite">
+          {data.sentences.join(' ')}
+        </p>
       ) : null}
     </section>
   );
 }
 
 export function HomePage() {
-  const api = useApi();
-  const queryClient = useQueryClient();
   const me = useMe();
   const summary = useSummary();
   const verdicts = useVerdicts();
@@ -179,12 +158,6 @@ export function HomePage() {
   const today = useToday();
   const coach = useCoach();
   const insight = useInsight();
-
-  const [spinning, setSpinning] = useState(false);
-  const regen = useMutation({
-    mutationFn: () => api.regenerateCoach(),
-    onSuccess: (data) => queryClient.setQueryData(['coach'], data),
-  });
 
   if (
     summary.isLoading ||
@@ -229,13 +202,11 @@ export function HomePage() {
 
   const note = coach.data;
   const picks = note?.picks ?? [];
-  const remaining = note?.remainingRegenerations ?? 2;
   const headline = coach.isLoading
     ? 'Writing today’s note…'
     : coach.isError
       ? 'The coach is unavailable right now.'
       : (note?.headline ?? 'Writing today’s note…');
-  const evidence = note?.evidence ?? (coach.isLoading ? 'It will appear here in a moment.' : '');
 
   // ---- Readout cards -----------------------------------------------------
   const totalMemory = v.memory.health.strong + v.memory.health.fading + v.memory.health.atRisk;
@@ -453,49 +424,9 @@ export function HomePage() {
           </section>
 
           <section className="proto-coach">
-            <div className="proto-coach-top">
-              <span className="proto-eyebrow">The coach</span>
-              <button
-                type="button"
-                className="proto-regen"
-                aria-label={
-                  remaining === 0
-                    ? 'No regenerations left today'
-                    : `Regenerate the coach note. ${remaining} left today.`
-                }
-                disabled={!note || remaining === 0 || regen.isPending}
-                onClick={() => {
-                  setSpinning(true);
-                  regen.mutate();
-                }}
-                title={
-                  remaining === 0
-                    ? 'No regenerations left today'
-                    : `Regenerate · ${remaining} left today`
-                }
-              >
-                <svg
-                  className={spinning ? 'is-spinning' : ''}
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  onAnimationEnd={() => setSpinning(false)}
-                >
-                  <path d="M20 11a8 8 0 1 0-2.4 6.4" />
-                  <path d="M20 4.5V11h-6.5" />
-                </svg>
-                <span className="proto-regen-label">Regenerate</span>
-              </button>
-            </div>
+            <span className="proto-eyebrow">The coach</span>
 
             <h2 className="proto-chead">{headline}</h2>
-            <p className="proto-evidence">{evidence}</p>
 
             {picks.length > 0 ? (
               <div className="proto-strand">
@@ -503,6 +434,7 @@ export function HomePage() {
                   <Link
                     key={`${p.kind}-${p.label}-${i}`}
                     className={`proto-node${i === 0 ? ' on' : ''}`}
+                    data-kind={p.kind}
                     to={pickTo(p)}
                     title={p.why}
                   >
@@ -517,20 +449,6 @@ export function HomePage() {
                 {coach.isLoading ? 'One moment.' : 'Nothing to chase. Rest is part of the plan.'}
               </p>
             )}
-
-            {picks[0] && <p className="proto-why">{picks[0].why}</p>}
-            {regen.error && (
-              <p className="proto-regen-error">
-                {regen.error instanceof Error ? regen.error.message : 'Could not regenerate.'}
-              </p>
-            )}
-
-            <p className="proto-updated">
-              {note ? `Updated ${timeAgo(note.generatedAt)}` : 'Waiting for the first note'} ·{' '}
-              <span>
-                {remaining} {remaining === 1 ? 'regeneration' : 'regenerations'} left today
-              </span>
-            </p>
           </section>
         </div>
 
@@ -570,7 +488,6 @@ export function HomePage() {
         </section>
 
         <p className="proto-foot">
-          Live home · the plan and the coach are built from your own practice data ·{' '}
           <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link>
         </p>
       </div>
