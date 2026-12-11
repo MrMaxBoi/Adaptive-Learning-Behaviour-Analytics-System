@@ -1,0 +1,18 @@
+# Dependencies and build output are produced inside the image.
+node_modules
+**/node_modules
+dist
+**/dist
+
+# Local-only state
+.git
+.gitignore
+.env
+.env.*
+*.log
+.DS_Store
+coverage
+
+# Not needed by the API image
+docs
+simulation

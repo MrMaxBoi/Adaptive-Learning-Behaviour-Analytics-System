@@ -29,12 +29,21 @@ domain. `.nvmrc` pins Node 22.
 1. **New Project → Deploy from GitHub repo**, branch `main`.
 2. **Root Directory:** leave it empty (the repository root). Setting it to
    `server` will fail — `@fyp/shared` is an npm workspace link.
-3. Railway reads `railway.toml`:
-   - build `npm ci && npm run build --workspace server`
-   - start `node server/dist/src/index.js`
-   - health check `/api/v1/health`
-   - redeploy only when `server/`, `shared/`, `content/`, `package.json` or the
-     lockfile change (editing the client does not restart the API).
+3. **Builder: Dockerfile.** Railway builds the repository's `Dockerfile`
+   (`builder = "DOCKERFILE"` in `railway.toml`) and ignores any Build Command
+   typed in the dashboard. The image installs the workspace, compiles `server`
+   and `shared`, prunes dev dependencies, and runs as the unprivileged `node`
+   user. It starts `node server/dist/src/index.js`; the health check is
+   `/api/v1/health`.
+   - A Dockerfile is deliberate. Railpack, Railway's default builder, mounts a
+     cache at `/app/node_modules/.cache`, and `npm ci` deletes `node_modules`
+     before installing — the delete hits the mount and fails with
+     `EBUSY: resource busy or locked, rmdir '/app/node_modules/.cache'`. It
+     also builds with `NODE_ENV=production`, which omits the `typescript`
+     devDependency the build needs. The Dockerfile has neither problem.
+   - Redeploys trigger when `server/`, `shared/`, `content/`, `package.json`,
+     the lockfile, `Dockerfile` or `.dockerignore` change (editing the client
+     does not restart the API).
 4. **Variables → Raw editor:**
    ```
    NODE_ENV=production
@@ -299,3 +308,5 @@ the first run. A downloaded CSV is the learner's own copy and is not recalled.
 | CSV named `export.csv` | the API is older than the `Access-Control-Expose-Headers` change |
 | `Cannot find module '@fyp/shared'` | the host installed from `client/` or `server/` instead of the root |
 | `bad option: --env-file` | Node < 20.6, or the old `npm start` command is still set |
+| Railway: `EBUSY ... rmdir '/app/node_modules/.cache'` | the service is still on Railpack; confirm `Dockerfile` is committed on the deployed branch and `builder = "DOCKERFILE"` |
+| Railway: `tsc: not found` during build | the builder installed with `NODE_ENV=production`; the Dockerfile pins development mode for `npm ci --include=dev` |
