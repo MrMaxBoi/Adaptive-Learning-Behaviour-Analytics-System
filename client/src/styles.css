@@ -2096,6 +2096,38 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .race-foot { margin: 8px 0 0; font-size: var(--fs-10); color: var(--muted); }
 
+/* FR-53 retention projection card (Memory page). */
+.projection-sentence { margin: 0 0 8px; color: var(--text); }
+.projection-chart { width: 100%; }
+.projection-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.projection-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+button.projection-item { cursor: pointer; }
+button.projection-item:hover,
+button.projection-item:focus-visible { background: var(--primary-soft); color: var(--text); }
+.projection-swatch { flex: none; }
+.projection-label { font-weight: 700; }
+.projection-fate { margin-left: auto; font-size: var(--fs-10); color: var(--muted); white-space: nowrap; }
+.projection-foot { margin: 8px 0 0; font-size: var(--fs-10); color: var(--muted); }
+
 /* "All items" sheet: the complete index, separate from the grouped board. */
 .mem-all-modal { width: min(760px, 100%); }
 .mem-all-title {

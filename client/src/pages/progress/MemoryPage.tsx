@@ -11,13 +11,15 @@ import {
   MemoryHealth,
   MemoryTable,
 } from '../../components/memory.js';
+import { ProjectionCard } from '../../components/projection.js';
 import { RaceCard, RaceStepper } from '../../components/race.js';
-import { useMemory, useSummary, useVerdicts } from './queries.js';
+import { useMemory, useProjection, useSummary, useVerdicts } from './queries.js';
 
 /**
  * Memory pillar, recomposed around the forgetting timeline:
  *  - the verdict card with a health readout (kept / seen, strong / fading / at risk);
  *  - the items board, grouped by what they need now, soon, or never;
+ *  - the retention projection for the weakest items (FR-53);
  *  - the app-vs-fixed-course comparison while it exists;
  *  - the full table in Details, where the page can stay short.
  */
@@ -26,6 +28,8 @@ export function MemoryPage() {
   const memory = useMemory();
   const verdicts = useVerdicts();
   const summary = useSummary();
+  // Secondary card: loads alongside, never blocks the page.
+  const projection = useProjection();
   const [openId, setOpenId] = useState<string | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
   const [engineStep, setEngineStep] = useState<number | null>(null);
@@ -75,6 +79,14 @@ export function MemoryPage() {
         {hasItems ? (
           <>
             <ItemGroups items={data.items} onOpen={open} onAll={() => setTableOpen(true)} />
+            {projection.data && (
+              <ProjectionCard
+                projection={projection.data}
+                onOpen={(id) => {
+                  if (data.items.some((i) => i.conceptId === id)) open(id);
+                }}
+              />
+            )}
             {data.race && <RaceCard race={data.race} onOpen={() => setRaceOpen(true)} />}
           </>
         ) : (

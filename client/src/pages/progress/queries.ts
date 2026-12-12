@@ -54,6 +54,11 @@ export function useMemory(enabled = true) {
   const api = useApi();
   return useQuery({ queryKey: ['memory'], queryFn: () => api.getMemory(), enabled });
 }
+/** FR-53: recall for the weakest items over the next 14 days if left unreviewed. */
+export function useProjection(enabled = true) {
+  const api = useApi();
+  return useQuery({ queryKey: ['projection'], queryFn: () => api.getProjection(), enabled });
+}
 /** The recent accuracy window and its cause breakdown, for Accuracy & speed. */
 export function useAccuracy() {
   const api = useApi();

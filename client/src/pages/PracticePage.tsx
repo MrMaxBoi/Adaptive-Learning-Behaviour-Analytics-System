@@ -267,6 +267,7 @@ export function PracticePage() {
       'items',
       'verdicts',
       'memory',
+      'projection',
       'accuracy',
       'today',
       'coach',
