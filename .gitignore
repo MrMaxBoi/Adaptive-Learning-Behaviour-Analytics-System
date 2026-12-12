@@ -7,3 +7,5 @@ coverage/
 !.env.example
 .DS_Store
 *.tsbuildinfo
+# Rendered FYP diagrams (regenerate with docs/fyp/render-diagrams.sh)
+/diagrams/

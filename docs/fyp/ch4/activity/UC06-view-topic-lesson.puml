@@ -1,0 +1,50 @@
+@startuml UC06-view-topic-lesson
+!include _style.iuml
+title UC06 View Topic Lesson (extends UC05)
+
+|Learner|
+start
+:Start a topic not yet uncovered,\nor replay its lesson;
+|System|
+:Load the lesson\n(GET /practice/topics/:skillId/intro);
+if (Topic exists?) then (no)
+  :Return 404 "topic not found";
+  stop
+else (yes)
+endif
+if (Lesson loaded?) then (no)
+  :Show "Could not load the lesson.";
+  stop
+else (yes)
+endif
+if (Topic has a lesson?) then (no)
+  :Start the focused session (UC05);
+  stop
+else (yes)
+endif
+:Display the lesson content;
+|Learner|
+switch (Action?)
+case (Finish)
+  :Read to the last card and continue;
+  |System|
+  :Record lesson seen\n(POST .../intro-seen);
+  :Add the topic to the\nlearner's uncovered topics;
+  note right: if this fails, the session\nstill starts (topic stays new)
+case (Skip)
+  |Learner|
+  :Select "Skip";
+  |System|
+  :Record nothing;
+  note right: topic becomes uncovered\nonce it is practised
+case (Close)
+  |Learner|
+  :Select the X;
+  |System|
+  :Leave without recording\nor starting a session;
+  stop
+endswitch
+|System|
+:Start the focused session (UC05);
+stop
+@enduml

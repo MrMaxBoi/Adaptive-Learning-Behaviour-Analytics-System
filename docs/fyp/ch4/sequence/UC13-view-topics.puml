@@ -1,0 +1,42 @@
+@startuml UC13-view-topics
+!include _style.iuml
+title UC13 View Topics and Topic Detail
+
+actor Learner as L
+participant "React Client\n(TopicsPage, TopicDetailPage)" as UI
+participant "Express API" as API
+participant "Practice / Dashboard\nServices" as S
+database "MongoDB Atlas" as DB
+
+L -> UI : open Topics
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /practice/topics, /dashboard/verdicts
+API -> S : listTopics(userId), getVerdicts(userId)
+S -> DB : snapshot, skills, questions, users, attempts
+DB --> S : rows
+S --> API : topics (status, masteryPercent, dueCount)
+API --> UI : 200
+alt request failed
+  UI --> L : "Could not load your topics."
+else
+  UI --> L : topics with not started / weak /\ndeveloping / mastered
+  L -> UI : select a topic
+  UI -> UI : open /progress/topics/:skillId
+  alt skillId not in topics
+    UI --> L : "That topic doesn't exist."
+  else
+    UI -> API : GET /dashboard/items,\n/practice/sessions/active
+    API -> S : getItems(userId), getActiveSession(userId)
+    S -> DB : memories, attempts, questions, sessions
+    DB --> S : rows
+    S --> API : items, active session
+    API --> UI : 200
+    UI --> L : mastery, history and items
+    note right of UI : items fail: "Could not load\nthe items in this topic."
+    opt Practise
+      L -> UI : start the topic
+      ref over L, DB : Start Topic-Focused Session (UC05)\nor resume the open session (UC10)
+    end
+  end
+end
+@enduml

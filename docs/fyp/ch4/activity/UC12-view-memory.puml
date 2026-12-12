@@ -1,0 +1,41 @@
+@startuml UC12-view-memory
+!include _style.iuml
+title UC12 View Memory and Retention
+
+|Learner|
+start
+:Open Memory from Home\nor the navigation;
+|System|
+:Load GET /dashboard/memory,\n/verdicts and /summary;
+if (Data loaded?) then (no)
+  :Show "Could not load your memory page.";
+  stop
+else (yes)
+endif
+if (Any items reviewed?) then (no)
+  :Show "Nothing here yet"\nwith "Start practising →";
+  stop
+else (yes)
+endif
+:Estimate each concept's recall\nfrom its last review and interval;
+:Place each item in Now (due or missed),\nSoon or Strong;
+:Display the Memory verdict and health\nreadout (strong, fading, at risk);
+:Display the item groups;
+:Load GET /dashboard/projection\n(does not block the page);
+if (Projection loaded?) then (yes)
+  :Show "If you stop reviewing":\nsentence, recall at now/1/3/7/14 days\nfor the five weakest items, 50% line;
+else (no)
+  :Leave the card out;
+endif
+if (Enough on-time and late reviews?) then (yes)
+  :Show the on-time vs late comparison;
+else (no)
+endif
+|Learner|
+if (Select an item?) then (yes)
+  |System|
+  :Open the item's card;
+else (no)
+endif
+stop
+@enduml

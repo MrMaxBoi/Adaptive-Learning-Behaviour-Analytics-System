@@ -1,0 +1,66 @@
+@startuml UC19-view-class-overview
+!include _style.iuml
+title UC19 View Class Overview
+
+actor Educator as E
+participant "React Client\n(EducatorPage)" as UI
+participant "Express API\n(educator.routes)" as API
+participant "Educator Service" as ES
+database "MongoDB Atlas" as DB
+
+E -> UI : "Educator" in the navigation
+ref over UI, API : Authenticate request (UC02)
+UI -> UI : read classCode from the profile
+alt no class code
+  UI --> E : "No class is linked to your account\nyet. Ask an admin to set one."
+else
+  UI -> API : GET /educator/classes/:code/overview\n?period=4&segment=all
+  API -> API : requireRole("educator")
+  alt role is not educator
+    API --> UI : 403 "Requires educator role."
+  else
+    API -> DB : users.findById(userId)
+    DB --> API : educator (classCode)
+    API -> ES : getClassOverview(code, myClassCode,\n{ period, segment })
+    alt code differs from the educator's class
+      ES --> API : ForbiddenError
+      API --> UI : 403 "not your class"
+    else
+      ES -> ES : clampPeriod (invalid: 4 weeks),\nsegment (invalid: all)
+      ES -> DB : users.learnersInClass(code)
+      DB --> ES : learners
+      par
+        ES -> DB : attempts since 2 x period
+      else
+        ES -> DB : knowledgecoverage, latest stages
+      else
+        ES -> DB : sessions in window and before
+      else
+        ES -> DB : memories due and health
+      else
+        ES -> DB : question types, skills
+      end
+      DB --> ES : rows
+      ES -> ES : buildClassReview: four pillars,\nthis window vs previous window
+      ES -> ES : pseudonymOf(classCode, userId);\nno names or emails
+      ES --> API : overview
+      API --> UI : 200
+      alt segment empty
+        UI --> E : "No learners match this segment."
+      else
+        UI --> E : four pillar cards, analysis sections,\nper-learner table
+        note right of UI : fewer than five learners:\nfigures marked descriptive only
+      end
+      opt change period or segment
+        E -> UI : 1 week / 4 weeks / Term, or segment
+        UI -> API : GET .../overview?period=&segment=
+        note right of API : same sequence again
+      end
+      opt select a row
+        ref over E, DB : View Learner Detail (UC20)
+      end
+    end
+  end
+end
+UI --> E : [failure] "Could not load class <code>."
+@enduml

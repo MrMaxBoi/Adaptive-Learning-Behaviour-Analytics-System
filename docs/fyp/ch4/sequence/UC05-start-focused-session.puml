@@ -1,0 +1,45 @@
+@startuml UC05-start-focused-session
+!include _style.iuml
+title UC05 Start Topic-Focused Session (includes Build Session Plan)
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+participant "Adaptive Engine" as EN
+database "MongoDB Atlas" as DB
+
+L -> UI : select a topic
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /practice/topics
+API -> PS : listTopics(userId)
+PS -> DB : snapshot, skills, questions, user
+DB --> PS : rows
+PS --> API : topics (status, uncovered, hasIntro)
+API --> UI : 200 topics
+opt topic not uncovered and has a lesson
+  ref over L, DB : View Topic Lesson (UC06)
+end
+UI -> API : POST /practice/sessions\n{ strategy: "adaptive", focusSkillId }
+API -> PS : createSession(userId, "adaptive",\n..., focusSkillId)
+PS -> DB : buildSnapshot, questions.find(), users.findById
+DB --> PS : snapshot, bank, user
+alt no question has this skillId
+  PS --> API : NotFoundError
+  API --> UI : 404 "topic not found"
+else
+  group Build Session Plan (one topic)
+    PS -> PS : scope = { focusSkillId }\nprerequisites waived
+    PS -> EN : buildScopedSession(adaptive, ...,\nscope, unlock = scope)
+    EN --> PS : plan
+    PS -> EN : chooseFormats(plan), determineStage()
+    EN --> PS : formats, stage
+  end
+  PS -> DB : close open sessions;\nsessions.insert({ focusSkillId, plan, ... })
+  DB --> PS : sessionId
+  PS -> DB : questionexposures.recordShown()
+  PS --> API : { sessionId, focusSkillId, questions[] }
+  API --> UI : 201 Created
+  UI --> L : first question of the topic (UC07)
+end
+@enduml

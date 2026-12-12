@@ -1,0 +1,37 @@
+@startuml UC13-view-topics
+!include _style.iuml
+title UC13 View Topics and Topic Detail
+
+|Learner|
+start
+:Open Topics;
+|System|
+:Load GET /practice/topics\nand /dashboard/verdicts;
+if (Data loaded?) then (no)
+  :Show "Could not load your topics.";
+  stop
+else (yes)
+endif
+:Display topics as not started,\nweak, developing or mastered;
+|Learner|
+:Select a topic;
+|System|
+:Open /progress/topics/:skillId;
+:Load the topic's items\n(GET /dashboard/items);
+if (Topic exists?) then (no)
+  :Show "That topic doesn't exist.";
+  stop
+else (yes)
+endif
+if (Topic started?) then (yes)
+  :Show mastery, history and items;
+else (no)
+  :Show no history and\noffer to start the topic;
+endif
+|Learner|
+if (Practise this topic?) then (yes)
+  :Start Topic-Focused Session (UC05);
+else (no)
+endif
+stop
+@enduml

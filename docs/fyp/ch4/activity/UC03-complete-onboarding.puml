@@ -1,0 +1,52 @@
+@startuml UC03-complete-onboarding
+!include _style.iuml
+title UC03 Complete First-Run Onboarding (includes Accept Terms and Privacy Policy)
+
+|Learner|
+start
+|System|
+:Load the account (GET /me);
+if (Account loaded?) then (no)
+  :Show "Could not load your account.";
+  stop
+else (yes)
+endif
+if (Onboarded before, but Terms outdated?) then (yes)
+  :Open /accept-terms\n"Before you continue.";
+  |Learner|
+  :Tick the acceptance box;
+  note right: the button stays disabled\nuntil the box is ticked
+  :Select "Accept and continue →";
+  |System|
+else (no)
+  :Open /welcome, screen 1 of 3\n"You won't decide what to study.";
+  |Learner|
+  switch (Action on the intro?)
+  case (Continue)
+    :View screen 2\n"It remembers for you.";
+  case (Skip the intro)
+    :Jump to the final screen;
+  case (Sign out)
+    :Sign out (UC18);
+    note right: nothing is recorded
+    stop
+  endswitch
+  :View screen 3 "Set your daily goal.";
+  :Choose a daily goal;
+  repeat
+    :Tick the Terms of Service and\nPrivacy Policy box and confirm;
+    |System|
+  repeat while (Box ticked?) is (no: show "Accept the\nTerms...to continue.") not (yes)
+endif
+|System|
+:Send POST /me/onboarding\n(goal, name, acceptTerms);
+if (Server receives acceptTerms = true?) then (no)
+  :Return 400 terms_required;
+  stop
+else (yes)
+endif
+:Record termsAcceptedAt and termsVersion;
+:Record onboardedAt, goal and name;
+:Open Home;
+stop
+@enduml

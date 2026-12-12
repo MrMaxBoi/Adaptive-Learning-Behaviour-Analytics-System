@@ -1,0 +1,20 @@
+@startuml UC18-sign-out
+!include _style.iuml
+title UC18 Sign Out
+
+actor "Registered User" as U
+participant "React Client" as UI
+participant "Clerk\n<<external>>" as CK
+
+alt from any page
+  U -> UI : account menu (UserButton)
+  U -> UI : "Sign out"
+else from the welcome screen (UC03)
+  U -> UI : "Sign out"
+end
+UI -> CK : signOut()
+CK -> CK : end the session
+CK --> UI : signed out
+UI -> UI : redirect to /sign-in\n(set on ClerkProvider)
+UI --> U : sign-in page
+@enduml

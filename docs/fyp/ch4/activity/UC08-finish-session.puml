@@ -1,0 +1,39 @@
+@startuml UC08-finish-session
+!include _style.iuml
+title UC08 Finish Session and View Summary
+
+|Learner|
+start
+:Select "Finish session"\nafter the last question;
+|System|
+:Send POST /practice/sessions/:id/finish;
+if (Session discarded?) then (yes)
+  :Return 409 session_abandoned;
+  stop
+else (no)
+endif
+:Compute answered, correct, accuracy\nand average response time\nfrom the session's attempts;
+if (Summary stored?) then (no)
+  :Show "Could not finish the session.";
+  stop
+else (yes)
+endif
+:Store the end time and summary;
+if (Any answers?) then (no)
+  :Show heading "No answers yet";
+else (yes)
+  :Show "Session complete" with\n"Strong session" or "Progress made"\nand the score;
+  if (Any misses?) then (yes)
+    :List the missed items\n("One to take again." / "N to take again.");
+    :Offer Redo Missed Questions (UC09);
+  else (no)
+  endif
+endif
+|Learner|
+if (Next action?) then (practise again)
+  :Select "Practise again" (UC04);
+else (home)
+  :Return Home (UC11);
+endif
+stop
+@enduml

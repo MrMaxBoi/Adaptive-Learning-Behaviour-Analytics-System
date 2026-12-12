@@ -1,0 +1,32 @@
+@startuml UC05-start-focused-session
+!include _style.iuml
+title UC05 Start Topic-Focused Session (includes Build Session Plan)
+
+|Learner|
+start
+:Select a topic on Practice\nor on the Topics page;
+|System|
+if (Lesson for this topic seen?) then (no)
+  :View Topic Lesson (UC06);
+else (yes)
+endif
+:Send POST /practice/sessions\nwith focusSkillId;
+if (Topic exists?) then (no)
+  :Return 404 "topic not found";
+  stop
+else (yes)
+endif
+partition "Build Session Plan (topic only)" {
+  :Waive the topic's prerequisites;
+  :Load memory and mastery\nfor the topic's items;
+  :Select questions within the topic\nusing the adaptive strategy;
+  :Choose each question's format;
+}
+if (Session stored?) then (no)
+  :Show "Could not start a session.";
+  stop
+else (yes)
+endif
+:Display the first question (UC07);
+stop
+@enduml

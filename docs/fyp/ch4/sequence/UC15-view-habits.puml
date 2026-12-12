@@ -1,0 +1,41 @@
+@startuml UC15-view-habits
+!include _style.iuml
+title UC15 View Learning Habits
+
+actor Learner as L
+participant "React Client\n(HabitsPage)" as UI
+participant "Express API\n(dashboard.routes)" as API
+participant "Habits Service" as HS
+database "MongoDB Atlas" as DB
+
+L -> UI : open Habits
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /dashboard/habits/calendar
+API -> HS : getHabitCalendar(userId, timeZone)
+HS -> DB : attempts.find({ userId }), sessions for user
+DB --> HS : rows
+HS -> HS : active days, streak,\nprogress against daily goal
+HS --> API : calendar
+API --> UI : 200
+alt request failed
+  UI --> L : "Could not load this page."
+else
+  UI --> L : calendar, current streak, goal progress
+  L -> UI : select a day
+  UI -> API : GET /dashboard/habits/day/:date
+  alt date not YYYY-MM-DD
+    API --> UI : 400 "date must be YYYY-MM-DD."
+  else
+    API -> HS : getHabitDay(userId, date, timeZone)
+    HS -> DB : attempts, sessions, questions, skills
+    DB --> HS : rows
+    HS --> API : that day's sessions and topics
+    API --> UI : 200
+    alt nothing that day
+      UI --> L : nothing was practised
+    else
+      UI --> L : sessions and answers for the day
+    end
+  end
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml UC09-redo-missed
+!include _style.iuml
+title UC09 Redo Missed Questions (extends UC08)
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+database "MongoDB Atlas" as DB
+
+L -> UI : "Redo the one you missed →"
+ref over UI, API : Authenticate request (UC02)
+UI -> API : POST /practice/sessions\n{ redoOf: sourceSessionId }
+API -> PS : createSession(..., redoOf)
+PS -> PS : createRedoSession(userId, sourceId)
+PS -> DB : sessions.findById(sourceId)
+DB --> PS : source session
+alt not found
+  PS --> API : 404 "session not found"
+else source.userId differs
+  PS --> API : 403 "not your session"
+else source.abandonedAt set
+  PS --> API : 409 "That session was discarded. Nothing to redo."
+else source.endedAt missing
+  PS --> API : 409 "Finish the session before redoing its misses."
+else source.strategy = "redo"
+  PS --> API : 409 "A redo cannot be redone. Practise again instead."
+else
+  PS -> DB : attempts for the source session
+  DB --> PS : attempts
+  PS -> PS : redoPlan: wrong answers,\nin original order
+  alt no misses
+    PS --> API : 409 "Nothing was missed in that session."
+  else
+    PS -> DB : close open sessions;\nsessions.insert({ strategy: "redo", plan })
+    DB --> PS : sessionId
+    PS --> API : { sessionId, strategy: "redo", questions[] }
+    API --> UI : 201 Created
+    loop each missed question
+      ref over L, DB : Answer Question (UC07)
+    end
+    ref over L, DB : Finish Session (UC08)
+    UI --> L : "Second look complete"
+  end
+end
+API --> UI : error status (if any)
+UI --> L : [failure] "Could not start the redo."
+@enduml

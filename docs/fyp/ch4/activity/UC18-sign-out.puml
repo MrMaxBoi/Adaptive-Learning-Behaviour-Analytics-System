@@ -1,0 +1,18 @@
+@startuml UC18-sign-out
+!include _style.iuml
+title UC18 Sign Out
+
+|User|
+start
+if (Where?) then (any page)
+  :Open the account menu in the top bar;
+  :Select "Sign out";
+else (welcome screen)
+  :Select "Sign out" (UC03);
+endif
+|Clerk|
+:End the session;
+|System|
+:Redirect to /sign-in;
+stop
+@enduml

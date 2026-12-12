@@ -1,0 +1,44 @@
+@startuml UC12-view-memory
+!include _style.iuml
+title UC12 View Memory and Retention
+
+actor Learner as L
+participant "React Client\n(MemoryPage)" as UI
+participant "Express API\n(dashboard.routes)" as API
+participant "Memory Service" as MS
+participant "Dashboard Service" as DS
+database "MongoDB Atlas" as DB
+
+L -> UI : open Memory
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /dashboard/memory, /verdicts, /summary
+API -> MS : getMemoryPage(userId)
+MS -> DB : questions, skills, memories, attempts,\nknowledgecoverage, snapshot
+DB --> MS : rows
+loop each concept
+  MS -> MS : recall = retention(intervalDays,\nlastReviewedAt, now)
+  MS -> MS : group = now (due or missed twice),\nsoon, or strong
+end
+MS -> MS : on-time vs late comparison\n(when enough reviews)
+MS --> API : { items[], health, race? }
+API --> UI : 200 memory page, verdicts, summary
+alt request failed
+  UI --> L : "Could not load your memory page."
+else no items
+  UI --> L : "Nothing here yet" + "Start practising →"
+else
+  UI --> L : Memory verdict, health readout,\nNow / Soon / Strong groups
+  UI -> API : GET /dashboard/projection
+  API -> DS : getProjection(userId)
+  DS -> DB : memories.find({ userId }), questions
+  DB --> DS : rows
+  DS -> DS : five lowest-recall concepts;\nretention at 0, 1, 3, 7, 14 days;\nfirst day below 50%
+  DS --> API : { sentence, days, concepts[] }
+  API --> UI : 200 projection
+  UI --> L : "If you stop reviewing" chart and rows
+  opt select an item
+    L -> UI : item
+    UI --> L : item card (recall, due date, history)
+  end
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml UC04-start-adaptive-session
+!include _style.iuml
+title UC04 Start Adaptive Practice Session (includes Build Session Plan)
+
+|Learner|
+start
+:Open Practice;
+|System|
+if (Any topic uncovered?) then (no)
+  :Show "Nothing to practise yet";
+  :Lock "Start mixed session →"\nand point to a topic lesson;
+  stop
+else (yes)
+endif
+:Show the "Mixed session" card;
+|Learner|
+:Select "Start mixed session →";
+|System|
+:Send POST /practice/sessions;
+if (Server finds an uncovered topic?) then (no)
+  :Return 409 no_topics_uncovered\n"Open a topic lesson first...";
+  stop
+else (yes)
+endif
+if (An unfinished session is open?) then (yes)
+  if (It has answers?) then (yes)
+    :Mark it abandoned\n(answers kept);
+  else (no)
+    :Delete it;
+  endif
+else (no)
+endif
+partition "Build Session Plan" {
+  :Load memory, mastery\nand exposure records;
+  :Determine the learner's stage;
+  :Fill 10 slots from due-review,\nweak-skill and new-content pools\nin the stage's proportions;
+  :Record a reason for each question\n(due_review, weak_skill,\nnew_content, reinforcement);
+  :Choose each question's format\n(multiple choice, listen,\nlook-alike, build, type);
+}
+if (Plan stored?) then (no)
+  :Show "Could not start a session.";
+  stop
+else (yes)
+endif
+:Store the session (strategy "adaptive");
+:Display the first question (UC07);
+stop
+@enduml

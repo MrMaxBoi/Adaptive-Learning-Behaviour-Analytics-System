@@ -1,0 +1,26 @@
+@startuml UC17-export-own-answers
+!include _style.iuml
+title UC17 Export Own Answers (CSV)
+
+|User|
+start
+:Open Profile, section "Your data";
+:Select "Download my answers (CSV)";
+|System|
+:Request GET /export/attempts.csv;
+if (Signed in?) then (no)
+  :Return 401 "Sign in required.";
+  stop
+else (yes)
+endif
+:Read the user's attempts;
+if (Any attempts?) then (yes)
+  :Write one row per attempt;
+else (no)
+  :Write the header row only;
+endif
+:Return the CSV with a file name\nin Content-Disposition;
+|User|
+:Browser saves the file;
+stop
+@enduml

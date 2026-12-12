@@ -1,0 +1,44 @@
+@startuml UC08-finish-session
+!include _style.iuml
+title UC08 Finish Session and View Summary
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+database "MongoDB Atlas" as DB
+
+L -> UI : "Finish session"
+ref over UI, API : Authenticate request (UC02)
+UI -> API : POST /practice/sessions/:id/finish
+API -> PS : finishSession(userId, sessionId)
+PS -> DB : sessions.findById(sessionId)
+DB --> PS : session
+alt not found / not the learner's
+  PS --> API : 404 "session not found" / 403 "not your session"
+  API --> UI : error
+else session.abandonedAt set
+  PS --> API : ConflictError session_abandoned
+  API --> UI : 409
+else
+  PS -> DB : attempts.find({ userId })
+  DB --> PS : attempts
+  PS -> PS : answered, correct, avgResponseMs\nfor this session
+  PS -> DB : sessions.update({ endedAt: now, summary })
+  PS -> DB : questions.find(), skills.find()
+  DB --> PS : labels and names
+  PS -> PS : buildEngineSummary (missed items,\nwhat the engine changed)
+  PS --> API : { answered, correct, avgResponseMs,\nstrategy, engine }
+  API --> UI : 200 summary
+  UI -> UI : clear the resume card
+  alt answered = 0
+    UI --> L : "No answers yet"
+  else
+    UI --> L : "Session complete", score,\n"Strong session" or "Progress made"
+    opt misses exist
+      UI --> L : "N to take again." + redo button (UC09)
+    end
+  end
+end
+UI --> L : [network failure] "Could not finish the session."
+@enduml

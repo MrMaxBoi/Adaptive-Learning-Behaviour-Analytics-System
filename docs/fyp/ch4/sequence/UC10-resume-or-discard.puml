@@ -1,0 +1,61 @@
+@startuml UC10-resume-or-discard
+!include _style.iuml
+title UC10 Resume or Discard Unfinished Session
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+database "MongoDB Atlas" as DB
+
+L -> UI : open Practice
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /practice/sessions/active
+API -> PS : getActiveSession(userId)
+PS -> DB : sessions.findActive(userId, within TTL)
+DB --> PS : open session
+PS -> DB : questions, skills, attempts for user
+DB --> PS : rows
+PS -> PS : answered = planned questions\nwith a first attempt
+alt no open session, or answered = 0
+  PS --> API : { session: null }
+  API --> UI : 200
+  UI --> L : "Mixed session" card (UC04)
+else
+  PS --> API : { sessionId, questions[], index,\nanswered, correct }
+  API --> UI : 200 active session
+  UI --> L : "What to do next" card
+  alt Resume
+    alt index = number of questions
+      L -> UI : "See summary →"
+      ref over L, DB : Finish Session (UC08)
+    else
+      L -> UI : "Resume session →"
+      UI --> L : question at index (UC07)
+    end
+  else Discard
+    L -> UI : discard
+    UI --> L : "Discard this session?"
+    L -> UI : "Discard session"
+    UI -> API : POST /practice/sessions/:id/abandon
+    API -> PS : abandonSession(userId, sessionId)
+    PS -> DB : sessions.findById(sessionId)
+    DB --> PS : session
+    alt session.endedAt set
+      PS --> API : 409 "This session is already finished."
+    else
+      PS -> DB : sessions with attempts?
+      DB --> PS : yes / no
+      alt has answers
+        PS -> DB : sessions.update({ abandonedAt: now })
+      else no answers
+        PS -> DB : sessions.delete(sessionId)
+      end
+      PS --> API : { abandoned: true }
+      API --> UI : 200
+      UI --> L : "Mixed session" card
+    end
+  end
+end
+UI --> L : [failure] "Could not discard the session."
+@enduml

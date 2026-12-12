@@ -1,0 +1,54 @@
+@startuml UC02-sign-in
+!include _style.iuml
+title UC02 Sign In
+
+actor "Registered User" as U
+participant "React Client" as UI
+participant "Clerk\n<<external>>" as CK
+participant "Express API\n(requireAuth)" as API
+database "MongoDB Atlas" as DB
+
+U -> UI : open the system
+UI -> UI : no session: redirect to /sign-in
+UI -> CK : render <SignIn/>
+CK --> U : sign-in form
+loop until credentials are valid
+  alt email and password
+    U -> CK : email address, password
+  else Continue with Google
+    U -> CK : Continue with Google
+  end
+  CK --> U : [invalid] error message
+end
+CK -> CK : start session
+CK --> UI : signed in
+
+group Authenticate request (used by every API call in UC03-UC21)
+  UI -> CK : getToken()
+  CK --> UI : session token (JWT)
+  UI -> API : GET /api/v1/me\nAuthorization: Bearer <token>
+  API -> API : clerkMiddleware() verifies token
+  alt token missing or invalid
+    API --> UI : 401 unauthenticated "Sign in required."
+  else valid
+    opt email or name not in token claims
+      API -> CK : users.getUser(clerkUserId)
+      CK --> API : email, name
+    end
+    API -> DB : users.findOne({ clerkUserId })
+    DB --> API : user
+    API -> API : req.authContext = { userId, role }
+  end
+end
+
+API -> DB : users.findById(userId)
+DB --> API : user
+API --> UI : 200 profile (role, onboardedAt,\ntermsVersion)
+alt not onboarded, or Terms outdated
+  UI -> UI : redirect to /welcome or /accept-terms (UC03)
+else role = educator
+  UI --> U : Home with the "Educator" link
+else role = learner
+  UI --> U : Home
+end
+@enduml

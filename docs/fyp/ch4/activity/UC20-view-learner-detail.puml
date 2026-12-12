@@ -1,0 +1,41 @@
+@startuml UC20-view-learner-detail
+!include _style.iuml
+title UC20 View Learner Detail (extends UC19)
+
+|Educator|
+start
+:Select a row in the learner table;
+|System|
+:Request GET /educator/classes/:code/learners/:pseudonym;
+:Resolve the pseudonym inside\nthe educator's own class;
+if (Learner in this class?) then (no)
+  :Return 404 "learner not in this class";
+  stop
+else (yes)
+endif
+if (Loaded?) then (no)
+  :Show "Could not read <pseudonym>.";
+  stop
+else (yes)
+endif
+:Display the summary sentence\nand the four pillar cards;
+if (Any topics started?) then (no)
+  :Show "No topics started yet.";
+else (yes)
+  :Display the topics list;
+  |Educator|
+  :Expand a topic;
+  |System|
+  if (Wrong answers in this window?) then (yes)
+    :Show the missed questions\nand how often each was missed;
+  else (no)
+    :Show "No wrong answers here\nin this window.";
+  endif
+endif
+:Display memory, accuracy\nand consistency detail;
+|Educator|
+:Select the back link;
+|System|
+:Return to the class overview (UC19);
+stop
+@enduml

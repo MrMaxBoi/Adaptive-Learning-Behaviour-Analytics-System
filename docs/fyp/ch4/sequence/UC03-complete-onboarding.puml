@@ -1,0 +1,42 @@
+@startuml UC03-complete-onboarding
+!include _style.iuml
+title UC03 Complete First-Run Onboarding (includes Accept Terms and Privacy Policy)
+
+actor Learner as L
+participant "React Client\n(OnboardingGate)" as UI
+participant "Express API\n(me.routes)" as API
+database "MongoDB Atlas" as DB
+
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /me
+API -> DB : users.findById(userId)
+DB --> API : user
+API --> UI : 200 profile
+alt account cannot be loaded
+  UI --> L : "Could not load your account."
+else onboarded before, Terms outdated
+  UI --> L : /accept-terms "Before you continue."
+  L -> UI : tick box, "Accept and continue →"
+  UI -> API : POST /me/onboarding\n{ acceptTerms: true }
+else first run
+  UI --> L : /welcome screens 1-3
+  opt Sign out
+    L -> UI : "Sign out" (UC18)
+  end
+  L -> UI : choose daily goal, tick Terms box, confirm
+  UI -> UI : [box not ticked] "Accept the Terms of\nService and Privacy Policy to continue."
+  UI -> API : POST /me/onboarding\n{ dailyGoal, displayName, acceptTerms: true }
+end
+API -> API : validateBody(OnboardingRequest)
+API -> DB : users.findById(userId)
+DB --> API : user (termsAcceptedAt, termsVersion)
+alt current Terms not accepted and acceptTerms missing
+  API --> UI : 400 terms_required
+else
+  API -> DB : users.updateProfile({ onboardedAt: now,\ndailyGoal, displayName,\ntermsAcceptedAt: now,\ntermsVersion: LEGAL_VERSION })
+  DB --> API : updated user
+  API --> UI : 200 profile
+  UI -> UI : cache profile, navigate to /
+  UI --> L : Home (UC11)
+end
+@enduml

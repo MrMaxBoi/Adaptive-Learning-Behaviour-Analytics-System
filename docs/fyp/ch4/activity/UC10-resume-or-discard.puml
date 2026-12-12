@@ -1,0 +1,49 @@
+@startuml UC10-resume-or-discard
+!include _style.iuml
+title UC10 Resume or Discard Unfinished Session
+
+|Learner|
+start
+:Open Practice;
+|System|
+:Check for an open session\n(GET /practice/sessions/active);
+:Show the "What to do next" card;
+|Learner|
+if (Resume or discard?) then (resume)
+  |System|
+  if (All questions answered?) then (yes)
+    :Show "See summary →";
+    :Finish the session (UC08);
+  else (no)
+    :Show "Resume session →";
+    |Learner|
+    :Select "Resume session →";
+    |System|
+    :Display the first unanswered\nquestion (UC07);
+  endif
+else (discard)
+  |System|
+  :Ask "Discard this session?";
+  |Learner|
+  :Confirm "Discard session";
+  |System|
+  :Send POST .../abandon;
+  if (Session already finished?) then (yes)
+    :Return 409 "This session\nis already finished.";
+    stop
+  else (no)
+  endif
+  if (Session has answers?) then (yes)
+    :Mark it abandoned\n(answers kept as mastery data);
+  else (no)
+    :Delete the session;
+  endif
+  if (Request succeeded?) then (no)
+    :Show "Could not discard the session.";
+    stop
+  else (yes)
+  endif
+  :Show the "Mixed session" card (UC04);
+endif
+stop
+@enduml

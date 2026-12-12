@@ -1,0 +1,39 @@
+@startuml UC16-manage-profile
+!include _style.iuml
+title UC16 Manage Profile
+
+actor "Registered User" as U
+participant "React Client\n(ProfilePage)" as UI
+participant "Express API\n(me.routes)" as API
+database "MongoDB Atlas" as DB
+
+U -> UI : open Profile
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /me
+API -> DB : users.findById(userId)
+DB --> API : user
+API --> UI : 200 profile
+UI --> U : "Your profile" with display name
+alt Edit name
+  U -> UI : new name, "Save changes"
+  UI -> API : PATCH /me { displayName }
+  API -> API : validateBody(UpdateProfileRequest)
+  alt name longer than 80 characters
+    API --> UI : 400 validation_error
+  else body has classCode and role = educator
+    API --> UI : 403 "educators cannot change\ntheir class code here"
+  else
+    API -> DB : users.updateProfile(userId, patch)
+    DB --> API : updated user
+    API --> UI : 200 profile
+    UI --> U : saved
+  end
+  UI --> U : [failure] "Could not save."
+else Replay intro (learner)
+  U -> UI : replay intro
+  UI --> U : welcome tour (UC03),\nTerms not asked again
+else Terms or Privacy
+  U -> UI : open /terms or /privacy
+  UI --> U : legal page
+end
+@enduml

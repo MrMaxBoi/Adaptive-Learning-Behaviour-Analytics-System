@@ -1,0 +1,53 @@
+@startuml UC07-answer-question
+!include _style.iuml
+title UC07 Answer Question (includes Update Memory and Mastery)
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+participant "Engine\n(grading, SM-2, BKT)" as EN
+database "MongoDB Atlas" as DB
+
+UI -> UI : render question, start timer
+L -> UI : select or type an answer
+UI -> UI : responseTimeMs = now - shownAt
+ref over UI, API : Authenticate request (UC02)
+UI -> API : POST /practice/sessions/:id/answers\n{ questionId, selectedOption, responseTimeMs }
+API -> API : validateBody(SubmitAnswerRequest)
+API -> PS : submitAnswer(userId, sessionId, ...)
+PS -> DB : questions.findById, sessions.findById
+DB --> PS : question, session
+alt session not found
+  PS --> API : 404 "session not found"
+else session.userId differs
+  PS --> API : 403 "not your session"
+else session.abandonedAt set
+  PS --> API : 409 session_abandoned
+else question not found
+  PS --> API : 404 "question not found"
+else valid
+  PS -> EN : check answer (typed: matchesTyped\nwith accepted variants)
+  EN --> PS : correct
+  PS -> EN : gradeAnswer(correct, responseTimeMs,\nformat fast/slow thresholds)
+  EN --> PS : quality 0-5
+  group Update Memory and Mastery
+    PS -> DB : memories.findOne(userId, conceptId)
+    DB --> PS : memory or none
+    PS -> EN : updateMemory(prior, quality) [SM-2]
+    EN --> PS : repetitions, easeFactor,\nintervalDays, dueAt
+    PS -> DB : memories.upsert(next memory)
+    PS -> DB : skills.findById, knowledgecoverage.findOne
+    DB --> PS : BKT parameters, prior pMastery
+    PS -> EN : updateMastery(prior, correct, bkt) [BKT]\nmasteryStatus(pMastery, attempts)
+    EN --> PS : pMastery, status
+    PS -> DB : knowledgecoverage.upsert({ pMastery,\nstatus, attempts, correct, history })
+  end
+  PS -> DB : attempts.insert({ selected, correct,\nresponseTimeMs, quality, reason, answeredAt })
+  PS --> API : { correct, correctAnswer, explanation,\nclose?, adapted: { gapBefore, gapAfter, dueAt } }
+  API --> UI : 200
+  UI --> L : feedback and next review date
+end
+API --> UI : error status (if any)
+UI --> L : [network failure] "Could not submit your answer."
+@enduml

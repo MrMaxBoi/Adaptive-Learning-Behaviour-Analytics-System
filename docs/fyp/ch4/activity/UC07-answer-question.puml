@@ -1,0 +1,62 @@
+@startuml UC07-answer-question
+!include _style.iuml
+title UC07 Answer Question (includes Update Memory and Mastery)
+
+|Learner|
+|System|
+start
+:Display the question;
+:Start timing from render;
+|Learner|
+if (Answer or leave?) then (leave)
+  |System|
+  :Ask "Leave this session?";
+  :Keep the session open for UC10;
+  stop
+else (answer)
+  |Learner|
+  :Select or type an answer;
+endif
+|System|
+:Send answer and response time\n(POST /practice/sessions/:id/answers);
+if (Session and question found?) then (no)
+  :Return 404 "session not found"\nor "question not found";
+  stop
+else (yes)
+endif
+if (Session belongs to the learner?) then (no)
+  :Return 403 "not your session";
+  stop
+else (yes)
+endif
+if (Session discarded?) then (yes)
+  :Return 409 session_abandoned\n"This session was discarded...";
+  stop
+else (no)
+endif
+:Check the answer\n(typed: accept spelling variants);
+:Grade quality from correctness and\nresponse time against the format's\nfast and slow thresholds;
+partition "Update Memory and Mastery" {
+  :Update the concept's memory record\nwith SM-2 (repetitions, ease,\ninterval, due date);
+  :Update the skill's mastery with BKT;
+  :Reclassify the skill\n(not started, weak, developing, mastered);
+}
+:Store the attempt with the\nselection reason from the plan;
+if (Stored?) then (no)
+  :Show "Could not submit your answer.";
+  stop
+else (yes)
+endif
+:Show correct or wrong, the correct\nanswer, the explanation and the\nnext review date;
+if (Typed answer wrong but close?) then (yes)
+  :Mark the feedback as close;
+else (no)
+endif
+if (Last question?) then (yes)
+  :Show "Finish session" (UC08);
+else (no)
+  |Learner|
+  :Select "Next question →";
+endif
+stop
+@enduml

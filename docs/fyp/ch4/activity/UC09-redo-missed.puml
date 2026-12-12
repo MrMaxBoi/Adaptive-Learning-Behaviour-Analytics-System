@@ -1,0 +1,45 @@
+@startuml UC09-redo-missed
+!include _style.iuml
+title UC09 Redo Missed Questions (extends UC08)
+
+|Learner|
+start
+:Select "Redo the one you missed →"\non the summary;
+|System|
+:Send POST /practice/sessions\nwith the source session;
+if (Source session is the learner's?) then (no)
+  :Return 403 "not your session";
+  stop
+else (yes)
+endif
+if (Source session finished?) then (no)
+  :Return 409 "Finish the session\nbefore redoing its misses.";
+  stop
+else (yes)
+endif
+if (Source session discarded?) then (yes)
+  :Return 409 "That session was\ndiscarded. Nothing to redo.";
+  stop
+else (no)
+endif
+if (Source session is a redo?) then (yes)
+  :Return 409 "A redo cannot be\nredone. Practise again instead.";
+  stop
+else (no)
+endif
+if (Any misses?) then (no)
+  :Return 409 "Nothing was missed\nin that session.";
+  stop
+else (yes)
+endif
+:Create a session with strategy "redo"\nholding the misses in original order;
+:Display the first missed question;
+|Learner|
+repeat
+  :Answer the question (UC07);
+  |System|
+repeat while (More missed questions?) is (yes) not (no)
+:Finish the redo (UC08);
+:Show "Second look complete";
+stop
+@enduml

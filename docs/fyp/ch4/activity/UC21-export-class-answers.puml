@@ -1,0 +1,25 @@
+@startuml UC21-export-class-answers
+!include _style.iuml
+title UC21 Export Class Answers (CSV)
+
+|Educator|
+start
+:On the class overview, select\n"Download class answers (CSV)";
+|System|
+:Request GET /export/classes/:code/attempts.csv;
+if (Role is educator?) then (no)
+  :Return 403 "Requires educator role.";
+  stop
+else (yes)
+endif
+if (Code matches the educator's class?) then (no)
+  :Return 403 "not your class";
+  stop
+else (yes)
+endif
+:Read the class's attempts;
+:Return the CSV named after the class;
+|Educator|
+:Browser saves the file;
+stop
+@enduml

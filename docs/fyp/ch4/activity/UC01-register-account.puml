@@ -1,0 +1,36 @@
+@startuml UC01-register-account
+!include _style.iuml
+title UC01 Register Account
+
+|Visitor|
+start
+:Open the sign-up page (/sign-up);
+|System|
+:Display the Clerk sign-up form;
+|Visitor|
+if (Sign-up method?) then (Google)
+  :Select "Continue with Google";
+  |Clerk|
+  :Authenticate with Google;
+else (email)
+  |Visitor|
+  repeat
+    :Enter email address and password;
+    |Clerk|
+    :Check email and password;
+  repeat while (Email already registered\nor password too weak?) is (yes: show error) not (no)
+  |Visitor|
+  repeat
+    :Enter the one-time code sent by email;
+    |Clerk|
+    :Verify the code;
+  repeat while (Code correct?) is (no: show error,\noffer new code) not (yes)
+endif
+|Clerk|
+:Create the account and start a session;
+|System|
+:Receive the first authenticated request;
+:Create user record with role "learner";
+:Redirect to onboarding (UC03);
+stop
+@enduml

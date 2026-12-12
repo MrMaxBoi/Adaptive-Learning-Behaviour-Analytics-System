@@ -1,0 +1,56 @@
+@startuml UC04-start-adaptive-session
+!include _style.iuml
+title UC04 Start Adaptive Practice Session (includes Build Session Plan)
+
+actor Learner as L
+participant "React Client\n(PracticePage)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+participant "Adaptive Engine\n(strategy, formats, stage)" as EN
+database "MongoDB Atlas" as DB
+
+L -> UI : "Start mixed session →"
+ref over UI, API : Authenticate request (UC02)
+UI -> API : POST /practice/sessions\n{ strategy: "adaptive" }
+API -> API : validateBody(CreateSessionRequest)
+API -> PS : createSession(userId, "adaptive", now, seed)
+par
+  PS -> DB : buildSnapshot: skills, memories,\nknowledgecoverage, attempts count,\nlast 2 sessions, questionexposures
+  DB --> PS : learner snapshot
+else
+  PS -> DB : questions.find()
+  DB --> PS : question bank
+else
+  PS -> DB : users.findById(userId)
+  DB --> PS : user (uncoveredSkillIds)
+end
+PS -> PS : scope = uncovered topics
+alt no topic uncovered
+  PS --> API : ConflictError no_topics_uncovered
+  API --> UI : 409 "Open a topic lesson first..."
+  UI --> L : mixed session stays locked
+else
+  group Build Session Plan
+    PS -> EN : buildScopedSession(adaptive, snapshot,\nbank, SESSION_SIZE = 10)
+    EN -> EN : fill slots from due-review, weak-skill\nand new-content pools by stage
+    EN --> PS : plan (questionId + reason per slot)
+    PS -> EN : chooseFormats(plan, memories)
+    EN --> PS : plan with a format per question
+    PS -> EN : determineStage(snapshot)
+    EN --> PS : stage
+  end
+  PS -> DB : sessions.find(open for user)
+  DB --> PS : open sessions
+  opt an open session exists
+    PS -> DB : no answers: sessions.delete\nhas answers: sessions.update({ abandonedAt })
+  end
+  PS -> DB : sessions.insert({ strategy, stage, plan, startedAt })
+  DB --> PS : sessionId
+  PS -> DB : questionexposures.recordShown() x 10
+  PS -> DB : memories, attempts, knowledgecoverage\n(reason-chip context)
+  DB --> PS : context rows
+  PS --> API : { sessionId, questions[] }
+  API --> UI : 201 Created
+  UI --> L : first question (UC07)
+end
+@enduml

@@ -1,0 +1,61 @@
+@startuml UC19-view-class-overview
+!include _style.iuml
+title UC19 View Class Overview
+
+|Educator|
+start
+:Select "Educator" in the navigation;
+|System|
+if (Class code assigned?) then (no)
+  :Show "No class is linked to your\naccount yet. Ask an admin to set one.";
+  stop
+else (yes)
+endif
+:Request GET /educator/classes/:code/overview\n(default 4 weeks, Everyone);
+if (Role is educator?) then (no)
+  :Return 403 "Requires educator role.";
+  stop
+else (yes)
+endif
+if (Code is the educator's class?) then (no)
+  :Return 403 "not your class";
+  stop
+else (yes)
+endif
+if (Period and segment valid?) then (no)
+  :Fall back to 4 weeks and Everyone;
+else (yes)
+endif
+:Aggregate attempts, memory and mastery\nin this window and the previous one;
+:Replace names and emails with pseudonyms;
+if (Loaded?) then (no)
+  :Show "Could not load class <code>.";
+  stop
+else (yes)
+endif
+if (Learners in segment?) then (none)
+  :Show "No learners match this segment.";
+else (some)
+  if (Fewer than five?) then (yes)
+    :Mark figures as descriptive only;
+  else (no)
+  endif
+  :Display the four pillar cards\nwith status and denominator;
+  :Display the analysis sections\nand the per-learner table;
+endif
+|Educator|
+switch (Next action?)
+case (Select a card)
+  :Jump to that analysis section;
+case (Change period or segment)
+  :Choose 1 week, 4 weeks or Term,\nor a learner segment;
+  |System|
+  :Reload every section with the new\nfilters (same checks as above);
+  |Educator|
+  :Review the reloaded overview;
+case (Select a learner row)
+  |Educator|
+  :View Learner Detail (UC20);
+endswitch
+stop
+@enduml

@@ -1,0 +1,26 @@
+@startuml UC17-export-own-answers
+!include _style.iuml
+title UC17 Export Own Answers (CSV)
+
+actor "Registered User" as U
+participant "React Client\n(ProfilePage)" as UI
+participant "Express API\n(export.routes)" as API
+participant "Export Service" as ES
+database "MongoDB Atlas" as DB
+
+U -> UI : "Download my answers (CSV)"
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /export/attempts.csv\n(fetch with Bearer token)
+alt not signed in
+  API --> UI : 401 "Sign in required."
+else
+  API -> ES : exportMyAttempts(userId)
+  ES -> DB : attempts.forUsersExport([userId]),\nsessions.byIdsForExport
+  DB --> ES : rows
+  ES -> ES : header row + one row per attempt
+  ES --> API : CSV text
+  API --> UI : 200 text/csv\nContent-Disposition: my-attempts-<date>.csv
+  UI -> UI : save the blob under that file name
+  UI --> U : file downloaded
+end
+@enduml

@@ -1,0 +1,57 @@
+@startuml UC11-view-home-dashboard
+!include _style.iuml
+title UC11 View Home Dashboard (includes Generate AI Learning Insight)
+
+actor Learner as L
+participant "React Client\n(HomePage)" as UI
+participant "Express API\n(dashboard.routes)" as API
+participant "Dashboard Services\n(verdict, today, coach)" as DS
+participant "AI Insight Service" as AIS
+database "MongoDB Atlas" as DB
+participant "OpenRouter\n<<external>>" as OR
+
+L -> UI : open Home
+ref over UI, API : Authenticate request (UC02)
+par main page (never waits for the AI)
+  UI -> API : GET /me, /dashboard/verdicts, /summary,\n/today, /coach, /accuracy, /practice/topics
+  API -> DS : getVerdicts, getSummary, getTodayPlan,\ngetCoachNote, getAccuracyDiagnosis, listTopics
+  DS -> DB : attempts, sessions, memories,\nknowledgecoverage, questions, skills, users
+  DB --> DS : rows
+  DS -> DB : coachnotes.forDay(userId, today)
+  DB --> DS : note or none
+  opt no note today
+    DS -> DS : buildCoachNote (rule-based)
+    DS -> DB : coachnotes.upsert(note)
+  end
+  DS --> API : verdicts, summary, plan, note, accuracy, topics
+  API --> UI : 200 x 7
+  UI --> L : four pillar cards, today's plan, coach note
+else insight
+  group Generate AI Learning Insight
+    UI -> API : GET /dashboard/insight
+    API -> DS : getSummary, getVerdicts
+    DS --> API : summary, verdicts
+    API -> API : focus = verdicts with status\n"act" or "watch"
+    API -> AIS : getInsight(userId, summary, focus)
+    alt cached for this learner today
+      AIS --> API : cached insight
+    else
+      AIS -> AIS : buildInsightInput, templateInsight
+      opt OPENROUTER_API_KEY set and answeredTotal > 0
+        AIS -> OR : POST /api/v1/chat/completions
+        alt usable reply
+          OR --> AIS : sentences
+          AIS -> AIS : source = "ai", cache for the day
+        else error, timeout or unusable text
+          OR --> AIS : failure
+          AIS -> AIS : keep template, do not cache
+        end
+      end
+      AIS --> API : { sentences, source }
+    end
+    API --> UI : 200 insight
+    UI --> L : insight panel
+  end
+end
+UI --> L : [main data fails] "Could not load your home."
+@enduml

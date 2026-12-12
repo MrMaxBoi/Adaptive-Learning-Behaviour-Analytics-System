@@ -1,0 +1,30 @@
+@startuml UC14-view-accuracy
+!include _style.iuml
+title UC14 View Accuracy
+
+|Learner|
+start
+:Open Accuracy;
+|System|
+:Load GET /dashboard/accuracy;
+if (Data loaded?) then (no)
+  :Show "Could not load this page.";
+  stop
+else (yes)
+endif
+if (Any answers?) then (no)
+  :Show the empty state;
+  stop
+else (yes)
+endif
+:Display the accuracy trend chart;
+:Display the weakest skills and formats;
+:Display response-time figures,\neach with a plain-language sentence;
+|Learner|
+if (Select a skill?) then (yes)
+  |System|
+  :Open the topic detail (UC13);
+else (no)
+endif
+stop
+@enduml

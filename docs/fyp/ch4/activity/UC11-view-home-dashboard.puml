@@ -1,0 +1,48 @@
+@startuml UC11-view-home-dashboard
+!include _style.iuml
+title UC11 View Home Dashboard (includes Generate AI Learning Insight)
+
+|Learner|
+start
+:Open Home;
+|System|
+fork
+  :Load profile, verdicts, summary,\ntoday's plan, coach note,\naccuracy and topics;
+  if (Loaded?) then (no)
+    :Show "Could not load your home.";
+    stop
+  else (yes)
+  endif
+  :Display Memory, Topics, Accuracy\nand Consistency cards with status words;
+  :Display today's plan and the coach note;
+fork again
+  partition "Generate AI Learning Insight" {
+    :Request GET /dashboard/insight;
+    if (Insight cached for today?) then (yes)
+      :Use the cached insight;
+    else (no)
+      :Build a summary of recent behaviour\nand the pillars needing attention;
+      if (AI key set and learner\nhas any answers?) then (no)
+        :Use the template insight;
+      else (yes)
+        |AI Service|
+        :Write a short insight;
+        |System|
+        if (Text usable?) then (yes)
+          :Use the AI insight;
+        else (no: or service failed)
+          :Use the template insight;
+          note right: not cached, so the\nAI is retried next visit
+        endif
+      endif
+    endif
+    :Display the insight;
+  }
+end fork
+|Learner|
+if (Open a card?) then (yes)
+  :Go to its progress page (UC12-UC15);
+else (no)
+endif
+stop
+@enduml

@@ -1,0 +1,31 @@
+@startuml UC15-view-habits
+!include _style.iuml
+title UC15 View Learning Habits
+
+|Learner|
+start
+:Open Habits;
+|System|
+:Load the calendar\n(GET /dashboard/habits/calendar);
+if (Loaded?) then (no)
+  :Show "Could not load this page.";
+  stop
+else (yes)
+endif
+:Display active days, current streak\nand progress against the daily goal;
+|Learner|
+:Select a day;
+|System|
+:Load the day\n(GET /dashboard/habits/day/:date);
+if (Date is YYYY-MM-DD?) then (no)
+  :Return 400 "date must be YYYY-MM-DD.";
+  stop
+else (yes)
+endif
+if (Activity on that day?) then (yes)
+  :Show the day's sessions and answers;
+else (no)
+  :Show that nothing was practised;
+endif
+stop
+@enduml

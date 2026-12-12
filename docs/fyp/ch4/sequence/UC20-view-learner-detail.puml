@@ -1,0 +1,43 @@
+@startuml UC20-view-learner-detail
+!include _style.iuml
+title UC20 View Learner Detail (extends UC19)
+
+actor Educator as E
+participant "React Client\n(EducatorPage)" as UI
+participant "Express API\n(educator.routes)" as API
+participant "Educator Service" as ES
+database "MongoDB Atlas" as DB
+
+E -> UI : select a learner row
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /educator/classes/:code/learners/:pseudonym\n?period=
+API -> API : requireRole("educator")
+API -> DB : users.findById(userId)
+DB --> API : educator (classCode)
+API -> ES : getClassLearner(code, myClassCode,\npseudonym, { period })
+alt code differs from the educator's class
+  ES --> API : 403 "not your class"
+else
+  ES -> DB : users.learnersInClass(code)
+  DB --> ES : learners
+  ES -> ES : find learner where\npseudonymOf(code, id) = pseudonym
+  alt no match
+    ES --> API : NotFoundError
+    API --> UI : 404 "learner not in this class"
+  else
+    ES -> DB : that learner's attempts, knowledgecoverage,\nmemories, stages, sessions, skills
+    DB --> ES : rows
+    ES -> ES : summary sentence, four pillars,\ntopics with missed prompts
+    ES --> API : learner detail (pseudonym only)
+    API --> UI : 200
+    UI --> E : summary, four cards, topics,\nmemory / accuracy / consistency detail
+    opt expand a topic
+      E -> UI : topic
+      UI --> E : missed questions and counts,\nor "No wrong answers here in this window."
+    end
+    E -> UI : back link
+    UI --> E : class overview (UC19)
+  end
+end
+UI --> E : [failure] "Could not read <pseudonym>."
+@enduml

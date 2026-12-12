@@ -1,0 +1,36 @@
+@startuml UC21-export-class-answers
+!include _style.iuml
+title UC21 Export Class Answers (CSV)
+
+actor Educator as E
+participant "React Client\n(EducatorPage)" as UI
+participant "Express API\n(export.routes)" as API
+participant "Export Service" as ES
+database "MongoDB Atlas" as DB
+
+E -> UI : "Download class answers (CSV)"
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /export/classes/:code/attempts.csv\n(fetch with Bearer token)
+API -> API : requireRole("educator")
+alt role is not educator
+  API --> UI : 403 "Requires educator role."
+else
+  API -> DB : users.findById(userId)
+  DB --> API : educator (classCode)
+  API -> ES : exportClassAttempts(code, myClassCode)
+  alt code differs from the educator's class
+    ES --> API : ForbiddenError
+    API --> UI : 403 "not your class"
+  else
+    ES -> DB : users.learnersInClass(code)
+    DB --> ES : learners
+    ES -> DB : attempts.forUsersExport(learnerIds),\nsessions.byIdsForExport
+    DB --> ES : rows
+    ES -> ES : CSV with anonymised learner labels\nin shuffled order
+    ES --> API : { code, csv }
+    API --> UI : 200 text/csv\nContent-Disposition: class-<CODE>-attempts-<date>.csv\nAccess-Control-Expose-Headers: Content-Disposition
+    UI -> UI : save the blob under that file name
+    UI --> E : file downloaded
+  end
+end
+@enduml

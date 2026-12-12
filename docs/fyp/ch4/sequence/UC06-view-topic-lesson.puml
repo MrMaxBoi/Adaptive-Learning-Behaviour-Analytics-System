@@ -1,0 +1,45 @@
+@startuml UC06-view-topic-lesson
+!include _style.iuml
+title UC06 View Topic Lesson (extends UC05)
+
+actor Learner as L
+participant "React Client\n(IntroLesson)" as UI
+participant "Express API\n(practice.routes)" as API
+participant "Practice Service" as PS
+database "MongoDB Atlas" as DB
+
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /practice/topics/:skillId/intro
+API -> PS : getIntro(skillId)
+PS -> DB : skills.findById(skillId)
+DB --> PS : skill
+alt skill not found
+  PS --> API : NotFoundError
+  API --> UI : 404 "topic not found"
+else skill has no lesson
+  PS --> API : { intro: null }
+  API --> UI : 200
+  UI -> UI : start the focused session (UC05)
+else
+  PS --> API : { name, intro }
+  API --> UI : 200 lesson
+  UI --> L : lesson cards
+  alt Finish
+    L -> UI : continue past the last card
+    UI -> API : POST /practice/topics/:skillId/intro-seen
+    API -> PS : markIntroSeen(userId, skillId)
+    PS -> DB : users.update($addToSet\nuncoveredSkillIds: skillId)
+    DB --> PS : user
+    PS --> API : { uncoveredCount }
+    API --> UI : 200
+    note right of UI : a failure here is ignored;\nthe session still starts
+    UI -> UI : start the focused session (UC05)
+  else Skip
+    L -> UI : "Skip"
+    UI -> UI : start the focused session (UC05)\nnothing recorded
+  else Close (X)
+    L -> UI : X
+    UI --> L : back to Practice, nothing recorded
+  end
+end
+@enduml

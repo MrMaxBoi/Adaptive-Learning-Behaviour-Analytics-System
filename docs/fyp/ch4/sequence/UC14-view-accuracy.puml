@@ -1,0 +1,33 @@
+@startuml UC14-view-accuracy
+!include _style.iuml
+title UC14 View Accuracy
+
+actor Learner as L
+participant "React Client\n(AccuracyPage)" as UI
+participant "Express API\n(dashboard.routes)" as API
+participant "Accuracy Service" as AS
+database "MongoDB Atlas" as DB
+
+L -> UI : open Accuracy
+ref over UI, API : Authenticate request (UC02)
+UI -> API : GET /dashboard/accuracy
+API -> AS : getAccuracyDiagnosis(userId)
+AS -> DB : attempts.find({ userId }), questions, skills
+DB --> AS : rows
+AS -> DB : sessions.byIds(sessions in attempts)
+DB --> AS : sessions
+AS -> AS : accuracy over time, weakest skills\nand formats, response times
+AS --> API : diagnosis
+API --> UI : 200
+alt request failed
+  UI --> L : "Could not load this page."
+else no answers
+  UI --> L : empty state
+else
+  UI --> L : trend chart, weakest skills,\nresponse-time figures with sentences
+  opt select a skill
+    L -> UI : skill
+    UI --> L : topic detail (UC13)
+  end
+end
+@enduml

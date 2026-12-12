@@ -1,0 +1,12 @@
+' Shared style for the Chapter 4 sequence diagrams: black on white, print-safe.
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 12
+skinparam SequenceGroupBodyBackgroundColor transparent
+hide footbox
+autonumber

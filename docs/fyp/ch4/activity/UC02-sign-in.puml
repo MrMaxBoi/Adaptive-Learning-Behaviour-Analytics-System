@@ -1,0 +1,36 @@
+@startuml UC02-sign-in
+!include _style.iuml
+title UC02 Sign In
+
+|User|
+start
+:Open the system;
+|System|
+:Redirect to /sign-in;
+:Display the Clerk sign-in form;
+|User|
+repeat
+  if (Sign-in method?) then (Google)
+    :Select "Continue with Google";
+  else (email)
+    :Enter email address and password;
+  endif
+  |Clerk|
+  :Validate the credentials;
+repeat while (Credentials valid?) is (no: show error) not (yes)
+:Start the session;
+|System|
+:Load the profile (GET /me);
+if (Onboarded and current Terms accepted?) then (no)
+  :Redirect to onboarding\nor Terms acceptance (UC03);
+  stop
+else (yes)
+endif
+if (Role is educator?) then (yes)
+  :Show navigation with the "Educator" link;
+else (no)
+  :Show learner navigation;
+endif
+:Open Home;
+stop
+@enduml

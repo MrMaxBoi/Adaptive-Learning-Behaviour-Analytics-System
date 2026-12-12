@@ -1,0 +1,45 @@
+@startuml UC01-register-account
+!include _style.iuml
+title UC01 Register Account
+
+actor Visitor as U
+participant "React Client" as UI
+participant "Clerk\n<<external>>" as CK
+participant "Express API\n(requireAuth)" as API
+database "MongoDB Atlas" as DB
+
+U -> UI : open /sign-up
+UI -> CK : render <SignUp/>
+CK --> U : sign-up form
+alt email and password
+  loop until accepted
+    U -> CK : email address, password
+    CK --> U : [taken or weak] error message
+  end
+  CK -> U : email a one-time code
+  loop until correct
+    U -> CK : one-time code
+    CK --> U : [wrong] error, offer a new code
+  end
+else Continue with Google
+  U -> CK : Continue with Google
+  CK -> CK : OAuth with Google
+end
+CK -> CK : create account, start session
+CK --> UI : signed in
+UI -> CK : getToken()
+CK --> UI : session token (JWT)
+UI -> API : GET /api/v1/me\nAuthorization: Bearer <token>
+API -> API : clerkMiddleware() verifies token
+opt email or name not in token claims
+  API -> CK : users.getUser(clerkUserId)
+  CK --> API : email, first and last name
+end
+API -> DB : users.findOne({ clerkUserId })
+DB --> API : null (first sign-in)
+API -> DB : users.insert({ role: "learner",\nclassCode: null, dailyGoal: null })
+DB --> API : new user
+API --> UI : 200 profile (onboardedAt: null)
+UI -> UI : redirect to /welcome (UC03)
+UI --> U : onboarding screen 1
+@enduml

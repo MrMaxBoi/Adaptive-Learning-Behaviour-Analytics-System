@@ -1,0 +1,43 @@
+@startuml UC16-manage-profile
+!include _style.iuml
+title UC16 Manage Profile
+
+|User|
+start
+:Open Profile ("Your profile");
+|System|
+:Display the current display name;
+|User|
+switch (Action?)
+case (Edit name)
+  :Edit the display name;
+  :Select "Save changes";
+  |System|
+  :Send PATCH /me;
+  if (Name 80 characters or fewer?) then (no)
+    :Return a validation error;
+    stop
+  else (yes)
+  endif
+  if (Educator changing class code?) then (yes)
+    :Return 403 "educators cannot\nchange their class code here";
+    stop
+  else (no)
+  endif
+  if (Saved?) then (no)
+    :Show "Could not save.";
+    stop
+  else (yes)
+  endif
+  :Show that the change was saved;
+case (Replay intro)
+  |User|
+  :Replay the welcome tour (learners only);
+  |System|
+  :Show the tour without\nasking for Terms again;
+case (Open Terms or Privacy)
+  |User|
+  :Open the Terms of Service\nor Privacy Policy;
+endswitch
+stop
+@enduml

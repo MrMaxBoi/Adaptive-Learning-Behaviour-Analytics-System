@@ -1,0 +1,119 @@
+@startuml use-case-diagram
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+
+' Left-hand actors (initiators)
+actor "Registered User" as U
+actor "Learner" as L
+actor "Educator" as E
+L -|> U
+E -|> U
+
+rectangle "Adaptive Learning Behaviour Analytics System" {
+
+  package "Account" {
+    usecase "UC01 Register Account" as UC01
+    usecase "UC02 Sign In" as UC02
+    usecase "UC16 Manage Profile" as UC16
+    usecase "UC17 Export Own Answers (CSV)" as UC17
+    usecase "UC18 Sign Out" as UC18
+    usecase "UC03 Complete First-Run\nOnboarding" as UC03
+    usecase "Accept Terms and\nPrivacy Policy" as INC_TERMS
+  }
+
+  package "Practice" {
+    usecase "UC04 Start Adaptive\nPractice Session" as UC04
+    usecase "UC05 Start Topic-Focused\nSession" as UC05
+    usecase "UC06 View Topic Lesson" as UC06
+    usecase "UC07 Answer Question" as UC07
+    usecase "UC08 Finish Session and\nView Summary" as UC08
+    usecase "UC09 Redo Missed Questions" as UC09
+    usecase "UC10 Resume or Discard\nUnfinished Session" as UC10
+    usecase "Build Session Plan" as INC_PLAN
+    usecase "Update Memory and\nMastery (SM-2 + BKT)" as INC_MODEL
+  }
+
+  package "Learner Analytics" {
+    usecase "UC11 View Home Dashboard" as UC11
+    usecase "UC12 View Memory\nand Retention" as UC12
+    usecase "UC13 View Topics and\nTopic Detail" as UC13
+    usecase "UC14 View Accuracy" as UC14
+    usecase "UC15 View Learning Habits" as UC15
+    usecase "Generate AI Learning\nInsight" as INC_AI
+  }
+
+  package "Educator Analytics" {
+    usecase "UC19 View Class Overview" as UC19
+    usecase "UC20 View Learner Detail" as UC20
+    usecase "UC21 Export Class\nAnswers (CSV)" as UC21
+  }
+
+  package "Administration (command line)" {
+    usecase "UC22 Seed Question Bank\nand Topics" as UC22
+    usecase "UC23 Assign Educator\nRole and Class" as UC23
+    usecase "UC24 Generate Demo Class" as UC24
+    usecase "UC25 Run Adaptive vs\nStatic Simulation" as UC25
+    usecase "UC26 Back Up, Restore or\nDelete Learner Data" as UC26
+  }
+}
+
+' Right-hand actors (administrator and external systems)
+actor "System\nAdministrator" as A
+actor "Clerk\n(Authentication)" as CLERK <<external>>
+actor "AI Service\n(OpenRouter)" as AI <<external>>
+
+' ---- Registered User (both roles) ----
+U -- UC01
+U -- UC02
+U -- UC16
+U -- UC17
+U -- UC18
+
+' ---- Learner ----
+L -- UC03
+L -- UC04
+L -- UC05
+L -- UC07
+L -- UC08
+L -- UC10
+L -- UC11
+L -- UC12
+L -- UC13
+L -- UC14
+L -- UC15
+
+' ---- Educator ----
+E -- UC19
+E -- UC21
+
+' ---- include / extend ----
+UC03 ..> INC_TERMS : <<include>>
+UC04 ..> INC_PLAN : <<include>>
+UC05 ..> INC_PLAN : <<include>>
+UC07 ..> INC_MODEL : <<include>>
+UC11 ..> INC_AI : <<include>>
+UC06 .> UC05 : <<extend>>
+UC09 .> UC08 : <<extend>>
+UC20 .> UC19 : <<extend>>
+
+' ---- right-hand actors ----
+UC22 -- A
+UC23 -- A
+UC24 -- A
+UC25 -- A
+UC26 -- A
+UC01 -- CLERK
+UC02 -- CLERK
+UC18 -- CLERK
+INC_AI -- AI
+
+@enduml
