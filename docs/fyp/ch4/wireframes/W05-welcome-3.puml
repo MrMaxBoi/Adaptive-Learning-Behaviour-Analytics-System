@@ -1,0 +1,28 @@
+@startuml W05-welcome-3
+!include _style.iuml
+title W05 Welcome, screen 3 of 3: setup (/welcome)
+salt
+{+
+  { <b>あ Adaptive Learning</b> | . | . | . | . }
+  { 03 / 03 | <&media-record><&media-record><&media-record> }
+  ==
+  Your pace
+  <size:20><b>Set your daily goal.</b></size>
+  A short session every day beats a long one once a week.
+  .
+  What should we call you?
+  "Max                              "
+  From your sign-in. Correct it if you like.
+  .
+  Daily goal · questions
+  { [ 5 ] | [ 10 ] | [<b>20</b>] | [ 30 ] }
+  You can change this any time in Profile.
+  .
+  [ ] I agree to the <u>Terms of Service</u> and <u>Privacy Policy</u>.
+  .
+  ==
+  { [  Back  ] | . | . | [  Start your first lesson →  ] }
+  <i>Start stays disabled until the box is ticked:</i>
+  <i>Accept the Terms of Service and Privacy Policy to continue.</i>
+}
+@enduml

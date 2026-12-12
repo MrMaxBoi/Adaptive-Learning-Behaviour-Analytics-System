@@ -1,0 +1,21 @@
+@startuml W11-question
+!include _style.iuml
+title W11 Question, multiple choice (/practice)
+salt
+{+
+  { Mixed session · Question 4 of 10 | . | 3 answered | [<&x>] }
+  <&media-record><&media-record><&media-record><&media-record><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop>
+  .
+  { <size:18><b>Which kana is read ki?</b></size> | . | [<&clock> Due today] }
+  <i>Tap Why to see how this question was chosen.</i>
+  .
+  {
+    [        <size:22>き</size>        ] | [        <size:22>さ</size>        ]
+    [        <size:22>ち</size>        ] | [        <size:22>た</size>        ]
+  }
+  .
+  ~~
+  <i>The reason chip (Due today / Missed twice / Weak topic / New / Refresher / Second look)</i>
+  <i>opens the Why this question sheet. X asks: Leave this session?</i>
+}
+@enduml

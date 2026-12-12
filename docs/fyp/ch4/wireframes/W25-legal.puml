@@ -1,0 +1,26 @@
+@startuml W25-legal
+!include _style.iuml
+title W25 Terms of Service and Privacy Policy (/terms, /privacy)
+salt
+{+
+  { <b>あ Adaptive Learning</b> | . | . | . | <u>← Home</u> }
+  ==
+  Legal
+  <size:20><b>Terms of Service</b></size>
+  Effective 1 December 2026 · version 2026-12
+  .
+  <b>1. What this is</b>
+  A study tool for learning Japanese kana and vocabulary ...
+  <b>2. Your account</b>
+  ...
+  <b>3. Acceptable use</b>
+  · Do not ...
+  <i>... sections 4-9 ...</i>
+  ==
+  { Adaptive Learning · a final-year project | . | <u>Terms</u> · <u>Privacy</u> }
+  ~~
+  <i>The Privacy Policy uses the same frame with 10 sections, including</i>
+  <i>What we collect, Who processes it (Clerk, MongoDB Atlas, OpenRouter),</i>
+  <i>Classes and educators, How long we keep it, and Your choices.</i>
+}
+@enduml

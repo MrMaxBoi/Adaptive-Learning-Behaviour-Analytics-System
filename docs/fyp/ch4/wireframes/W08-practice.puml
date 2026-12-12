@@ -1,0 +1,34 @@
+@startuml W08-practice
+!include _style.iuml
+title W08 Practice, start a session (/practice)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | <b><u>Practice</u></b> | Topics | Profile | <&person> }
+  ==
+  { Practice | . | [ⓘ] }
+  <size:20><b>What to do next</b></size>
+  One session at a time. The app picks the questions closest to slipping.
+  .
+  {+
+    { Next up | . | Developing · 62% · 3 due }
+    { <&target> | <size:16><b>Hiragana S row</b></size> }
+    Starts with the items closest to slipping.
+    [          Practise Hiragana S row →          ]
+    <&chevron-right> Why this one?
+  }
+  .. or ..
+  {+
+    { All topics | . | 10 questions · 4 topics }
+    { <&layers> | <size:16><b>Mixed session</b></size> }
+    Due reviews, weak spots and new items from the 4 topics you've opened.
+    { <i>mix bar:</i> | 40% due reviews | 30% weak topics | 20% new items | 10% refreshers }
+    [          Start mixed session →          ]
+    <&chevron-right> Which topics?
+  }
+  .
+  <u>Browse all topics →</u>
+  ~~
+  <i>Empty state (no topic opened yet): Start here / Nothing to practise yet /</i>
+  <i>Open a topic and its first lesson to add words to your deck. [Browse topics →]</i>
+}
+@enduml

@@ -1,0 +1,42 @@
+@startuml W16-memory
+!include _style.iuml
+title W16 Memory (/progress/memory)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | <b><u>Home</u></b> | Practice | Topics | Profile | <&person> }
+  ==
+  <u>← Home</u>
+  { <size:20><b>Memory</b></size> | [ⓘ How it works] }
+  {+
+    { In short | [Watch] | . | [ⓘ] }
+    <b>3 items are slipping.</b>
+    Most of what you learned is holding; a short review fixes the rest.
+    { Still holding | <size:16><b>40 of 52</b></size> | 6 learned this week }
+    <i>bar: 28 strong / 12 fading / 12 at risk</i>
+    [     Review the 3 slipping →     ]
+  }
+  {+
+    { <b>Your 52 items</b> | . | [All 52 →] }
+    Needs you now (4)
+    { [ さ 30% ] | [ し 35% ] | [ す 41% ] | [ せ 44% ] }
+    [ Review all 4 → ]
+    Coming up (12)
+    { [ か 62% ] | [ き 66% ] | [ く 70% ] | [ +9 more ] }
+    Holding strong (36)
+    { [ あ 96% ] | [ い 94% ] | [ う 92% ] | [ +33 more ] }
+  }
+  {+
+    <b>If you stop reviewing</b>
+    さ slips in 2 days without a review.
+    <i>line chart: recall now, 1, 3, 7, 14 days; dashed line: forgotten below 50%</i>
+    { <&minus> さ | . | 30% now · already slipping }
+    { <&minus> し | . | 55% now · slips in 2 days }
+    <i>Estimate from each item's last review and its review gap. One review resets the curve.</i>
+  }
+  {+
+    { <b>This app vs a fixed course</b> | . | [How this works →] }
+    <i>two-line race chart: items remembered over 30 days</i>
+  }
+  <&chevron-right> Show details
+}
+@enduml

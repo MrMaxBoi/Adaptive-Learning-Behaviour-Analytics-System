@@ -1,0 +1,35 @@
+@startuml E6-stage-detection
+!include ../activity/_style.iuml
+title E6 Learning Stage Detection (determineStage)
+
+start
+:Input: learner snapshot, now,\nsession size n = 10;
+note right
+  Rules run in order;
+  the first match wins.
+end note
+if (Total attempts < 10?) then (yes)
+  :Stage = Cold Start;
+  stop
+else (no)
+endif
+:due = concepts with dueAt <= now;
+if (due >= 0.4 x n (4 concepts)?) then (yes)
+  :Stage = Adaptive Review;
+  stop
+else (no)
+endif
+:available = skills with no prerequisites,\nor all prerequisites mastered;
+if (Any available skill weak?) then (yes)
+  :Stage = Core Practice;
+  stop
+else (no)
+endif
+if (At least one available skill, and\nevery available skill mastered?) then (yes)
+  :Stage = Advanced Expansion;
+  stop
+else (no)
+endif
+:Stage = Foundation Building;
+stop
+@enduml

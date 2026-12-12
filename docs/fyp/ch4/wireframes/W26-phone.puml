@@ -1,0 +1,56 @@
+@startuml W26-phone
+!include _style.iuml
+title W26 Phone Layout (Home and a question)
+salt
+{
+  {+
+    <b>あ Adaptive Learning</b> | <&person>
+    ==
+    Saturday, 12 December
+    <size:16><b>Good evening, Max</b></size>
+    [<&fire> 3-day streak]
+    {+
+      Today · clear the deck
+      <size:18><b>12</b></size> reviews due
+      [   Start 10 reviews →   ]
+    }
+    {+
+      The coach
+      <b>Two reviews, then the K row.</b>
+    }
+    <b>Where you stand</b>
+    { {+
+        01 Memory
+        <b>40</b>/52
+      } | {+
+        02 Topics
+        <b>8</b>/27
+      } }
+    { {+
+        03 Accuracy
+        <b>78</b>%
+      } | {+
+        04 Consistency
+        <b>3</b>/7
+      } }
+    ==
+    { <&home> | <&task> | <&grid-three-up> | <&person> }
+    { <b>Home</b> | Practice | Topics | Profile }
+  } | . | {+
+    { Question 4 of 10 | [<&x>] }
+    <&media-record><&media-record><&media-record><&media-record><&media-stop><&media-stop>
+    .
+    <b>Which kana is read ki?</b>
+    [<&clock> Due today]
+    .
+    [        き        ]
+    [        さ        ]
+    [        ち        ]
+    [        た        ]
+    .
+    ==
+    { <&home> | <&task> | <&grid-three-up> | <&person> }
+    { Home | <b>Practice</b> | Topics | Profile }
+  }
+}
+@enduml

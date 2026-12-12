@@ -1,0 +1,35 @@
+@startuml W14-session-summary
+!include _style.iuml
+title W14 Session Summary (/practice)
+salt
+{+
+  { Session complete | . | . | <size:20><b>80%</b></size> accuracy }
+  <size:20><b>Strong session</b></size>
+  8 of 10 right · Mixed session.
+  .
+  {#
+    Right | Answers | Average
+    8 | 10 | 3.6 s
+  }
+  .
+  {+
+    <b>What the app did</b>
+    3 items came back on schedule
+    4 gaps grew longer
+    2 come back tomorrow
+    1 extra from a weak topic
+  }
+  .
+  {+
+    To fix
+    <b>2 to take again.</b>
+    Only the ones you missed. Same questions, nothing new.
+    { [ た ] | [ ぬ ] }
+    [      Redo the 2 you missed →      ]
+  }
+  .
+  { [   Practise again   ] | [  Browse topics →  ] }
+  ~~
+  <i>A redo ends with: Second look complete</i>
+}
+@enduml

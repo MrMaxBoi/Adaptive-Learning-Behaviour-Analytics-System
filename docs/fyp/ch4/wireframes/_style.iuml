@@ -1,0 +1,4 @@
+' Shared style for the Chapter 4 wireframes (PlantUML Salt): low fidelity, black on white.
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12

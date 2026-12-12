@@ -1,0 +1,23 @@
+@startuml W09-practice-resume
+!include _style.iuml
+title W09 Practice, session in progress (/practice)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | <b><u>Practice</u></b> | Topics | Profile | <&person> }
+  ==
+  { Practice | . | [ⓘ] }
+  <size:20><b>What to do next</b></size>
+  One session at a time. The app picks the questions closest to slipping.
+  .
+  {+
+    { Session in progress | . | . | 4 / 10 }
+    { <&layers> | <size:16><b>Mixed session</b></size> }
+    6 left · answers saved
+    <&media-record><&media-record><&media-record><&media-record><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop>
+    { [      Resume session →      ] | [ Discard ] }
+    Your answers are saved. New sessions are paused until this one ends.
+  }
+  ~~
+  <i>When every question is answered, the button reads: See summary →</i>
+}
+@enduml

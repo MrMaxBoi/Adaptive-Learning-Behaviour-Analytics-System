@@ -1,0 +1,28 @@
+@startuml E1-adaptive-loop
+!include ../activity/_style.iuml
+title E1 The Adaptive Loop (overview of the engine)
+
+start
+partition "At session start (createSession)" {
+  :Load learner snapshot\n(memories, mastery, exposures,\nattempt count, last 2 sessions);
+  :Determine stage (E6);
+  :Build session plan from\nfour pools by stage (E7);
+  :Choose each item's question\nformat by how well it is known (E8);
+  :Store the session with its plan\nand a reason per question;
+}
+repeat
+  partition "On every answer (submitAnswer)" {
+    :Grade the answer from correctness\nand response time, quality 0-5 (E2);
+    :Update the concept's memory\nwith SM-2: interval, ease, due date (E3);
+    :Update the skill's mastery\nwith BKT, reclassify status (E5);
+    :Store the attempt;
+  }
+repeat while (More questions in the plan?) is (yes) not (no)
+:Finish the session and store its summary;
+partition "Between sessions (read side)" {
+  :Estimate recall for every item\nfrom its last review and interval (E4);
+  :Band items strong / fading / at risk;\nproject recall 14 days ahead;
+  :Due items and weak skills feed\nthe next session's pools;
+}
+stop
+@enduml

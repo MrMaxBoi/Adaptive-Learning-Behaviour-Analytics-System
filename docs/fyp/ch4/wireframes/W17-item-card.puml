@@ -1,0 +1,31 @@
+@startuml W17-item-card
+!include _style.iuml
+title W17 Item Card (sheet opened from any item)
+salt
+{+
+  { <size:22><b>さ</b></size> sa | . | [Soon] | [<&x>] }
+  Hiragana S row
+  .
+  {+
+    Because: answered right twice, last 4 days ago
+    So the app: brings it back in 2 days
+  }
+  {#
+    Memory now | Next review | Right | Answers
+    62% | Mon 14 Dec | 3 of 4 | 4
+  }
+  {+
+    <b>Speed</b>
+    Usual 3.1 s · Fastest 2.0 s · Slowest 5.4 s
+    <i>bar strip: 2 fast · 1 right · 0 slow · 1 wrong</i>
+  }
+  <b>Memory over time</b>
+  {+
+    <i>   memory-estimate graph with each review marked   </i>
+  }
+  <b>History</b>
+  <&check> · · <&check> · · · <&x> · <&check>
+  .
+  { [  Practise Hiragana S row →  ] | [ How is this worked out? ] }
+}
+@enduml

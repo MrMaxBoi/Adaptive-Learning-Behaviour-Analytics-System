@@ -1,0 +1,32 @@
+@startuml W18-topics
+!include _style.iuml
+title W18 Topics (/progress/topics)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | Practice | <b><u>Topics</u></b> | Profile | <&person> }
+  ==
+  <u>← Home</u>
+  <size:20><b>Topics</b></size>
+  {+
+    { In short | [Good] | . | [ⓘ] }
+    <b>2 of 27 mastered</b>
+    8 opened · 1 ahead
+    <i>27-cell progress grid: mastered / opened / not opened</i>
+    [    Open the next topic →    ]
+  }
+  .
+  {+
+    { あ <b>Hiragana</b> | [3 due] | . | 2/10 }
+    { [ <&target> Vowels ] | [ <&target> K row ] | [ <&target> S row ] | [ <&target> T row ] | [ N row ] }
+    { [ H row ] | [ M row ] | [ Y row ] | [ R row ] | [ W row ] }
+    ~~
+    { ア <b>Katakana</b> | . | . | 0/10 }
+    { [ Vowels ] | [ K row ] | [ S row ] | [ ... ] }
+    ~~
+    { 語 <b>Vocabulary</b> | . | . | 0/7 }
+    { [ Numbers ] | [ Food ] | [ ... ] }
+  }
+  <i>Each badge shows a mastery ring and a due dot; tapping it opens the topic.</i>
+  <&chevron-right> How we work this out
+}
+@enduml

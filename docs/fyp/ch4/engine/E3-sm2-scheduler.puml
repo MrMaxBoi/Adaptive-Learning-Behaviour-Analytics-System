@@ -1,0 +1,33 @@
+@startuml E3-sm2-scheduler
+!include ../activity/_style.iuml
+title E3 Memory Scheduling, SM-2 (updateMemory)
+
+start
+:Input: memory (repetitions, interval,\nease), quality, correct, now;
+if (Memory record exists?) then (no)
+  :New memory: repetitions = 0,\nease = 2.5, interval = 0;
+else (yes)
+endif
+if (quality < 3?) then (yes: wrong)
+  :repetitions = 0;
+  :interval = 1 day;
+else (no: right)
+  if (repetitions = 0?) then (yes)
+    :interval = 1 day;
+  elseif (repetitions = 1?) then (yes)
+    :interval = 6 days;
+  else (no)
+    :interval = round(interval x ease);
+  endif
+  :repetitions = repetitions + 1;
+endif
+:ease = ease + (0.1 - (5 - q) x (0.08 + (5 - q) x 0.02));
+if (ease < 1.3?) then (yes)
+  :ease = 1.3;
+else (no)
+endif
+:lastReviewedAt = now;\ndueAt = now + interval days;
+:totalReviews + 1;\ntotalCorrect + 1 if correct;
+:Save memory (upsert on userId + conceptId);
+stop
+@enduml

@@ -1,0 +1,44 @@
+@startuml W19-topic-detail
+!include _style.iuml
+title W19 Topic Detail (/progress/topics/:skillId)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | Practice | <b><u>Topics</u></b> | Profile | <&person> }
+  ==
+  <u>← Topics</u>
+  { <&target> | {
+      Topic
+      <size:20><b>Hiragana S row</b></size>
+      { [Developing] | 62% remembered | 5 of 5 seen · 2 due }
+    } | [ⓘ] }
+  .
+  [          Practise →          ]
+  <i>New topic: Start the lesson →  ·  open session: Resume your session →</i>
+  .
+  { <b>Items</b> | . | 5 items }
+  {
+    {+
+      さ <&media-record>
+      sa
+      <i>recall bar</i> 30%
+    } | {+
+      し
+      shi
+      <i>recall bar</i> 55%
+    } | {+
+      す
+      su
+      <i>recall bar</i> 71%
+    } | {+
+      せ
+      se
+      <i>recall bar</i> 80%
+    } | {+
+      そ
+      so
+      New
+    }
+  }
+  <i>Seen items open the item card (W17).</i>
+}
+@enduml

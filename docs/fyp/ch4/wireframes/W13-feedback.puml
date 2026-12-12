@@ -1,0 +1,26 @@
+@startuml W13-feedback
+!include _style.iuml
+title W13 Feedback after an answer (/practice)
+salt
+{+
+  { Mixed session · Question 4 of 10 | . | 4 answered | [<&x>] }
+  <&media-record><&media-record><&media-record><&media-record><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop>
+  .
+  { <size:18><b>Which kana is read ki?</b></size> | . | [<&clock> Due today] }
+  {
+    [ <&check> <size:22>き</size> ] | [ <size:22>さ</size> ]
+    [ <size:22>ち</size> ] | [ <&x> <size:22>た</size> ]
+  }
+  .
+  {+
+    <b><&circle-x> Not quite</b>
+    き is ki. た is ta: the same crossbar, but the hook faces the other way.
+    <&chevron-right> Reset · back tomorrow
+  }
+  <i>A right answer shows: Correct, and the next review, e.g. next review in 6 days</i>
+  .
+  ==
+  { 4 / 10 | . | . | [   Next question →   ] }
+  <i>On the last question the button reads: Finish session</i>
+}
+@enduml

@@ -1,0 +1,24 @@
+@startuml W04-welcome-2
+!include _style.iuml
+title W04 Welcome, screen 2 of 3 (/welcome)
+salt
+{+
+  { <b>あ Adaptive Learning</b> | . | . | . | [Skip the intro] }
+  { 02 / 03 | <&media-record><&media-record><&media-stop> }
+  ==
+  How it works
+  <size:20><b>It remembers for you.</b></size>
+  Every answer moves the next review: a fast right answer
+  pushes it further away, a miss brings it back tomorrow.
+  .
+  {+
+    .
+    <i>   forgetting-curve chart: recall falls,   </i>
+    <i>   each review lifts it and slows the fall   </i>
+    .
+  }
+  .
+  ==
+  { [  Back  ] | . | . | . | [  Next →  ] }
+}
+@enduml

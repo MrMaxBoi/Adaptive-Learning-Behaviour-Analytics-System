@@ -1,0 +1,39 @@
+@startuml W12-question-formats
+!include _style.iuml
+title W12 Other Question Formats (/practice)
+salt
+{
+  {+
+    <b>Listen</b>
+    Which kana did you hear?
+    .
+    [   <&volume-high> Tap to play   ]
+    .
+    { [ か ] | [ が ] }
+    { [ さ ] | [ た ] }
+  } | {+
+    <b>Look-alike</b>
+    Which kana is read nu?
+    Look-alikes: look closely
+    .
+    { [ ぬ ] | [ め ] }
+    { [ ね ] | [ れ ] }
+  } | {+
+    <b>Build the word</b>
+    Build the word for water
+    { [ __ ] | [ __ ] }
+    Tap the tiles in order
+    { [ ず ] | [ み ] | [ す ] | [ む ] }
+    { [ Clear ] | [ Check ] }
+  } | {+
+    <b>Type the answer</b>
+    Type the romaji for し
+    .
+    "Type in romaji, e.g. ka   "
+    [  Check  ]
+    .
+    <i>So close: you typed si,</i>
+    <i>the answer is shi.</i>
+  }
+}
+@enduml

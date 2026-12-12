@@ -2,6 +2,8 @@
 
 Built from four top-graded APU3F2408SE final documents (Hu Yong Jun, Chin Yong Hao, Jeff Wong Ye, Hew Wen Kang), the IR (`TP080141ChanHaoHean_IR.pdf`), `docs/SPEC.md`, and the current app.
 
+> **Superseded for structure and format by `docs/fyp/FORMAT-ALIGNMENT.md`**, which follows the official SEM 2 guideline (2023). In particular: the sample code ("challenging functions") goes in **4.6 Execution**, and **4.7 is the chapter summary**.
+
 ## 1. What the four exemplars have in common
 
 All four use the same APU skeleton. Chapters 1–3 are the IR carried forward; Chapters 4–6 are new.

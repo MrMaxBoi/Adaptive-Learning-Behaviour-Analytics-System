@@ -1,0 +1,24 @@
+@startuml W03-welcome-1
+!include _style.iuml
+title W03 Welcome, screen 1 of 3 (/welcome)
+salt
+{+
+  { <b>あ Adaptive Learning</b> | . | . | . | [Skip the intro] }
+  { 01 / 03 | <&media-record><&media-stop><&media-stop> }
+  ==
+  Welcome
+  <size:20><b>You won't decide what to study.</b></size>
+  Each day the app gives you one plan: the reviews that
+  are due and, when they are clear, the next lesson.
+  .
+  {+
+    Today · clear the deck
+    <size:18><b>12</b></size> reviews due  ·  about 6 min
+    [        Start 10 reviews →        ]
+    <i>preview of the learner's real plan</i>
+  }
+  .
+  ==
+  { [  Back  ] | . | . | . | [  Next →  ] }
+}
+@enduml

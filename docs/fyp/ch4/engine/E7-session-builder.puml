@@ -1,0 +1,43 @@
+@startuml E7-session-builder
+!include ../activity/_style.iuml
+title E7 Session Builder, Adaptive Strategy (buildScopedSession, buildAdaptiveSession)
+
+start
+:Input: snapshot, question bank, scope\n(focused topic, or uncovered topics), n = 10, seed;
+:Limit snapshot and bank to the scope;
+:Determine stage (E6);
+:Look up the stage's pool shares (Table E.1);
+partition "Build the four pools" {
+  :review = questions of due concepts,\nlowest recall first;
+  :weak = questions of weak skills,\nlowest pMastery first;
+  :new = unseen concepts of available skills\n(whose lesson was finished), by level;
+  :reinforcement = questions of developing\nskills, least recently shown first;
+}
+:quota per pool = round(n x share);\nadjust the largest pool so quotas sum to n;
+partition "Select" {
+  :Phase A: take up to each pool's quota, in order\nreview, weak, reinforcement, new;
+  note right
+    Rules for every take:
+    - not already chosen
+    - at most 3 per concept
+    - not shown in the last 2 sessions
+  end note
+  if (Fewer than n chosen?) then (yes)
+    :Phase B: fill the gap from the same pools\nin the same order;
+  else (no)
+  endif
+  if (Still fewer than n?) then (yes)
+    :Phase C: repeat, now allowing questions\nshown in the last 2 sessions;
+  else (no)
+  endif
+}
+:Tag each item with its pool's reason\n(due_review, weak_skill, reinforcement, new_content);
+:Seeded shuffle so the order does not reveal the pool;
+if (Scoped plan shorter than\nmin(n, questions in scope)?) then (yes)
+  :Top up with least recently shown items\nin scope, reason = reinforcement;
+  :Shuffle again;
+else (no)
+endif
+:Return plan;
+stop
+@enduml

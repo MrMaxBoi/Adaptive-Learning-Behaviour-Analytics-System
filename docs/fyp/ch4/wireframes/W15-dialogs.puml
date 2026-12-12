@@ -1,0 +1,30 @@
+@startuml W15-dialogs
+!include _style.iuml
+title W15 Practice Dialogs (Leave, Discard, Why this question)
+salt
+{
+  {+
+    { <b>Leave this session?</b> | . | [<&x>] }
+    Your answers are saved. Practice will show
+    a Continue card so you can pick up here.
+    .
+    { [ Keep practising ] | [  Leave  ] }
+  } | {+
+    { <b>Discard this session?</b> | . | [<&x>] }
+    Your 4 answers are already saved. The questions
+    you haven't answered won't be asked.
+    .
+    { [ Keep practising ] | [ Discard session ] }
+  } | {+
+    { <b>き</b> | [Due today] | [<&x>] }
+    Because: last review 6 days ago, now due
+    So the app: asks it before it slips
+    {#
+      Memory now | Right | If right | If wrong
+      48% | 3 of 4 | in 16 days | tomorrow
+    }
+    <i>memory-over-time graph</i>
+    Timer paused · the reading appears after you answer
+  }
+}
+@enduml

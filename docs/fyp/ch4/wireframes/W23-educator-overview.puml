@@ -1,0 +1,69 @@
+@startuml W23-educator-overview
+!include _style.iuml
+title W23 Educator, Class Overview (/educator)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | Practice | Topics | Profile | <b><u>Educator</u></b> | <&person> }
+  ==
+  Class review
+  { <size:20><b>Class DEMO</b></size> | . | [ <&data-transfer-download> Download class answers (CSV) ] }
+  8 learners · 4 weeks · Everyone
+  .
+  { Period | [1 week] | [<b>4 weeks</b>] | [Term] | . | Segment | ^Everyone (8)^ }
+  .
+  <b>Where the class stands</b>
+  {
+    {+
+      01 Memory | [Act]
+      <size:16><b>35</b></size>/255 holding
+      220 at risk
+    } | {+
+      02 Topics | [Watch]
+      <size:16><b>8</b></size>/27 opened
+      8 mastered
+    } | {+
+      03 Accuracy | [Watch]
+      <size:16><b>54</b></size>% right
+      2 weak at K row
+    } | {+
+      04 Consistency | [Good]
+      <size:16><b>4</b></size>/7 days
+      8 of 8 practised
+    }
+  }
+  {+
+    { <b>01 Memory</b> | . | Items, not answers }
+    {# 7 strong | 28 fading | 220 at risk | 40 due now }
+  }
+  {+
+    { <b>02 Topics</b> | . | By wrong share }
+    {#
+      Topic | Wrong | Answers | Learners | vs prior
+      Hiragana K row | 53% | 120 | 6 of 8 | +4 pts
+      Hiragana S row | 41% | 98 | 5 of 8 | -2 pts
+    }
+    Question type: <i>horizontal bars of wrong share per format</i>
+    Stage flow:
+    {# 3 moved up | 3 stayed | 2 moved down | 0 not started }
+  }
+  {+
+    { <b>03 Accuracy</b> | . | A setpoint, shown small }
+    {# 54% right | -18 vs prior | 2 under 50% | 1 85% or more }
+    <i>chart: learners active per week (bars) and accuracy (line)</i>
+  }
+  {+
+    { <b>04 Consistency</b> | . | Last 7 days }
+    {# 8/8 practised | 4 median days | 0 lapsed 14d+ | 15 sessions each }
+    <i>seven-day activity bars</i>
+  }
+  {+
+    { <b>Who needs what?</b> | . | Tap a row }
+    {#
+      Learner | Last active | Sessions | Accuracy | Gain | Stage | Due | Flag | .
+      Learner K7Q2 | 1d ago | 16 | 48% | +13.6 | Core practice | 31 | Needs work | [Open →]
+      Learner P3M8 | 0d ago | 14 | 71% | +9.2 | Mostly reviewing | 4 | On track | [Open →]
+    }
+  }
+  <i>No names or emails reach this page. Per-learner detail opens one learner at a time.</i>
+}
+@enduml

@@ -1,0 +1,34 @@
+@startuml W20-accuracy
+!include _style.iuml
+title W20 Accuracy and Speed (/progress/accuracy)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | <b><u>Home</u></b> | Practice | Topics | Profile | <&person> }
+  ==
+  <u>← Home</u>
+  { <size:20><b>Accuracy & speed</b></size> | [ⓘ How it works] }
+  {+
+    { ACCURACY · LAST 14 DAYS · 180 ANSWERS | . | [ⓘ] }
+    { <size:22><b>78%</b></size> | [ON TRACK] | [↑ 4 pts] }
+    3 points above the on-track line · compared with the 14 days before
+    {+
+      .
+      <i>   line chart: daily accuracy, dashed on-track line, shaded window   </i>
+      .
+    }
+    <i>Tap a point for that day's sessions and misses.</i>
+    <&chevron-right> Every day in this line
+    {# Median 3.4 s | Quick 61% | 9 of 12 days above the line | All-time 74% · 640 answers }
+  }
+  {+
+    { WHAT'S COSTING YOU | . | LAST 14 DAYS · 40 MISSES }
+    { <b>Look-alike pairs</b> | . | 14 | [ⓘ] }
+    { [ ぬ / め ] | [ ね / れ ] | [ +2 more ] }
+    { <b>Forgotten</b> | . | 11 | [ⓘ] }
+    { <b>Slow, not wrong</b> | . | 8 | [ⓘ] }
+    { <b>Careless</b> | . | 4 | [ⓘ] }
+    { <b>Still learning</b> | . | 3 | [ⓘ] }
+  }
+  <i>Not enough answers yet: Answer a few questions and the causes appear here.</i>
+}
+@enduml

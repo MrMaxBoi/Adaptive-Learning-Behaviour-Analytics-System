@@ -1,0 +1,62 @@
+@startuml W07-home
+!include _style.iuml
+title W07 Home (/)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | <b><u>Home</u></b> | Practice | Topics | Profile | <&person> }
+  ==
+  { Saturday, 12 December | . | . }
+  { <size:20><b>Good evening, Max</b></size> | . | [<&fire> 3-day streak] }
+  {
+    {+
+      Today · clear the deck
+      <size:20><b>12</b></size> reviews due
+      10 of 12 in this session · about 6 min
+      [         Start 10 reviews →         ]
+      <u>See what's due</u> · then Hiragana K row
+      ~~
+      { Daily goal | . | <b>8</b> of 20 today }
+      <&media-record><&media-record><&media-record><&media-stop><&media-stop><&media-stop><&media-stop><&media-stop>
+    } | . | {+
+      The coach
+      <b>Two reviews, then the K row.</b>
+      ~~
+      <&media-record> Review 4 due items · 3 min
+      <&media-stop> Lesson: Hiragana K row · 5 min
+      <&media-stop> Drill: look-alikes · 2 min
+    }
+  }
+  {+
+    { The read | . | . | [AI-written] }
+    You hold most vowels well. The S row is slipping:
+    two reviews today keep it from fading.
+  }
+  .
+  <b>Where you stand</b>
+  {
+    {+
+      01 Memory | [Watch]
+      <size:16><b>40</b></size>/52 holding
+      3 slipping
+      <i>strong / fading / at-risk bar</i>
+    } | {+
+      02 Topics | [Good]
+      <size:16><b>8</b></size>/27 opened
+      2 mastered
+      <i>27-cell topic grid</i>
+    } | {+
+      03 Accuracy | [Good]
+      <size:16><b>78</b></size>% right
+      3.4 s typical
+      <i>sparkline</i>
+    } | {+
+      04 Consistency | [Act]
+      <size:16><b>3</b></size>/7 days
+      3-day streak
+      <i>7-day dots</i>
+    }
+  }
+  <i>Each card opens its page: Memory, Topics, Accuracy, Habits.</i>
+  { <u>Terms</u> · <u>Privacy</u> }
+}
+@enduml

@@ -1,0 +1,33 @@
+@startuml E2-answer-grading
+!include ../activity/_style.iuml
+title E2 Answer Grading (gradeAnswer, gradingFor)
+
+start
+:Input: correct, responseTimeMs,\nquestion type, answer;
+:Base limits: fastMs = 4000, slowMs = 12000;
+switch (Question type?)
+case (mcq)
+  :Use base limits;
+case (listen)
+  :fastMs + 1500, slowMs + 3000;
+case (lookalike)
+  :fastMs + 1000, slowMs + 2000;
+case (type)
+  :letters = answer length;\nfastMs + 1000 + 400 x letters,\nslowMs + 2500 + 1000 x letters;
+case (build)
+  :tiles = characters in answer;\nfastMs + 1200 x tiles,\nslowMs + 2500 x tiles;
+endswitch
+if (Answer correct?) then (no)
+  :quality = 1;
+else (yes)
+  if (responseTimeMs > slowMs?) then (yes)
+    :quality = 3 (slow);
+  elseif (responseTimeMs > fastMs?) then (yes)
+    :quality = 4 (normal);
+  else (no)
+    :quality = 5 (fast);
+  endif
+endif
+:Return quality;
+stop
+@enduml

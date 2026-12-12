@@ -1,0 +1,30 @@
+@startuml E8-format-chooser
+!include ../activity/_style.iuml
+title E8 Question Format Choice (chooseFormats)
+
+start
+:Input: session plan, question bank,\nmemories, questions shown in last 2 sessions;
+repeat :Next planned item;
+  :repetitions = concept's SM-2 repetitions;
+  if (No memory, or repetitions = 0?) then (yes)
+    :target difficulty = 1\n(multiple choice);
+  elseif (repetitions < 3?) then (yes)
+    :target difficulty = 2\n(listen, build);
+  else (no)
+    :target difficulty = 3\n(look-alikes, typing);
+  endif
+  :candidates = the concept's formats with\ndifficulty <= target, not already in this session;
+  if (Any candidate not shown in\nthe last 2 sessions?) then (yes)
+    :keep only those;
+  else (no)
+  endif
+  if (Candidates left?) then (yes)
+    :Pick the highest difficulty;\nbreak ties with a seeded hash;
+    :Replace the question, keep its reason;
+  else (no)
+    :Keep the planned question;
+  endif
+repeat while (More items?) is (yes) not (no)
+:Return plan with formats;
+stop
+@enduml

@@ -1,0 +1,61 @@
+@startuml W24-educator-learner
+!include _style.iuml
+title W24 Educator, Learner Detail (/educator, row opened)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | Practice | Topics | Profile | <b><u>Educator</u></b> | <&person> }
+  ==
+  { <size:20><b>Class DEMO</b></size> | . | [ <&data-transfer-download> Download class answers (CSV) ] }
+  .
+  <u>← Back to the class</u>
+  { <size:18><b>Learner K7Q2</b></size> | [Needs work] }
+  Core practice · last active 1d ago
+  130 answers this window, 48% right; mastery up 13.6 points;
+  Hiragana R row is the weak spot at 78% wrong; 31 of 40 items are at risk.
+  .
+  {
+    {+
+      01 Memory
+      <b>9</b>/40 holding
+      31 at risk
+    } | {+
+      02 Topics
+      <b>6</b>/27 practised
+      1 mastered
+    } | {+
+      03 Accuracy
+      <b>48</b>% right
+      3.9 s typical
+    } | {+
+      04 Consistency
+      <b>4</b>/7 days
+      16 sessions
+    }
+  }
+  {+
+    { <b>02 Topics</b> | . | Tap for the words }
+    { Hiragana R row | [weak] | 22% right · 32 answers | 31% mastery | − }
+    {+
+      25 wrong of 32 in this window · 31% mastery
+      { Which kana is read re? | . | 3/3 wrong }
+      { Which kana is read ru? | . | 2/3 wrong }
+    }
+    { Hiragana K row | [developing] | 64% right · 40 answers | 70% mastery | + }
+  }
+  {
+    {+
+      <b>01 Memory</b>
+      {# 2 strong | 7 fading }
+      {# 31 at risk | 12 due now }
+    } | {+
+      <b>03 Accuracy</b>
+      {# 48% right | -6 vs prior }
+      {# 3.9 s median | 1 abandoned }
+    } | {+
+      <b>04 Consistency</b>
+      {# 4/7 days active | 16 sessions }
+      {# 1 abandoned | 1d last active }
+    }
+  }
+}
+@enduml

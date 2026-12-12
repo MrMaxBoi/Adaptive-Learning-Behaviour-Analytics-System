@@ -1,0 +1,27 @@
+@startuml W10-topic-lesson
+!include _style.iuml
+title W10 Topic Lesson (/practice, before a new topic)
+salt
+{+
+  { Lesson · 5 cards | . | . | [Skip] | [<&x>] }
+  <size:18><b>Hiragana K row</b></size>
+  Put a k in front of each vowel: ka, ki, ku, ke, ko.
+  { 01 / 05 | <&media-record><&media-stop><&media-stop><&media-stop><&media-stop> }
+  .
+  {+
+    .
+    <size:40><b>   か   </b></size>
+    <size:16>ka</size>
+    .
+    A blade with a tick beside it.
+    The tick is the extra a sound.
+    [ <&volume-high> Hear it ]
+    .
+  }
+  .
+  ==
+  { [  Back  ] | . | . | [  Next →  ] }
+  <i>Last card: Start practising →  ·  Skip starts the questions without recording the lesson</i>
+  <i>X quits: nothing is recorded until you finish</i>
+}
+@enduml

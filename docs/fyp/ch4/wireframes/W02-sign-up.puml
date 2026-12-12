@@ -1,0 +1,45 @@
+@startuml W02-sign-up
+!include _style.iuml
+title W02 Sign Up (/sign-up)
+salt
+{+
+  {
+    {
+      <b>あ Adaptive Learning</b>
+      Spaced practice · Japanese
+      .
+      <size:20><b>Stop deciding what to revise.</b></size>
+      The app schedules your reviews so you
+      practise what is about to slip.
+      {+
+        .
+        <i>   forgetting-curve illustration   </i>
+        .
+      }
+      Hiragana to kanji · one plan a day · works on a phone
+    } | . | {+
+      Create account
+      <size:16><b>Start your first plan.</b></size>
+      Use your Google account. Your first
+      lesson starts right after this.
+      ~~
+      {+
+        <b>Clerk sign-up form</b>
+        [  <&globe> Continue with Google   ]
+        .. or ..
+        Email address
+        "you@example.com            "
+        Password
+        "********                   "
+        [         Continue          ]
+        Have an account? <u>Sign in</u>
+      }
+      ~~
+      Sign-in is handled by Clerk. This app stores your
+      name, email and practice data, and nothing else.
+      By continuing you agree to the <u>Terms of Service</u>
+      and <u>Privacy Policy</u>.
+    }
+  }
+}
+@enduml

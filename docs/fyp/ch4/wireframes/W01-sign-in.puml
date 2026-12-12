@@ -1,0 +1,45 @@
+@startuml W01-sign-in
+!include _style.iuml
+title W01 Sign In (/sign-in)
+salt
+{+
+  {
+    {
+      <b>あ Adaptive Learning</b>
+      Spaced practice · Japanese
+      .
+      <size:20><b>Stop deciding what to revise.</b></size>
+      The app schedules your reviews so you
+      practise what is about to slip.
+      {+
+        .
+        <i>   forgetting-curve illustration   </i>
+        .
+      }
+      Hiragana to kanji · one plan a day · works on a phone
+    } | . | {+
+      Sign in
+      <size:16><b>Welcome back.</b></size>
+      Use your Google account to continue.
+      This app never sees your password.
+      ~~
+      {+
+        <b>Clerk sign-in form</b>
+        [  <&globe> Continue with Google   ]
+        .. or ..
+        Email address
+        "you@example.com            "
+        Password
+        "********                   "
+        [         Continue          ]
+        No account? <u>Sign up</u>
+      }
+      ~~
+      Sign-in is handled by Clerk. This app stores your
+      name, email and practice data, and nothing else.
+      By continuing you agree to the <u>Terms of Service</u>
+      and <u>Privacy Policy</u>.
+    }
+  }
+}
+@enduml

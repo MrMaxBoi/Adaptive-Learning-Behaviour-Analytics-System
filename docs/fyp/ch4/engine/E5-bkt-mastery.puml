@@ -1,0 +1,37 @@
+@startuml E5-bkt-mastery
+!include ../activity/_style.iuml
+title E5 Skill Mastery, Bayesian Knowledge Tracing (updateMastery, masteryStatus)
+
+start
+:Input: skill's BKT parameters\n(pInit, pTransit, pSlip, pGuess), correct;
+note right
+  Defaults: pInit 0.2, pTransit 0.15,
+  pSlip 0.1, pGuess 0.25
+  (each skill can override)
+end note
+if (Coverage record exists?) then (no)
+  :pL = pInit;
+else (yes)
+  :pL = stored pMastery;
+endif
+if (Answer correct?) then (yes)
+  :posterior = pL(1 - pSlip) /\n[pL(1 - pSlip) + (1 - pL) pGuess];
+else (no)
+  :posterior = pL pSlip /\n[pL pSlip + (1 - pL)(1 - pGuess)];
+endif
+:pL' = posterior + (1 - posterior) x pTransit;
+:attempts + 1; correct + 1 if correct;
+if (attempts = 0?) then (yes)
+  :status = not started;
+elseif (pL' < 0.5?) then (yes)
+  :status = weak;
+elseif (pL' >= 0.95?) then (yes)
+  :status = mastered;
+  :masteredAt = now (first time only);
+else (no)
+  :status = developing;
+endif
+:Append (now, pL') to history (keep last 100);
+:Save coverage (upsert on userId + skillId);
+stop
+@enduml

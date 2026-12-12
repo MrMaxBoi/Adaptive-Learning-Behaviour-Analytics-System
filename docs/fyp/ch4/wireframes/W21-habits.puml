@@ -1,0 +1,41 @@
+@startuml W21-habits
+!include _style.iuml
+title W21 Habits, with the day sheet (/progress/habits)
+salt
+{
+  {+
+    {* <b>あ Adaptive Learning</b> | <b><u>Home</u></b> | Practice | Topics | Profile | <&person> }
+    ==
+    <u>← Home</u>
+    { <size:20><b>Habits</b></size> | [<&fire> 3-day streak] }
+    {+
+      { In short | [Act] | [ⓘ] }
+      <b>3 of the last 7 days.</b>
+      Short daily sessions hold memory better than one long one.
+      [   Practise today →   ]
+      ~~
+      { [‹] | <b>December 2026</b> | [›] }
+      {#
+        M | T | W | T | F | S | S
+        . | 1 | 2 | 3 | 4 | 5 | 6
+        7 | 8 | 9 | <b>10</b> | <b>11</b> | <b>12</b> | 13
+      }
+      Less ▢▢▢▢ More
+      40 questions · 3 days · 78% right
+    }
+    <&chevron-right> How we work this out
+    <&chevron-right> Show details
+  } | . | {+
+    { Day detail | . | [<&x>] }
+    <b>Friday 11 December</b>
+    {# 20 questions | 80% right | 9 min active | 6 new · 14 reviews }
+    <b>Sessions</b>
+    [ Mixed session · 19:02 · 10 asked · 8 right ]
+    [ Hiragana S row · 19:15 · 10 asked · 8 right ]
+    <b>Topics</b>
+    [ Hiragana S row · 12 Q · 75% ]
+    <b>Missed</b>
+    さ · Hiragana S row · 2×
+  }
+}
+@enduml

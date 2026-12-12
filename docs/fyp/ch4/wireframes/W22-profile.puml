@@ -1,0 +1,23 @@
+@startuml W22-profile
+!include _style.iuml
+title W22 Profile (/profile)
+salt
+{+
+  {* <b>あ Adaptive Learning</b> | Home | Practice | Topics | <b><u>Profile</u></b> | <&person> }
+  ==
+  Profile
+  { <size:20><b>Your profile</b></size> | . | [Learner] }
+  max@example.com
+  .
+  Display name
+  "Max                              "
+  { [  Save changes  ] | <i>Saved.</i> }
+  ~~
+  <b>Your data</b>
+  Download every answer you've given as a spreadsheet (CSV).
+  [ <&data-transfer-download> Download my answers (CSV) ]
+  <u>Replay the intro</u> · the three-screen explanation you saw when you joined.
+  ~~
+  <u>Terms of Service</u> · <u>Privacy Policy</u> · accepted 1 Dec 2026 (v2026-12)
+}
+@enduml
