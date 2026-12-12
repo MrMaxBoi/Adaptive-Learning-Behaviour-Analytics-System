@@ -69,6 +69,18 @@ async function clearDemoClass(classCode: string): Promise<void> {
   await UserModel.deleteMany({ _id: { $in: ids }, clerkUserId: /^demo_/ });
 }
 
+/**
+ * The answer a synthetic learner gives. Typed questions (`type: 'type'`) have
+ * no options, so a wrong typed answer is a plausible misspelling rather than
+ * another option.
+ */
+function demoAnswer(q: Question, correct: boolean, rng: () => number): string {
+  if (correct) return q.answer;
+  const wrong = q.options.filter((o) => o !== q.answer);
+  if (wrong.length) return wrong[Math.floor(rng() * wrong.length)]!;
+  return q.answer.length > 1 ? q.answer.slice(0, -1) : `${q.answer}x`;
+}
+
 /** Play `days` of practice for one account. */
 async function playHistory(
   userId: string,
@@ -116,8 +128,7 @@ async function playHistory(
       const q = bank.get(pq._id)!;
       const c = concepts.get(q.conceptId) ?? freshConcept(truth);
       const { correct, responseTimeMs } = answerQuestion(c, truth, t, rng);
-      const wrong = q.options.filter((o) => o !== q.answer);
-      const selected = correct ? q.answer : wrong[Math.floor(rng() * wrong.length)]!;
+      const selected = demoAnswer(q, correct, rng);
       await submitAnswer(userId, session.sessionId, q._id, selected, responseTimeMs, opts.env, new Date(t));
       concepts.set(q.conceptId, applyLearning(c, truth, correct, t, rng));
       t += responseTimeMs + 1500;
