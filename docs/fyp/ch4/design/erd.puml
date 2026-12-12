@@ -1,0 +1,152 @@
+@startuml erd
+!pragma layout smetana
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam dpi 150
+skinparam linetype ortho
+hide circle
+hide empty members
+title Entity Relationship Diagram (MongoDB collections)
+
+entity "users" as users {
+  * _id : ObjectId <<PK>>
+  --
+  * clerkUserId : String <<UK>>
+  * email : String <<UK>>
+  * displayName : String
+  * role : String  (learner | educator)
+  classCode : String <<IX>>
+  dailyGoal : Number
+  onboardedAt : Date
+  termsAcceptedAt : Date
+  termsVersion : String
+  uncoveredSkillIds : String[] <<FK skills>>
+  * createdAt : Date
+}
+
+entity "skills" as skills {
+  * _id : String <<PK>>
+  --
+  * name : String
+  * topic : String
+  * level : Number
+  prerequisites : String[] <<FK skills>>
+  * bkt : { pInit, pTransit, pSlip, pGuess }
+  intro : Object
+}
+
+entity "questions" as questions {
+  * _id : String <<PK>>
+  --
+  * skillId : String <<FK>> <<IX>>
+  * conceptId : String <<IX>>
+  * type : String  (mcq | listen | lookalike | build | type)
+  * prompt : String
+  options : String[]
+  * answer : String
+  accept : String[]
+  say : String
+  * explanation : String
+  * difficulty : Number  (1 | 2 | 3)
+}
+
+entity "sessions" as sessions {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>> <<IX>>
+  * strategy : String  (adaptive | static | redo)
+  focusSkillId : String <<FK skills>>
+  * stage : String
+  * plan : [{ questionId <<FK>>, reason }]
+  * startedAt : Date
+  endedAt : Date
+  abandonedAt : Date
+  summary : { answered, correct, avgResponseMs }
+}
+
+entity "attempts" as attempts {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>> <<IX>>
+  * sessionId : ObjectId <<FK>> <<IX>>
+  * questionId : String <<FK>>
+  * skillId : String <<IX>>
+  * conceptId : String <<IX>>
+  * selected : String
+  * correct : Boolean
+  * responseTimeMs : Number
+  * quality : Number  (0-5)
+  * reason : String
+  * answeredAt : Date
+}
+
+entity "memories" as memories {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>>
+  * conceptId : String
+  .. unique (userId, conceptId) ..
+  repetitions : Number
+  easeFactor : Number
+  intervalDays : Number
+  lastReviewedAt : Date
+  dueAt : Date
+  totalReviews : Number
+  totalCorrect : Number
+}
+
+entity "knowledgecoverage" as coverage {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>>
+  * skillId : String <<FK>>
+  .. unique (userId, skillId) ..
+  * pMastery : Number
+  * status : String
+  attempts : Number
+  correct : Number
+  firstSeenAt : Date
+  masteredAt : Date
+  history : [{ at, pMastery }]
+}
+
+entity "questionexposures" as exposures {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>>
+  * questionId : String <<FK>>
+  .. unique (userId, questionId) ..
+  timesShown : Number
+  * lastShownAt : Date
+}
+
+entity "coachnotes" as coachnotes {
+  * _id : ObjectId <<PK>>
+  --
+  * userId : ObjectId <<FK>> <<IX>>
+  * dayKey : String
+  .. unique (userId, dayKey) ..
+  * fingerprint : String
+  * headline : String
+  * evidence : String
+  picks : [{ kind, skillId, label, meta, why, minutes }]
+  * generatedAt : Date
+  source : String
+  regenerationsUsed : Number
+}
+
+users ||--o{ sessions : has
+users ||--o{ attempts : makes
+users ||--o{ memories : holds
+users ||--o{ coverage : has
+users ||--o{ exposures : has
+users ||--o{ coachnotes : receives
+sessions ||--o{ attempts : contains
+questions ||--o{ attempts : answered in
+skills ||--|{ questions : contains
+skills ||--o{ coverage : measured by
+questions ||--o{ exposures : shown in
+questions }o..o{ memories : share conceptId
+@enduml

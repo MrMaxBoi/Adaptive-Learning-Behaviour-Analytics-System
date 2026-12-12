@@ -1,0 +1,242 @@
+@startuml class-diagram
+!pragma layout smetana
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+hide empty members
+title Class Diagram
+
+abstract class User {
+  - _id : ObjectId
+  - clerkUserId : String
+  - email : String
+  - displayName : String
+  - role : Role
+  - classCode : String [0..1]
+  - createdAt : Date
+  + signIn() : User
+  + updateProfile(displayName) : User
+  + exportAttempts() : CSV
+  + signOut() : void
+}
+
+class Learner {
+  - dailyGoal : Number [0..1]
+  - onboardedAt : Date [0..1]
+  - termsAcceptedAt : Date [0..1]
+  - termsVersion : String [0..1]
+  - uncoveredSkillIds : String [*]
+  + completeOnboarding(goal, acceptTerms) : User
+  + markIntroSeen(skillId) : Number
+  + startSession(strategy, focusSkillId?, redoOf?) : Session
+  + viewDashboard() : Verdicts
+}
+
+class Educator {
+  + getClassOverview(code, period, segment) : ClassReview
+  + getClassLearner(code, pseudonym) : LearnerDetail
+  + exportClassAttempts(code) : CSV
+}
+
+class Skill {
+  - _id : String
+  - name : String
+  - topic : String
+  - level : Number
+  - prerequisites : String [*]
+  - intro : Lesson [0..1]
+  + getIntro() : Lesson
+}
+
+class BktParams <<embedded>> {
+  - pInit : Number
+  - pTransit : Number
+  - pSlip : Number
+  - pGuess : Number
+}
+
+class Question {
+  - _id : String
+  - skillId : String
+  - conceptId : String
+  - type : QuestionType
+  - prompt : String
+  - options : String [*]
+  - answer : String
+  - accept : String [*]
+  - say : String [0..1]
+  - explanation : String
+  - difficulty : 1..3
+  + check(selected) : Boolean
+  + toPublic(reason) : PublicQuestion
+}
+
+class Session {
+  - _id : ObjectId
+  - userId : ObjectId
+  - strategy : Strategy
+  - focusSkillId : String [0..1]
+  - stage : Stage
+  - startedAt : Date
+  - endedAt : Date [0..1]
+  - abandonedAt : Date [0..1]
+  + submitAnswer(questionId, selected, ms) : Feedback
+  + finish() : SessionSummary
+  + abandon() : void
+}
+
+class PlanItem <<embedded>> {
+  - questionId : String
+  - reason : SelectionReason
+}
+
+class SessionSummary <<embedded>> {
+  - answered : Number
+  - correct : Number
+  - avgResponseMs : Number
+}
+
+class Attempt {
+  - _id : ObjectId
+  - userId : ObjectId
+  - sessionId : ObjectId
+  - questionId : String
+  - skillId : String
+  - conceptId : String
+  - selected : String
+  - correct : Boolean
+  - responseTimeMs : Number
+  - quality : 0..5
+  - reason : SelectionReason
+  - answeredAt : Date
+}
+
+class Memory {
+  - userId : ObjectId
+  - conceptId : String
+  - repetitions : Number
+  - easeFactor : Number
+  - intervalDays : Number
+  - lastReviewedAt : Date [0..1]
+  - dueAt : Date [0..1]
+  - totalReviews : Number
+  - totalCorrect : Number
+  + update(quality, correct) : Memory  <<SM-2>>
+  + retention(now) : Number
+  + project(days) : Number [*]
+}
+
+class KnowledgeCoverage {
+  - userId : ObjectId
+  - skillId : String
+  - pMastery : Number
+  - status : SkillStatus
+  - attempts : Number
+  - correct : Number
+  - firstSeenAt : Date [0..1]
+  - masteredAt : Date [0..1]
+  + update(correct, bkt) : Number  <<BKT>>
+  + classify() : SkillStatus
+}
+
+class MasteryPoint <<embedded>> {
+  - at : Date
+  - pMastery : Number
+}
+
+class QuestionExposure {
+  - userId : ObjectId
+  - questionId : String
+  - timesShown : Number
+  - lastShownAt : Date
+  + recordShown(now) : void
+}
+
+class CoachNote {
+  - userId : ObjectId
+  - dayKey : String
+  - fingerprint : String
+  - headline : String
+  - evidence : String
+  - generatedAt : Date
+  - source : "rules" | "ai"
+  - regenerationsUsed : Number
+  + build(state) : CoachNote
+}
+
+class CoachPick <<embedded>> {
+  - kind : review | lesson | drill
+  - skillId : String
+  - label : String
+  - why : String
+  - minutes : Number
+}
+
+enum Role {
+  learner
+  educator
+}
+enum Strategy {
+  adaptive
+  static
+  redo
+}
+enum Stage {
+  cold_start
+  foundation_building
+  core_practice
+  adaptive_review
+  advanced_expansion
+}
+enum SelectionReason {
+  due_review
+  weak_skill
+  new_content
+  reinforcement
+  redo
+}
+enum SkillStatus {
+  not_started
+  weak
+  developing
+  mastered
+}
+enum QuestionType {
+  mcq
+  listen
+  lookalike
+  build
+  type
+}
+
+User <|-- Learner
+User <|-- Educator
+
+Skill *-- "1" BktParams
+Skill "1" o-- "1..*" Question : groups >
+Skill "0..*" --> "0..*" Skill : prerequisites
+Learner "0..*" --> "0..*" Skill : uncovered >
+
+Learner "1" -- "0..*" Session : practises >
+Session *-- "1..*" PlanItem
+Session *-- "1" SessionSummary
+PlanItem "0..*" --> "1" Question
+Session "1" -- "0..*" Attempt : records >
+Attempt "0..*" --> "1" Question : answers >
+Learner "1" -- "0..*" Attempt
+
+Learner "1" -- "0..*" Memory : remembers >
+Memory "0..*" ..> "1..*" Question : conceptId
+Learner "1" -- "0..*" KnowledgeCoverage : masters >
+KnowledgeCoverage "0..*" --> "1" Skill
+KnowledgeCoverage *-- "0..100" MasteryPoint
+Learner "1" -- "0..*" QuestionExposure
+QuestionExposure "0..*" --> "1" Question
+Learner "1" -- "0..*" CoachNote
+CoachNote *-- "0..*" CoachPick
+
+Educator "0..*" ..> "0..*" Learner : reads (same classCode,\npseudonymised) >
+@enduml

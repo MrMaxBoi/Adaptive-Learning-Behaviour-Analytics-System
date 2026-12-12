@@ -1,0 +1,53 @@
+@startuml architecture
+!pragma layout smetana
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam dpi 150
+skinparam componentStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 40
+title System Architecture (deployed)
+
+actor "Learner /\nEducator" as user
+actor "System\nAdministrator" as admin
+
+node "User's browser" as browser {
+  component "React SPA (Vite build)\nReact Router · TanStack Query\nRecharts · Clerk React SDK" as spa
+}
+
+cloud "Railway (Docker, Node 22)" as railway {
+  node "Express server  (one origin, HTTPS)" as express {
+    component "Static client\nclient/dist, index.html fallback,\nClerk publishable key injected" as static
+    component "Middleware\nhelmet (CSP, HSTS) · CORS allow-list\nrate limit 120/min, insight 10/min\nclerkMiddleware · requireAuth · requireRole" as mw
+    component "Routers  /api/v1\nme · practice · dashboard\neducator · export" as routes
+    component "Services\npractice · memory · verdict · accuracy\nhabits · coach · today · educator\nexport · ai-insight" as services
+    component "Adaptive engine (pure functions)\ngrading · SM-2 scheduler · retention\nBKT mastery · stage · strategies\nformats" as engine
+    component "Repositories\n(Mongoose models)" as repos
+  }
+}
+
+database "MongoDB Atlas\n(database: fyp)\n9 collections" as atlas
+cloud "Clerk\n(identity provider)" as clerk
+cloud "OpenRouter\n(LLM API)" as openrouter
+node "Administrator's terminal\n(local or `railway run`)" as cli {
+  component "CLI scripts\nseed · seed:demo · make-educator\nsimulate · figures" as scripts
+}
+cloud "GitHub\nrepository" as github
+
+user --> spa : HTTPS
+spa --> static : GET / and /assets
+spa --> mw : JSON over HTTPS\nBearer session token
+spa --> clerk : sign-up, sign-in,\nsession tokens
+mw --> routes
+routes --> services
+services --> engine
+services --> repos
+repos --> atlas : MongoDB wire\nprotocol (TLS)
+mw --> clerk : Backend API\n(profile lookup)
+services --> openrouter : chat completions\n(AI insight only)
+admin --> scripts
+scripts --> atlas : seed / promote /\nbackup
+github --> railway : push triggers\nDocker build
+@enduml
