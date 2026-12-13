@@ -564,7 +564,7 @@ Reuses HabitDaySheet — see 6b.
 
 - Verdict `headline`, `meaning`, `comparison`, status word, and the `action` button label on every pillar are server-supplied, so only the slot (not the text) is fixed.
 - The Accuracy "How it works" walkthrough content (BandScale/CauseMix steps) was only partially read (file truncated); the step modal frame and the five cause rows are confirmed, the exact per-step walkthrough strings were not fully inventoried.
-- Topics page has no explicit empty-state string in the JSX; I inferred the "0/<total>" behaviour from the group-rendering logic rather than a visible message.
+- Topics page has no explicit empty-state string in the JSX; the "0/<total>" behaviour was inferred from the group-rendering logic rather than from a visible message.
 
 ## Educator screens -- element inventory
 
