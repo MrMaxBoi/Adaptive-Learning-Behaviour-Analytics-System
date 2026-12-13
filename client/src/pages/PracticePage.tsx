@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiRequestError } from '../api/client.js';
 import { useApi } from '../api/hooks.js';
 import { IntroLesson } from '../components/IntroLesson.js';
 import { ItemSheet } from '../components/memory.js';
@@ -364,7 +365,9 @@ export function PracticePage() {
       setFocus(skillId);
       startSession(res.sessionId, res.questions);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start a session.');
+      // A dropped connection throws a TypeError ("Failed to fetch"); show the
+      // written message rather than the browser's wording.
+      setError(e instanceof ApiRequestError ? e.message : 'Could not start a session.');
     } finally {
       setLoading(false);
     }
@@ -413,7 +416,7 @@ export function PracticePage() {
       // The item's card ("See its card") should show this answer.
       void queryClient.invalidateQueries({ queryKey: ['memory'] });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not submit your answer.');
+      setError(e instanceof ApiRequestError ? e.message : 'Could not submit your answer.');
     } finally {
       setSubmitting(false);
     }

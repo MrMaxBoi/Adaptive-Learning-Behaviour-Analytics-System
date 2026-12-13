@@ -56,9 +56,16 @@ function distance(a: string, b: string): number {
   return d[b.length]!;
 }
 
-/** Wrong, but one letter away from the answer (and the answer has 3+ letters). */
+/**
+ * Wrong, but one letter away from the answer (and the answer has 3+ letters).
+ *
+ * The length test uses the written answer, not its canonical form: "chi" is
+ * three letters on screen but canonicalises to "ti" (two), and a learner who
+ * types "ch" deserves the same hint as one who mistypes "neko".
+ */
 export function isClose(typed: string, answer: string): boolean {
   const t = canonicalRomaji(typed);
   const a = canonicalRomaji(answer);
-  return a.length >= 3 && t !== a && distance(t, a) === 1;
+  const written = answer.replace(/[\s'’\-.]/g, '');
+  return Math.max(a.length, written.length) >= 3 && t !== a && distance(t, a) === 1;
 }

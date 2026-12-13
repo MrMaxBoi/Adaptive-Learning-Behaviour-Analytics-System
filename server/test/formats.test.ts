@@ -118,6 +118,9 @@ describe('Type it matching', () => {
     expect(isClose('mizu', 'mizu')).toBe(false);
     expect(isClose('ka', 'ki')).toBe(false); // too short to call close
     expect(isClose('sakna', 'sakana')).toBe(true);
+    // Three letters on screen, even though "chi" canonicalises to "ti" (two).
+    expect(isClose('ch', 'chi')).toBe(true);
+    expect(isClose('t', 'to')).toBe(false);
   });
 
   it('gives typing more time per letter', () => {
