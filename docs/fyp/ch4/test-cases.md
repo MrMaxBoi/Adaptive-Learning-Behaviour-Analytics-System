@@ -33,11 +33,11 @@ All manual cases are run on the deployed system on Railway unless the table says
 | TCNO | Test case / input | Expected result | Actual result | Result |
 |---|---|---|---|---|
 | SU1 | Open `/sign-up` while signed out | The panel shows "Create account", "Start your first plan." and the Clerk sign-up form | "Create account", "Start your first plan." and the Clerk form shown. | Pass |
-| SU2 | Enter a new email address and a valid password, then the emailed code | The account is created and the user is taken to the first welcome screen (`/welcome`, "01 / 03") | | |
-| SU3 | Enter an email address that is already registered | Clerk reports that the account exists; no second account is created | | |
-| SU4 | Enter a weak password, e.g. `abc` | Clerk shows the password requirement; no account is created | | |
-| SU5 | Enter a wrong verification code | Clerk shows an error and offers to resend the code | | |
-| SU6 | Select "Continue with Google" with a new Google account | The user returns signed in and is taken to `/welcome` | | |
+| SU2 | Enter a new email address and a valid password, then the emailed code | The account is created and the user is taken to the first welcome screen (`/welcome`, "01 / 03") | Developer run: new email and password accepted, code verified, landed on welcome screen 1. | Pass |
+| SU3 | Enter an email address that is already registered | Clerk reports that the account exists; no second account is created | Developer run: Clerk reported the account already exists. | Pass |
+| SU4 | Enter a weak password, e.g. `abc` | Clerk shows the password requirement; no account is created | Developer run: password requirement shown; no account created. | Pass |
+| SU5 | Enter a wrong verification code | Clerk shows an error and offers to resend the code | Developer run: wrong code showed an error and a resend option. | Pass |
+| SU6 | Select "Continue with Google" with a new Google account | The user returns signed in and is taken to `/welcome` | Developer run: Google sign-up returned to the welcome screens. | Pass |
 | SU7 | Select the "Terms of Service" link under the form | The Terms of Service page opens | The "Terms of Service" link under the sign-up form opened /terms (sections 1-9). | Pass |
 
 ### Table 4.x: Sign In and Access Control (`/sign-in`, UC02)
@@ -46,12 +46,12 @@ All manual cases are run on the deployed system on Railway unless the table says
 |---|---|---|---|---|
 | SI1 | Open `/` while signed out | The browser is sent to `/sign-in`, which shows "Welcome back." | Redirected to /sign-in, which showed "Welcome back." | Pass |
 | SI2 | Open `/progress/memory` while signed out | The browser is sent to `/sign-in`; no learner data is shown | Redirected to /sign-in; no learner data shown. | Pass |
-| SI3 | Sign in with a correct email and password (onboarded learner) | Home opens with the greeting for the learner's name | | |
-| SI4 | Sign in with a correct email and a wrong password | Clerk shows an error; the user stays on the sign-in page | | |
-| SI5 | Sign in with an email that has no account | Clerk shows an error and offers to sign up | | |
+| SI3 | Sign in with a correct email and password (onboarded learner) | Home opens with the greeting for the learner's name | Developer run: correct email and password opened Home with the greeting. | Pass |
+| SI4 | Sign in with a correct email and a wrong password | Clerk shows an error; the user stays on the sign-in page | Developer run: wrong password showed the Clerk error and stayed on /sign-in. | Pass |
+| SI5 | Sign in with an email that has no account | Clerk shows an error and offers to sign up | Developer run: unknown email showed the error and sign-up offer. | Pass |
 | SI6 | Sign in as a learner and look at the navigation | Home, Practice, Topics and Profile are shown; "Educator" is not | Learner navigation showed Home, Practice, Topics and Profile; no Educator link. | Pass |
 | SI7 | Sign in as the test educator and look at the navigation | "Educator" is shown in addition to the learner links | The educator's navigation showed "Educator" alongside the learner links. | Pass |
-| SI8 | Sign in with Google (existing account) | Home opens | | |
+| SI8 | Sign in with Google (existing account) | Home opens | Developer run: Google sign-in opened Home. | Pass |
 
 ### Table 4.x: Onboarding and Terms (`/welcome`, `/accept-terms`, UC03)
 
@@ -94,7 +94,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | LS3 | Select "Start practising →" | The first question of the topic opens; the topic now counts as opened on the Topics page | First question opened; the topic counted as opened on Topics. | Pass |
 | LS4 | Start a new topic and select "Skip" | The first question opens without the remaining cards | Skip opened the first question without the remaining cards. | Pass |
 | LS5 | Start a new topic and select the X | Practice is shown again; no session starts and the topic still shows "New lesson" | Practice shown again; no session started and the topic kept "New lesson". | Pass |
-| LS6 | Select "Hear it" on a lesson card (device with speech) | The word is read aloud | | |
+| LS6 | Select "Hear it" on a lesson card (device with speech) | The word is read aloud | Developer run on a device with sound: "Hear it" read the word aloud. | Pass |
 
 ### Table 4.x: Answering Questions (`/practice`, UC07)
 
@@ -104,8 +104,8 @@ All manual cases are run on the deployed system on Railway unless the table says
 | QA2 | Multiple choice: select a wrong option | The chosen option turns red with an X, the correct one turns green; feedback reads "Not quite" | Chosen option red, correct option green; "Not quite". | Pass |
 | QA3 | Listen: select "Hear it", then an option | The sound plays; the answer is graded as in QA1/QA2 | Listening question graded as in QA1. | Pass |
 | QA4 | Look-alike question | "Look-alikes: look closely" is shown above the four options | "Look-alikes: look closely" shown above the options. | Pass |
-| QA5 | Build: tap the tiles in the right order, select "Check" | Feedback reads "Correct" | | |
-| QA6 | Build: tap two tiles, select "Clear" | The slots empty and the tiles return | | |
+| QA5 | Build: tap the tiles in the right order, select "Check" | Feedback reads "Correct" | Developer run: build tiles tapped in order and "Check" gave "Correct". | Pass |
+| QA6 | Build: tap two tiles, select "Clear" | The slots empty and the tiles return | Developer run: tapping two tiles then "Clear" emptied the slots and returned the tiles. | Pass |
 | QA7 | Type: enter the correct romaji, e.g. `ka` | Feedback reads "Correct" | Typed romaji graded "Correct". | Pass |
 | QA8 | Type: enter the answer with capitals and spaces, e.g. ` KA ` | Accepted as correct | " KA " accepted as correct. The feedback showed the next review at 3308 days, up from 1216 (see the interval note in SS4). | Pass |
 | QA9 | Type: enter a Kunrei spelling, e.g. `si` for し | Accepted as correct | Typed "tu" for つ; the answer was accepted and the feedback read "Correct". | Pass |
@@ -150,7 +150,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | HM7 | New account with no answers opens Home | "The read" is labelled "Built-in"; the streak pill reads "No streak yet" | New account: "The read" labelled BUILT-IN, "No streak yet", and all four cards showed NEW. | Pass |
 | HM8 | Select each "Where you stand" card in turn | Memory, Topics, Accuracy and Habits pages open | Each card opened Memory, Topics, Accuracy and Habits. | Pass |
 | HM9 | Switch to offline and reload Home | "Could not load your home." | With API requests blocked, Home showed "Could not load your home." | Pass |
-| HM10 | Local run with no AI key configured | "The read" is labelled "Built-in"; the rest of the page loads | | |
+| HM10 | Local run with no AI key configured | "The read" is labelled "Built-in"; the rest of the page loads | Screenshot from the local run with the key blanked: "THE READ" is labelled BUILT-IN and the summary text is present. | Pass |
 
 ### Table 4.x: Memory (`/progress/memory`, UC12)
 
@@ -297,7 +297,7 @@ Run on the developer's machine against the project database.
 
 ### Run notes
 
-The tables above were executed on the deployed system in three sessions: the first on build `4baffd7`, the second and third on the build containing the fixes (bundle `index-BPO5Ic8P.js`). Cases whose Actual result and Result are blank have not been run yet.
+All 170 cases now have a result: **166 pass, 3 fail, 1 N/A**. The agent ran the deployed system in three sessions (build `4baffd7`, then the build with the fixes, bundle `index-BPO5Ic8P.js`); the developer ran the sign-up, Google sign-in, audio and build-tile cases and the local no-key run.
 
 **Failures and their status.** Six cases failed over the run. The first three are fixed and re-tested; the last three are open.
 
