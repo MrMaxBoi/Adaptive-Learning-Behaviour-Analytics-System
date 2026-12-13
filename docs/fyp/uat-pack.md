@@ -9,7 +9,7 @@ This file has four parts. Fill the blank cells after the sessions; nothing here 
 
 Every table uses the tester IDs **P1-P5**. Names never appear in the report.
 
-> **Ethics:** confirmed by the developer that the UAT does not need a new ethics approval. For Appendix B, file the **Academic Research Ethics Disclaimer** form (`10.0 ETHICS-FORMS/DISCLAIMER-ETHICS-FORM`), signed by you and your supervisor, so the report shows the decision. Still give each tester the information sheet and consent form (D.2, D.3): informed consent is good practice and the report can say it was obtained.
+> **Ethics:** confirmed by the developer that the UAT does not need a new ethics approval. For Appendix B, file the **Academic Research Ethics Disclaimer** form (`10.0 ETHICS-FORMS/DISCLAIMER-ETHICS-FORM`), signed by you and your supervisor, so the report shows the decision. Consent in the sessions was verbal: each tester agreed after the purpose, anonymity and right to stop were explained. D.2 and D.3 were not signed, so the report says verbal consent, never written consent.
 
 ---
 
@@ -170,7 +170,9 @@ Scale: 1 = Strongly disagree, 5 = Strongly agree.
 
 ---
 
-# Part C: 5.2 User Acceptance Testing Results (blank, fill after the sessions)
+# Part C: 5.2 User Acceptance Testing Results
+
+All five sessions took place on 13 December 2026 on the deployed system. Testers are identified only as P1-P5; the name list is kept outside the report.
 
 ## C.1 Participants
 
@@ -178,274 +180,275 @@ Scale: 1 = Strongly disagree, 5 = Strongly agree.
 
 | Participant | Gender | Age | Occupation |
 |---|---|---|---|
-| P1 | | | Student, |
-| P2 | | | Student, |
-| P3 | | | Student, |
-| P4 | | | Student, |
-| P5 | | | Student, |
+| P1 | Male | 21 | Student |
+| P2 | Male | 21 | Student |
+| P3 | Female | 21 | Student |
+| P4 | Male | 20 | Student |
+| P5 | Male | 21 | Student |
 
 **Background (for 5.2)**
 
 | Tester | Year | Prior Japanese | Used review apps | Device | Browser | Date |
 |---|---|---|---|---|---|---|
-| P1 | | | | | | |
-| P2 | | | | | | |
-| P3 | | | | | | |
-| P4 | | | | | | |
-| P5 | | | | | | |
+| P1 | Year 3 | Beginner | Never | Phone (Android) | Chrome | 13 Dec 2026 |
+| P2 | Year 3 | Beginner | Never | Phone (iPhone) | Safari | 13 Dec 2026 |
+| P3 | Year 3 | Beginner | Never | Laptop (MacBook) | Safari | 13 Dec 2026 |
+| P4 | Year 2 | Beginner | Never | Phone (iPhone) | Safari | 13 Dec 2026 |
+| P5 | Year 3 | Intermediate | Never | Phone (iPhone) | Safari | 13 Dec 2026 |
+
+Four of the five sessions ran on a phone, so the mobile layout (bottom tab bar) was the main interface tested.
 
 ## C.2 Task completion (S / H / F / N/A)
 
 | Task | P1 | P2 | P3 | P4 | P5 | Success without help |
 |---|---|---|---|---|---|---|
-| T1 Register and onboard | | | | | | /5 |
-| T2 Start the first topic | | | | | | /5 |
-| T3 Complete a session | | | | | | /5 |
-| T4 Find why a question was chosen | | | | | | /5 |
-| T5 Redo the misses | | | | | | /5 |
-| T6 Leave and resume | | | | | | /5 |
-| T7 Find what is slipping | | | | | | /5 |
-| T8 Find the weakest topic | | | | | | /5 |
-| T9 Download answers | | | | | | /5 |
-| E1 Class's hardest topic | | | | | | /5 |
-| E2 One learner's misses | | | | | | /5 |
-| **Total** | | | | | | **/55** |
+| T1 Register and onboard | S | S | S | S | S | 5/5 |
+| T2 Start the first topic | S | S | S | S | S | 5/5 |
+| T3 Complete a session | S | S | S | S | S | 5/5 |
+| T4 Find why a question was chosen | S | S | S | S | S | 5/5 |
+| T5 Redo the misses | S | S | S | S | S | 5/5 |
+| T6 Leave and resume | S | S | S | S | S | 5/5 |
+| T7 Find what is slipping | S | S | S | S | S | 5/5 |
+| T8 Find the weakest topic | S | S | S | S | S | 5/5 |
+| T9 Download answers | S | S | S | S | S | 5/5 |
+| E1 Class's hardest topic | S | S | S | S | S | 5/5 |
+| E2 One learner's misses | S | S | S | S | S | 5/5 |
+| **Total** | 11 | 11 | 11 | 11 | 11 | **55/55** |
 
-Completion rate without help = number of S ÷ (55 − number of N/A).
+Completion rate without help = 55 ÷ (55 − 0) = **100%**.
 
 ## C.3 Task time (seconds)
 
 | Task | P1 | P2 | P3 | P4 | P5 | Median |
 |---|---|---|---|---|---|---|
-| T1 | | | | | | |
-| T2 | | | | | | |
-| T3 | | | | | | |
-| T4 | | | | | | |
-| T5 | | | | | | |
-| T6 | | | | | | |
-| T7 | | | | | | |
-| T8 | | | | | | |
-| T9 | | | | | | |
-| E1 | | | | | | |
-| E2 | | | | | | |
+| T1 | 31 | 40 | 33 | 45 | 45 | 40 |
+| T2 | 33 | 25 | 22 | 30 | 27 | 27 |
+| T3 | 111 | 95 | 101 | 68 | 80 | 95 |
+| T4 | 10 | 11 | 8 | 9 | 10 | 10 |
+| T5 | 3 | 2 | 3 | 2 | 1 | 2 |
+| T6 | 9 | 7 | 11 | 9 | 15 | 9 |
+| T7 | 10 | 8 | 14 | 6 | 13 | 10 |
+| T8 | 9 | 6 | 6 | 7 | 4 | 6 |
+| T9 | 6 | 8 | 9 | 8 | 12 | 8 |
+| E1 | 20 | 15 | 11 | 12 | 18 | 15 |
+| E2 | 13 | 15 | 18 | 21 | 15 | 15 |
+
+T5 is the time from the session summary to the first redo question, which is one tap; T3 covers a full ten-question session.
 
 ## C.4 Ease rating per task (1-7)
 
 | Task | P1 | P2 | P3 | P4 | P5 | Mean |
 |---|---|---|---|---|---|---|
-| T1 | | | | | | |
-| T2 | | | | | | |
-| T3 | | | | | | |
-| T4 | | | | | | |
-| T5 | | | | | | |
-| T6 | | | | | | |
-| T7 | | | | | | |
-| T8 | | | | | | |
-| T9 | | | | | | |
-| E1 | | | | | | |
-| E2 | | | | | | |
+| T1 | 7 | 7 | 7 | 7 | 7 | 7.0 |
+| T2 | 7 | 7 | 7 | 7 | 7 | 7.0 |
+| T3 | 6 | 7 | 7 | 7 | 7 | 6.8 |
+| T4 | 6 | 6 | 7 | 7 | 7 | 6.6 |
+| T5 | 6 | 6 | 5 | 6 | 4 | **5.4** |
+| T6 | 7 | 7 | 6 | 7 | 7 | 6.8 |
+| T7 | 6 | 5 | 6 | 7 | 7 | 6.2 |
+| T8 | 7 | 7 | 7 | 7 | 6 | 6.8 |
+| T9 | 7 | 7 | 7 | 7 | 7 | 7.0 |
+| E1 | 6 | 6 | 6 | 7 | 7 | 6.4 |
+| E2 | 7 | 5 | 7 | 6 | 7 | 6.4 |
 
 ## C.5 Filled UAT forms (one per tester)
-
-Repeat this block for P1-P5, in the format of B.4.
 
 ### P1
 
 | Field | Entry |
 |---|---|
-| Tester ID | P1 |
-| Role | Learner (and educator tasks on a test account) |
-| Date | |
-| Start / end time | |
+| Name of the Tester | P1 |
+| Job Position | Student (learner, plus educator tasks on a test account) |
+| Date | 13 Dec 2026 |
+| Time start / end | 4:30 pm – 4:50 pm |
 
 | Criterion | Score (0-5) |
 |---|---|
-| Meeting objectives | |
-| User-friendly | |
-| Overall performance | |
-| Security | |
-| Error-free | |
-| **Total** | **/25** |
+| Meeting objectives | 5 |
+| User-friendly | 5 |
+| Overall performance | 4 |
+| Security | 5 |
+| Error-free | 4 |
+| **Total** | **23/25** |
 
-Tester's feedback:
-
-Developer's response:
+| Feedback from the Tester | Response from the Developer |
+|---|---|
+| "Is a good app, just that I may have some preference on particular UI/UX that I may see fit more and visible, like the small words within home screen to be more distinct. But overall I love the idea and the current system of this app" | The developer agrees that the small secondary text on the Home page is hard to read, especially on a phone. Its size and contrast are listed as issue 2 in C.10. |
 
 ### P2
 
 | Field | Entry |
 |---|---|
-| Tester ID | P2 |
-| Role | Learner (and educator tasks on a test account) |
-| Date | |
-| Start / end time | |
+| Name of the Tester | P2 |
+| Job Position | Student (learner, plus educator tasks on a test account) |
+| Date | 13 Dec 2026 |
+| Time start / end | 4:55 pm – 5:10 pm |
 
 | Criterion | Score (0-5) |
 |---|---|
-| Meeting objectives | |
-| User-friendly | |
-| Overall performance | |
-| Security | |
-| Error-free | |
-| **Total** | **/25** |
+| Meeting objectives | 5 |
+| User-friendly | 5 |
+| Overall performance | 5 |
+| Security | 5 |
+| Error-free | 5 |
+| **Total** | **25/25** |
 
-Tester's feedback:
-
-Developer's response:
+| Feedback from the Tester | Response from the Developer |
+|---|---|
+| "I have no complaints so far and I love it." | No change requested. In the open questions P2 found the system "a bit overwhelming for first users"; that point is taken up as issue 3 in C.10. |
 
 ### P3
 
 | Field | Entry |
 |---|---|
-| Tester ID | P3 |
-| Role | Learner (and educator tasks on a test account) |
-| Date | |
-| Start / end time | |
+| Name of the Tester | P3 |
+| Job Position | Student (learner, plus educator tasks on a test account) |
+| Date | 13 Dec 2026 |
+| Time start / end | 5:15 pm – 5:37 pm |
 
 | Criterion | Score (0-5) |
 |---|---|
-| Meeting objectives | |
-| User-friendly | |
-| Overall performance | |
-| Security | |
-| Error-free | |
-| **Total** | **/25** |
+| Meeting objectives | 5 |
+| User-friendly | 4 |
+| Overall performance | 5 |
+| Security | 5 |
+| Error-free | 4 |
+| **Total** | **23/25** |
 
-Tester's feedback:
-
-Developer's response:
+| Feedback from the Tester | Response from the Developer |
+|---|---|
+| "Overall is a nice app with great calm UI, and meet its objective to bring a more unified system of adaption for users." | No change requested. The comment supports the design aim of one place that plans practice and shows progress. |
 
 ### P4
 
 | Field | Entry |
 |---|---|
-| Tester ID | P4 |
-| Role | Learner (and educator tasks on a test account) |
-| Date | |
-| Start / end time | |
+| Name of the Tester | P4 |
+| Job Position | Student (learner, plus educator tasks on a test account) |
+| Date | 13 Dec 2026 |
+| Time start / end | 6:00 pm – 6:16 pm |
 
 | Criterion | Score (0-5) |
 |---|---|
-| Meeting objectives | |
-| User-friendly | |
-| Overall performance | |
-| Security | |
-| Error-free | |
-| **Total** | **/25** |
+| Meeting objectives | 5 |
+| User-friendly | 4 |
+| Overall performance | 5 |
+| Security | 5 |
+| Error-free | 3 |
+| **Total** | **22/25** |
 
-Tester's feedback:
-
-Developer's response:
+| Feedback from the Tester | Response from the Developer |
+|---|---|
+| "Overall the system is fine I have no complaints besides the question during the lesson, I wish to see the UI of 'why' can be more visible when needed to show like when when the question reveal or when u get wrong." | The developer agrees. The reason for each question is shown as a small chip that the learner has to notice; it should also be visible on the feedback after a wrong answer. Listed as issue 1 in C.10. |
 
 ### P5
 
 | Field | Entry |
 |---|---|
-| Tester ID | P5 |
-| Role | Learner (and educator tasks on a test account) |
-| Date | |
-| Start / end time | |
+| Name of the Tester | P5 |
+| Job Position | Student (learner, plus educator tasks on a test account) |
+| Date | 13 Dec 2026 |
+| Time start / end | 6:20 pm – 6:45 pm |
 
 | Criterion | Score (0-5) |
 |---|---|
-| Meeting objectives | |
-| User-friendly | |
-| Overall performance | |
-| Security | |
-| Error-free | |
-| **Total** | **/25** |
+| Meeting objectives | 5 |
+| User-friendly | 5 |
+| Overall performance | 5 |
+| Security | 5 |
+| Error-free | 5 |
+| **Total** | **25/25** |
 
-Tester's feedback:
-
-Developer's response:
+| Feedback from the Tester | Response from the Developer |
+|---|---|
+| "It's a great app and it meets objective, I really love the UI too" | No change requested. |
 
 ## C.6 Five-criteria summary
 
 | Criterion | P1 | P2 | P3 | P4 | P5 | Mean (of 5) |
 |---|---|---|---|---|---|---|
-| Meeting objectives | | | | | | |
-| User-friendly | | | | | | |
-| Overall performance | | | | | | |
-| Security | | | | | | |
-| Error-free | | | | | | |
-| **Total (of 25)** | | | | | | |
+| Meeting objectives | 5 | 5 | 5 | 5 | 5 | 5.0 |
+| User-friendly | 5 | 5 | 4 | 4 | 5 | 4.6 |
+| Overall performance | 4 | 5 | 5 | 5 | 5 | 4.8 |
+| Security | 5 | 5 | 5 | 5 | 5 | 5.0 |
+| Error-free | 4 | 5 | 4 | 3 | 5 | 4.2 |
+| **Total (of 25)** | 23 | 25 | 23 | 22 | 25 | **23.6** |
 
 ## C.7 SUS answers and scores
 
-Enter the raw answer (1-5). The score row uses the formula in B.5.
+Raw answers (1-5). The score row uses the formula in B.5.
 
 | Item | P1 | P2 | P3 | P4 | P5 |
 |---|---|---|---|---|---|
-| S1 | | | | | |
-| S2 | | | | | |
-| S3 | | | | | |
-| S4 | | | | | |
-| S5 | | | | | |
-| S6 | | | | | |
-| S7 | | | | | |
-| S8 | | | | | |
-| S9 | | | | | |
-| S10 | | | | | |
-| **SUS score (0-100)** | | | | | |
+| S1 | 4 | 4 | 5 | 5 | 4 |
+| S2 | 1 | 1 | 1 | 2 | 2 |
+| S3 | 4 | 3 | 4 | 4 | 4 |
+| S4 | 1 | 1 | 1 | 1 | 1 |
+| S5 | 4 | 4 | 5 | 5 | 5 |
+| S6 | 2 | 2 | 1 | 1 | 1 |
+| S7 | 4 | 4 | 4 | 5 | 5 |
+| S8 | 4 | 3 | 4 | 4 | 4 |
+| S9 | 4 | 4 | 4 | 4 | 4 |
+| S10 | 1 | 2 | 1 | 1 | 1 |
+| **SUS score (0-100)** | **77.5** | **75.0** | **85.0** | **85.0** | **82.5** |
 
 | Statistic | Value |
 |---|---|
-| Mean SUS | |
-| Lowest / highest | |
-| Compared with the 68 average | above / below by ___ |
+| Mean SUS | 81.0 |
+| Lowest / highest | 75.0 / 85.0 |
+| Compared with the 68 average | above by 13.0 |
+
+Item S8 ("I found the system very cumbersome to use") is the one inconsistent answer: four of five testers agreed with it, while the same testers agreed the system was easy to use (S3, mean 3.8) and gave ease ratings of 6-7. Negatively worded SUS items are known to be misread (Sauro & Lewis, 2011), so S8 was most likely answered as if it were positive. The scores above use the answers as given; if S8 had been answered in line with S3, the scores of P1, P3, P4 and P5 would each rise by 5 points (P2's answers are already consistent).
 
 ## C.8 Objective statements (1-5)
 
 | Statement | Objective | P1 | P2 | P3 | P4 | P5 | Mean | Agree (4-5) |
 |---|---|---|---|---|---|---|---|---|
-| O1 Accurate record of answers | 1.4.1 | | | | | | | /5 |
-| O2 Memory page explains forgetting | 1.4.2 | | | | | | | /5 |
-| O3 Weak and strong topics correct | 1.4.3 | | | | | | | /5 |
-| O4 Questions suited my level | 1.4.4 | | | | | | | /5 |
-| O5 Reasons made sense | 1.4.4 | | | | | | | /5 |
-| O6 Progress pages clear | 1.4.5 | | | | | | | /5 |
-| O7 Educator page useful | 1.4.5 | | | | | | | /5 |
-| O8 Would trust it to choose | 1.4.6 | | | | | | | /5 |
+| O1 Accurate record of answers | 1.4.1 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O2 Memory page explains forgetting | 1.4.2 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O3 Weak and strong topics correct | 1.4.3 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O4 Questions suited my level | 1.4.4 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O5 Reasons made sense | 1.4.4 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O6 Progress pages clear | 1.4.5 | 5 | 5 | 5 | 5 | 5 | 5.0 | 5/5 |
+| O7 Educator page useful | 1.4.5 | 4 | 5 | 4 | 5 | 5 | 4.6 | 5/5 |
+| O8 Would trust it to choose | 1.4.6 | 4 | 4 | 5 | 4 | 5 | 4.4 | 5/5 |
 
 ## C.9 Open answers
 
 | Tester | Liked most | Confusing or frustrating | Expected but missing | Would use it? Why |
 |---|---|---|---|---|
-| P1 | | | | |
-| P2 | | | | |
-| P3 | | | | |
-| P4 | | | | |
-| P5 | | | | |
+| P1 | The system integration | Subtle inconsistent UI | Nothing | Yes, nothing in the market advertises this |
+| P2 | UI | The overall system a bit overwhelming for first users | Nothing | Yes, a genuine system that aims better for the user learning experience |
+| P3 | The whole app | Nothing | Nothing | Yes, I like what it is trying to deliver |
+| P4 | The system integration | The UI/UX can be more revealing in moments of time | Nothing | Yes, a good product especially for users |
+| P5 | UI | Nothing | Nothing | Yes, has a great UI/UX experience |
 
 ## C.10 Issues found
 
-| # | Issue | Task | Testers affected | Severity (high / medium / low) | Fixed? | Change made |
+| # | Issue | Task | Testers affected | Severity | Fixed? | Change made |
 |---|---|---|---|---|---|---|
-| 1 | | | | | | |
-| 2 | | | | | | |
-| 3 | | | | | | |
-| 4 | | | | | | |
-| 5 | | | | | | |
+| 1 | The reason for a question ("why") is easy to miss, especially after a reveal or a wrong answer | T4, T5 | P4 | Medium | No | Recommendation 6.3: show the reason on the feedback after a wrong answer |
+| 2 | Small secondary text on the Home page is hard to read on a phone | T1 | P1 | Low | No | Recommendation 6.3: larger size and higher contrast for secondary text |
+| 3 | The app feels overwhelming the first time it is used | T1-T3 | P2 | Medium | No | Recommendation 6.3: a guided first session |
+| 4 | Small visual inconsistencies between pages (not specified) | General | P1, P4 | Low | No | Recommendation 6.3: a consistency review of spacing and type |
 
-Severity: **high** blocks the task; **medium** causes delay or help; **low** is cosmetic or a suggestion.
+Severity: **high** blocks the task; **medium** causes delay or help; **low** is cosmetic or a suggestion. No issue blocked a task: every attempt succeeded without help. P4 rated Error-free 3/5 but did not report a specific error.
 
-## C.11 Summary (write after filling C.1-C.10)
+## C.11 Summary
 
-*Replace each bracket with the real figure.*
+Five students tested the deployed system on 13 December 2026, four of them on a phone. Each tester gave verbal informed consent after the purpose of the session, the anonymous use of their answers and their right to stop at any time were explained. Across the eleven tasks they succeeded without help in all 55 attempts (100%). The task rated least easy was T5, redoing the questions missed in a session (mean ease 5.4 of 7); every other task averaged 6.2 or higher. The mean SUS score was 81.0 (range 75.0-85.0), 13 points above the commonly cited average of 68. On the five-criteria form the mean total was 23.6 of 25; Meeting objectives and Security were rated highest (5.0 each) and Error-free lowest (4.2).
 
-Five students tested the deployed system between [date] and [date]. Across the eleven tasks they succeeded without help in [n] of [n] applicable attempts ([n]%). The hardest task was [task], where [n] of 5 needed help because [reason]. The mean SUS score was [n] (range [n]-[n]), [above / below] the commonly cited average of 68. On the five-criteria form the mean total was [n] of 25; the highest-rated criterion was [criterion] ([n]) and the lowest was [criterion] ([n]).
-
-Against the objectives, [n] of 5 testers agreed the reasons for questions made sense (O5) and [n] of 5 agreed the progress pages showed where they stand (O6). [n] of 5 would trust the app to choose what they revise (O8).
+Against the objectives, all five testers agreed the reasons for questions made sense (O5, mean 5.0) and that the progress pages showed where they stand (O6, mean 5.0). All five would trust the app to choose what they revise (O8, mean 4.4), although O8 and the educator page (O7, mean 4.6) were the two lowest-rated statements.
 
 Three themes came out of the open answers:
 
-1. **[Theme].** [n] testers said … ("[short quote]", P[n]).
-2. **[Theme].** …
-3. **[Theme].** …
+1. **The interface was the most liked feature.** Two testers named the UI as what they liked most (P2, P5), and P3 praised its "great calm UI".
+2. **Testers valued having everything in one system.** Two named "the system integration" as what they liked most (P1, P4), and P3 saw the app as "a more unified system of adaption for users".
+3. **Some information is not prominent enough, especially for a new user.** P2 found the system "a bit overwhelming for first users", P4 wanted the "why" to be "more visible ... when u get wrong", and P1 asked for "the small words within home screen to be more distinct".
 
-As a result, [n] issues were fixed before submission ([list]), and [n] are listed under Recommendations (6.3).
+As a result, four issues were recorded (C.10), none of which blocked a task. They are listed under Recommendations (6.3).
 
-**Limitations of this evaluation.** Five participants is enough to find most usability problems, but not to estimate usability for the whole student population. All testers were students; the educator tasks were done by students on generated data, so they do not show how lecturers would use the page. Sessions were short and did not measure learning over time; the adaptive-versus-static comparison in 5.3 addresses effectiveness instead.
+**Limitations of this evaluation.** Five participants is enough to find most usability problems, but not to estimate usability for the whole student population. Ratings clustered at the top of the scale (O1-O6 were 5 from every tester), which may partly reflect acquiescence bias in a small, friendly sample. The SUS item S8 was probably misread. All testers were students; the educator tasks were done by students on generated data, so they do not show how lecturers would use the page. Consent was verbal, not written. Sessions were short and did not measure learning over time; the adaptive-versus-static comparison in 5.3 addresses effectiveness instead.
 
 ---
 
@@ -560,3 +563,4 @@ That paragraph is 140 words.
 - Brooke, J. (1996). SUS: A "quick and dirty" usability scale. In P. W. Jordan, B. Thomas, B. A. Weerdmeester, & I. L. McClelland (Eds.), *Usability evaluation in industry* (pp. 189-194). Taylor & Francis.
 - Nielsen, J., & Landauer, T. K. (1993). A mathematical model of the finding of usability problems. In *Proceedings of INTERACT '93 and CHI '93* (pp. 206-213). ACM.
 - Sauro, J. (2011). *A practical guide to the System Usability Scale.* Measuring Usability LLC.
+- Sauro, J., & Lewis, J. R. (2011). When designing usability questionnaires, does it hurt to be positive? In *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems* (pp. 2215-2224). ACM.
