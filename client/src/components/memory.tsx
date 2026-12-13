@@ -177,7 +177,7 @@ export function ItemGroups({
               <p className="muted mem-none">Nothing needs you right now.</p>
             )}
             {g.key === 'now' && list.length > 0 && (
-              <button type="button" className="mem-review" onClick={() => navigate('/practice')}>
+              <button type="button" className="mem-review" onClick={() => navigate('/practice?start=1')}>
                 Review all {list.length} →
               </button>
             )}

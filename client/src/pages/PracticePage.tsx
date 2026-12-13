@@ -71,6 +71,8 @@ export function PracticePage() {
   const [booting, setBooting] = useState(
     () => params.get('start') === '1' || (params.has('focus') && params.get('lesson') !== '1'),
   );
+  /** `?start=1` with no topic (Home's "Start <n> reviews") starts a mixed session. */
+  const [startMixed] = useState(() => params.get('start') === '1' && !params.has('focus'));
   const bootedRef = useRef(false);
   useEffect(() => {
     // Consume the param once so a later "All topics" choice isn't overridden.
@@ -216,7 +218,7 @@ export function PracticePage() {
       setFocus(activeSession.focusSkillId);
       return;
     }
-    if (!focusTopic) {
+    if (!focusTopic && !startMixed) {
       setBooting(false);
       return;
     }
@@ -674,7 +676,7 @@ export function PracticePage() {
               <div>
                 <h2>{recommended.name}</h2>
                 <p className="practice-next-reason">
-                  {recommended.uncovered
+                  {!recommended.uncovered && recommended.hasIntro
                     ? 'A short lesson comes first, then the questions.'
                     : recommended.dueCount > 0
                       ? 'Starts with the items closest to slipping.'

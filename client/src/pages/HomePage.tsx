@@ -342,7 +342,7 @@ export function HomePage() {
                     </em>
                   </span>
                 </div>
-                <Button to="/practice" block className="proto-today-cta">
+                <Button to="/practice?start=1" block className="proto-today-cta">
                   Start {plannedReviews} reviews →
                 </Button>
                 <div className="proto-secondary">

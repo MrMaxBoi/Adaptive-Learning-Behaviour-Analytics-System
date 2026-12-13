@@ -145,7 +145,7 @@ function memoryVerdict(i: VerdictInput): VerdictsResponse['memory'] {
     meaning,
     comparison,
     action: now.length
-      ? { label: `Review the ${now.length} slipping ${plural(now.length, 'item')} →`, to: '/practice' }
+      ? { label: `Review the ${now.length} slipping ${plural(now.length, 'item')} →`, to: '/practice?start=1' }
       : { label: 'Practise to stay ahead →', to: '/practice' },
   };
 }

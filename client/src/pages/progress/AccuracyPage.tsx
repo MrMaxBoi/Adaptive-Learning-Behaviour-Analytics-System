@@ -242,7 +242,8 @@ export function AccuracyPage() {
                       hintDate={dayHintSeen ? null : (lastDay ?? null)}
                     />
                   }
-                  activeDot={{ r: 4.5 }}
+                  // The hover dot is drawn above DayDot's hit circle; let clicks pass through it.
+                  activeDot={{ r: 4.5, pointerEvents: 'none' }}
                   isAnimationActive={false}
                 />
               </LineChart>
