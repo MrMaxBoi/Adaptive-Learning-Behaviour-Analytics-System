@@ -38,7 +38,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | SU4 | Enter a weak password, e.g. `abc` | Clerk shows the password requirement; no account is created | | |
 | SU5 | Enter a wrong verification code | Clerk shows an error and offers to resend the code | | |
 | SU6 | Select "Continue with Google" with a new Google account | The user returns signed in and is taken to `/welcome` | | |
-| SU7 | Select the "Terms of Service" link under the form | The Terms of Service page opens | | |
+| SU7 | Select the "Terms of Service" link under the form | The Terms of Service page opens | The "Terms of Service" link under the sign-up form opened /terms (sections 1-9). | Pass |
 
 ### Table 4.x: Sign In and Access Control (`/sign-in`, UC02)
 
@@ -64,15 +64,15 @@ All manual cases are run on the deployed system on Railway unless the table says
 | OB5 | On screen 3, leave the Terms box unticked | "Start your first lesson →" is disabled | "Start your first lesson ->" disabled while Terms unticked. | Pass |
 | OB6 | On screen 3, change the name to `Tester One`, choose goal 20, tick the Terms box, select "Start your first lesson →" | The button shows "Saving…", then Home opens with "…, Tester" and the daily goal shows "of 20 today" | Saved, then Home opened with the new name and "of 20 today". | Pass |
 | OB7 | Sign out and sign in again with the same account | Home opens directly; the welcome screens are not shown again | Home opened directly; welcome screens not shown again. | Pass |
-| OB8 | Account whose stored Terms version is older than the current one (set in the database) signs in | `/accept-terms` opens with "Before you continue." and "Accept and continue →" disabled | | |
-| OB9 | On `/accept-terms`, tick the box and select "Accept and continue →" | Home opens; Profile shows the new acceptance date and version | | |
-| OB10 | On `/accept-terms`, select "Sign out" | The user is signed out; signing in again shows `/accept-terms` again | | |
+| OB8 | Account whose stored Terms version is older than the current one (set in the database) signs in | `/accept-terms` opens with "Before you continue." and "Accept and continue →" disabled | Set termsVersion to 0.9 in the database; signing in opened /accept-terms with "Before you continue." and "Accept and continue ->" disabled. | Pass |
+| OB9 | On `/accept-terms`, tick the box and select "Accept and continue →" | Home opens; Profile shows the new acceptance date and version | Ticking the box and accepting opened Home; Profile showed "accepted 13 Dec 2026 (v1.0)". | Pass |
+| OB10 | On `/accept-terms`, select "Sign out" | The user is signed out; signing in again shows `/accept-terms` again | With a stale version set again, signing in showed /accept-terms; "Sign out" led to /sign-in, and signing in again returned to /accept-terms. | Pass |
 
 ### Table 4.x: Practice, Start and Resume (`/practice`, UC04, UC05, UC10)
 
 | TCNO | Test case / input | Expected result | Actual result | Result |
 |---|---|---|---|---|
-| PR1 | New account (after OB6) opens Practice | The "Next up" card shows a first topic with "A short lesson comes first, then the questions."; the "All topics" mixed-session card is not shown | The "Next up" card promised a lesson for a topic that has no lesson, and opened straight to questions. Fixed in PracticePage.tsx (the reason now requires hasIntro). | Fail - fixed, re-test pending |
+| PR1 | New account (after OB6) opens Practice | The "Next up" card shows a first topic with "A short lesson comes first, then the questions."; the "All topics" mixed-session card is not shown | Re-test on a new account: the card read "NEW LESSON / Hiragana vowels / A short lesson comes first, then the questions.", the All topics card was hidden, and "Start the lesson" opened "Lesson · 5 cards". | Pass |
 | PR2 | Test learner opens Practice | The "Next up" card and the "All topics" card are shown; the mix bar shows the share of due reviews, weak topics, new items and refreshers | Both cards shown; the mix bar showed the four shares. | Pass |
 | PR3 | Select "Start mixed session →" | The first question opens with "Mixed session · Question 1 of 10" | First question opened with "Question 1 of 10". The expected result was corrected: mixed sessions have no topic name to prefix. | Pass |
 | PR4 | Select the start button on the "Next up" card for a topic whose lesson is already seen | The first question of that topic opens; the eyebrow names the topic | First question of the topic opened; the eyebrow named the topic. | Pass |
@@ -81,8 +81,8 @@ All manual cases are run on the deployed system on Railway unless the table says
 | PR7 | From the "Session in progress" card select "Discard", then "Keep practising" | The dialog closes; the session is unchanged | Dialog closed; session unchanged. | Pass |
 | PR8 | Select "Discard", then "Discard session" | The dialog shows "Discarding…", the card disappears and the start cards return | Card disappeared and the start cards returned. | Pass |
 | PR9 | Leave a session after answering every question, then open Practice | The resume button reads "See summary →" and opens the summary | Leaving after all 10 answers gave "10 / 10", "0 left · answers saved" and "See summary →", which opened the summary. | Pass |
-| PR10 | Switch the browser to offline (developer tools) and select "Start mixed session →" | "Could not start a session." is shown | | |
-| PR11 | API: `POST` a mixed-session start for an account with no topics opened | 409 `no_topics_uncovered`: "Open a topic lesson first. "All topics" mixes the topics you have uncovered." | | |
+| PR10 | Switch the browser to offline (developer tools) and select "Start mixed session →" | "Could not start a session." is shown | Simulated network failure (API requests rejected in the page): the page showed the raw "Failed to fetch" instead of "Could not start a session." | Fail |
+| PR11 | API: `POST` a mixed-session start for an account with no topics opened | 409 `no_topics_uncovered`: "Open a topic lesson first. "All topics" mixes the topics you have uncovered." | 409 no_topics_uncovered: "Open a topic lesson first. "All topics" mixes the topics you have uncovered." | Pass |
 | PR12 | API: start a focused session with a topic id that does not exist | 404 "topic not found" | 404 not_found: "topic not found" (POST /practice/sessions with focusSkillId "not-a-topic"). | Pass |
 
 ### Table 4.x: Topic Lesson (`/practice`, UC06)
@@ -108,15 +108,15 @@ All manual cases are run on the deployed system on Railway unless the table says
 | QA6 | Build: tap two tiles, select "Clear" | The slots empty and the tiles return | | |
 | QA7 | Type: enter the correct romaji, e.g. `ka` | Feedback reads "Correct" | Typed romaji graded "Correct". | Pass |
 | QA8 | Type: enter the answer with capitals and spaces, e.g. ` KA ` | Accepted as correct | " KA " accepted as correct. The feedback showed the next review at 3308 days, up from 1216 (see the interval note in SS4). | Pass |
-| QA9 | Type: enter a Kunrei spelling, e.g. `si` for し | Accepted as correct | | |
-| QA10 | Type: enter a one-letter slip of an answer of 3+ letters | "So close: you typed <x>, the answer is <y>." and the answer counts as wrong | | |
+| QA9 | Type: enter a Kunrei spelling, e.g. `si` for し | Accepted as correct | Typed "tu" for つ; the answer was accepted and the feedback read "Correct". | Pass |
+| QA10 | Type: enter a one-letter slip of an answer of 3+ letters | "So close: you typed <x>, the answer is <y>." and the answer counts as wrong | Typed "ch" for ち; the feedback read "The answer is chi." and the answer counted wrong, but the "So close: you typed ch, the answer is chi." wording did not appear. isClose only fires when the canonical answer has 3+ letters, and chi canonicalises to "ti" (2). | Fail |
 | QA11 | Type: enter a clearly wrong answer | "The answer is <y>." | "The answer is <y>." shown. | Pass |
-| QA12 | First question of a session | The hint "Tap Why to see how this question was chosen." is shown | | |
+| QA12 | First question of a session | The hint "Tap Why to see how this question was chosen." is shown | After clearing the hint flag, question 1 showed "Tap Why to see how this question was chosen." | Pass |
 | QA13 | Select the "Why" chip | The sheet opens with a reason badge (e.g. "Due today", "New"), the "Because → So the app" explanation, "Memory now", "If right" and "If wrong", and "Timer paused · the reading appears after you answer" | Why sheet opened with the reason badge, the "Because -> So the app" explanation and the four blocks. | Pass |
 | QA14 | Select "Next question →" | The next question opens and the progress bar advances | Next question opened; the progress bar advanced. | Pass |
 | QA15 | Answer the last question | The button reads "Finish session" | Last question's button read "Finish session". | Pass |
 | QA16 | Select the X during a question, then "Keep practising" | The dialog "Leave this session?" closes and the same question remains | Dialog closed and the same question remained. | Pass |
-| QA17 | Switch to offline and submit an answer | "Could not submit your answer." | | |
+| QA17 | Switch to offline and submit an answer | "Could not submit your answer." | Simulated network failure: submitting showed the raw "Failed to fetch" instead of "Could not submit your answer." | Fail |
 | QA18 | API: submit an answer to a discarded session | 409 `session_abandoned`: "This session was discarded. Start a new one from Practice." | 409 session_abandoned with "This session was discarded. Start a new one from Practice." | Pass |
 | QA19 | API: submit an answer with a question id that does not exist | 404 "question not found" | 404 "question not found". | Pass |
 
@@ -130,7 +130,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | SS4 | Finish a session with no wrong answers | No "To fix" section is shown | No "To fix" section. The summary showed an interval jump for the vowel item: 887,907 days to 316,007,018 days after one correct answer (defect, logged below). | Pass |
 | SS5 | Select "Redo the <n> you missed →" | A session of exactly the missed questions opens, in their original order | Redo session contained exactly the missed questions in order. | Pass |
 | SS6 | Finish the redo | The eyebrow reads "Second look complete"; no redo button is offered | Eyebrow read "Second look complete"; no redo button. | Pass |
-| SS7 | Select "Practise again" | A new session starts | | |
+| SS7 | Select "Practise again" | A new session starts | "Practise again" started a new session on question 1 of 10. | Pass |
 | SS8 | Select "Browse topics →" | The Topics page opens | "Browse topics →" opened the Topics page. | Pass |
 | SS9 | API: redo a session that is not finished | 409 "Finish the session before redoing its misses." | 409 session_not_finished: "Finish the session before redoing its misses." | Pass |
 | SS10 | API: redo a redo session | 409 "A redo cannot be redone. Practise again instead." | 409 "A redo cannot be redone. Practise again instead." | Pass |
@@ -147,9 +147,9 @@ All manual cases are run on the deployed system on Railway unless the table says
 | HM4 | Answer enough questions to reach the daily goal, return Home | The goal bar reads "Daily goal met" | Goal bar read "Daily goal met". | Pass |
 | HM5 | Look at "The coach" | A headline and suggested activities; each link opens its page | Coach headline and activity links shown; links opened their pages. | Pass |
 | HM6 | Look at "The read" | Insight sentences with the label "AI-written" or "Built-in" | Insight shown with the "AI-written" label. | Pass |
-| HM7 | New account with no answers opens Home | "The read" is labelled "Built-in"; the streak pill reads "No streak yet" | | |
+| HM7 | New account with no answers opens Home | "The read" is labelled "Built-in"; the streak pill reads "No streak yet" | New account: "The read" labelled BUILT-IN, "No streak yet", and all four cards showed NEW. | Pass |
 | HM8 | Select each "Where you stand" card in turn | Memory, Topics, Accuracy and Habits pages open | Each card opened Memory, Topics, Accuracy and Habits. | Pass |
-| HM9 | Switch to offline and reload Home | "Could not load your home." | | |
+| HM9 | Switch to offline and reload Home | "Could not load your home." | With API requests blocked, Home showed "Could not load your home." | Pass |
 | HM10 | Local run with no AI key configured | "The read" is labelled "Built-in"; the rest of the page loads | | |
 
 ### Table 4.x: Memory (`/progress/memory`, UC12)
@@ -162,10 +162,10 @@ All manual cases are run on the deployed system on Railway unless the table says
 | ME4 | Select "All <n> →", then the "Needs you now" filter and the "Weakest" sort | The table shows only that group, weakest first | Filter and sort showed only the group, weakest first. | Pass |
 | ME5 | Look at "If you stop reviewing" | A sentence, a recall chart with the "forgotten below 50%" line, and rows "<p>% now · slips in <n> days" | Sentence, chart and rows shown. | Pass |
 | ME6 | Select a row in "If you stop reviewing" | That item's card opens | That item's card opened. | Pass |
-| ME7 | Select "Review all <n> →" | A session of the due items starts | "Review all <n> ->" opened Practice without starting a session. Fixed in memory.tsx and verdict.service.ts (?start=1). | Fail - fixed, re-test pending |
+| ME7 | Select "Review all <n> →" | A session of the due items starts | Re-test after the fix: "Review all 19 ->" started a session on question 1 of 10. | Pass |
 | ME8 | Select "ⓘ How it works" and step to the end | Five steps, "Step 1 of 5" to "Step 5 of 5"; the last button reads "Done" | Five steps, "Step 1 of 5" to "Step 5 of 5", last button "Done". | Pass |
-| ME9 | New account opens Memory | "Nothing here yet" and "Start practising →" | | |
-| ME10 | Switch to offline and reload | "Could not load your memory page." | | |
+| ME9 | New account opens Memory | "Nothing here yet" and "Start practising →" | New account: "Nothing here yet" and "Start practising ->" shown. | Pass |
+| ME10 | Switch to offline and reload | "Could not load your memory page." | With /dashboard/memory blocked, the page showed "Could not load your memory page." | Pass |
 
 ### Table 4.x: Topics and Topic Detail (`/progress/topics`, UC13)
 
@@ -188,9 +188,9 @@ All manual cases are run on the deployed system on Railway unless the table says
 | AC2 | Select a point on the chart | The day sheet for that date opens | Tapping a point opened the day sheet for Sunday 6 December 2026. | Pass |
 | AC3 | Select "Every day in this line ▾" | One row per day: date, answers, "<c> of <a> right · <p>%" | The control listed 14 rows (30/11 to 13/12), each with the date, answers and "<c> of <a> right · <p>%". | Pass |
 | AC4 | Look at "What's costing you" and expand a row | The causes with counts; the expanded row lists the items | "Show all 20 pairs" expanded to 20 rows with counts, last date, session and response time; the button then read "Show less". | Pass |
-| AC5 | Account with fewer than 10 answers in the window | "<n> answers in this window so far. The breakdown appears after 10, so one bad round cannot define you." | | |
+| AC5 | Account with fewer than 10 answers in the window | "<n> answers in this window so far. The breakdown appears after 10, so one bad round cannot define you." | An account with one answer showed "1 answers in this window so far. The breakdown appears after 10, so one bad round cannot define you." (plural wording noted below). | Pass |
 | AC6 | Account with answers on one day only | "The line starts after two days of practice. One day is a point, not a trend." | One-day account showed "The line starts after two days of practice. One day is a point, not a trend." | Pass |
-| AC7 | Switch to offline and reload | "Could not load this page." | | |
+| AC7 | Switch to offline and reload | "Could not load this page." | With /dashboard/accuracy blocked, the page showed "Could not load this page." | Pass |
 
 ### Table 4.x: Habits (`/progress/habits`, UC15)
 
@@ -233,7 +233,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | EC8 | Look at the learner table | Learners appear only as pseudonyms; no names or email addresses are shown | Learners appeared only as learner-xxxx pseudonyms; no names or emails on the page. | Pass |
 | EC9 | Select "Download class answers (CSV)" | The button shows "Preparing…", then a CSV of the class's answers downloads | The class CSV downloaded with the header row and 1190 answer rows (class-DEMO-attempts-2026-12-13.csv). | Pass |
 | EC10 | Learner opens `/educator` | "This page is for educators." | "This page is for educators." | Pass |
-| EC11 | Educator account with no class opens `/educator` | "No class is linked to your account yet. Ask an admin to set one." | | |
+| EC11 | Educator account with no class opens `/educator` | "No class is linked to your account yet. Ask an admin to set one." | With the educator's class code cleared, /educator showed "No class is linked to your account yet. Ask an admin to set one." The class code was restored afterwards. | Pass |
 | EC12 | API: overview with `?period=year` | The response uses 4 weeks | ?period=year returned 200 with periodWeeks 4 and compareWeeks 4. | Pass |
 
 ### Table 4.x: Educator, Learner Detail (`/educator`, UC20)
@@ -273,10 +273,10 @@ All manual cases are run on the deployed system on Railway unless the table says
 | SC4 | Second test learner submits an answer to the first learner's session id | 403 "not your session" | 403 "not your session". | Pass |
 | SC5 | Test educator: `PATCH /me` with a new `classCode` | 403 "educators cannot change their class code here" | 403 forbidden: "educators cannot change their class code here". | Pass |
 | SC6 | Test educator: overview of another class code | 403 "not your class" | 403 forbidden: "not your class". | Pass |
-| SC7 | `POST /me/onboarding` without accepting the Terms | 400 `terms_required` | | |
+| SC7 | `POST /me/onboarding` without accepting the Terms | 400 `terms_required` | With terms cleared for the account, POST /me/onboarding without acceptTerms returned 400 terms_required with "Accept the Terms of Service and Privacy Policy to continue." | Pass |
 | SC8 | `GET /api/v1/not-a-route` | A JSON error, not the web page | Unknown API route returned a JSON error, not the web page. | Pass |
 | SC9 | Inspect the response headers of `/` | `Content-Security-Policy` and `X-Content-Type-Options: nosniff` are present | Content-Security-Policy, X-Content-Type-Options: nosniff and HSTS present. | Pass |
-| SC10 | Send more than 10 requests in a minute to `/api/v1/dashboard/insight` | 429 "Too many requests. Try again in a minute." | | |
+| SC10 | Send more than 10 requests in a minute to `/api/v1/dashboard/insight` | 429 "Too many requests. Try again in a minute." | After more than 10 requests in a minute, /dashboard/insight returned 429 with "Too many requests. Try again in a minute." | Pass |
 
 ### Table 4.x: Administration Programs (command line, UC22-UC26)
 
@@ -292,22 +292,29 @@ Run on the developer's machine against the project database.
 | AD6 | `make-educator <email> "BAD CODE!"` | "class code: letters, digits and dashes only, max 24" | "class code: letters, digits and dashes only, max 24" | Pass |
 | AD7 | `npm run seed:demo --workspace server -- --learners 99` | "--learners must be 1-50" | "--learners must be 1-50" | Pass |
 | AD8 | `seed:demo -- --days 0` | "--days must be 1-90" | "--days must be 1-90" | Pass |
-| AD9 | `seed:demo -- --learner <email>` for a signed-in learner | The learner gains 21 days of history; their existing answers are kept | | |
-| AD10 | `npm run simulate --workspace server` | The adaptive and static results are written to `docs/results/` | | |
+| AD9 | `seed:demo -- --learner <email>` for a signed-in learner | The learner gains 21 days of history; their existing answers are kept | "--learner maxhaohean@gmail.com" added 135 sessions and 1350 answers over 21 days to the existing account; its existing data was kept. | Pass |
+| AD10 | `npm run simulate --workspace server` | The adaptive and static results are written to `docs/results/` | Simulation ran and wrote 5 result files: adaptive recall 0.136 vs static 0.0002 (p = 4.5e-59, d = 3.64). | Pass |
 
 ### Run notes
 
-The tables above were executed on the deployed system in two sessions: the first on build `4baffd7`, the second on the build containing the fixes (bundle `index-BPO5Ic8P.js`). Cases whose Actual result and Result are blank have not been run yet.
+The tables above were executed on the deployed system in three sessions: the first on build `4baffd7`, the second and third on the build containing the fixes (bundle `index-BPO5Ic8P.js`). Cases whose Actual result and Result are blank have not been run yet.
 
-**Failures found and fixed during the run.** Three cases failed. All three fixes are committed and deployed; HM3 was re-tested and passes, PR1 and ME7 still need a re-test on the deployed build.
+**Failures and their status.** Six cases failed over the run. The first three are fixed and re-tested; the last three are open.
 
-| TCNO | What went wrong | Fix |
+| TCNO | What went wrong | Fix / status |
 |---|---|---|
-| PR1 | The "Next up" card said "A short lesson comes first, then the questions." for a topic that has no lesson, then opened straight to questions | The reason now also requires `hasIntro` (`client/src/pages/PracticePage.tsx`) |
-| HM3 | "Start <n> reviews ->" opened `/practice` and stopped on the start screen instead of starting a session | The link is now `/practice?start=1`, and Practice starts a mixed session when it sees the flag (`client/src/pages/HomePage.tsx`, `PracticePage.tsx`) |
-| ME7 | "Review all <n> ->" had the same defect | The link is now `/practice?start=1` (`client/src/components/memory.tsx`); the verdict card's slipping-items action was corrected the same way (`server/src/services/verdict.service.ts`) |
+| PR1 | The "Next up" card said "A short lesson comes first, then the questions." for a topic that has no lesson, then opened straight to questions | Fixed (`hasIntro` check in `PracticePage.tsx`); re-tested and passing |
+| HM3 | "Start <n> reviews ->" opened `/practice` and stopped on the start screen instead of starting a session | Fixed (`?start=1` in `HomePage.tsx` and `PracticePage.tsx`); re-tested and passing |
+| ME7 | "Review all <n> ->" had the same defect | Fixed (`memory.tsx`, `verdict.service.ts`); re-tested and passing |
+| PR10 | With the start request failing at the network, the page showed the raw "Failed to fetch" instead of "Could not start a session." | Open: map network errors to the written copy |
+| QA17 | Submitting an answer with the network down showed "Failed to fetch" instead of "Could not submit your answer." | Open: same fix as PR10 |
+| QA10 | Typing "ch" for ち gave "The answer is chi." instead of "So close: you typed ch, the answer is chi." | Open: `isClose` measures the canonical answer (`chi` -> `ti`, length 2), so the 3+ letter rule never fires for chi/tsu/shi |
 
 **Open observations.** These are not test-case failures, but they were seen during the run and are recorded here so 5.1 can report them.
+
+- **Pluralisation on the Accuracy page.** With one answer the copy reads "1 answers so far", "All-time 100% · 1 answers" and "1 answers in this window", while the heading correctly says "1 ANSWER". A singular form is needed in the three sentences.
+- **QA5 and QA6 (build format) could not be run.** Build questions are authored only for vocabulary, and a vocabulary topic serves multiple-choice until its items have been answered twice. No prepared session served a build question, so both cases remain blank; seeding a vocabulary topic with practice history would make them reachable.
+- **EC11** was run by clearing the educator's `classCode` in the database and restored immediately afterwards. **SC7** and **OB8-OB10** were run the same way by setting and restoring `termsAcceptedAt`/`termsVersion`.
 
 - **SM-2 interval growth has no ceiling.** One vowel item went from a 1216-day interval to 3308 days, and later from 887,907 days to 316,007,018 days, after single correct answers. In the second session the same effect reappeared at a smaller scale: a correct answer moved one item from a 6-day interval to 120 days, which implies an ease factor near 20. Standard SM-2 keeps the ease factor near 2.5. A cap on the ease factor and on the interval (for example 365 days) would stop the summary showing next reviews centuries away. Not fixed yet.
 - **Practice shows a misleading empty state while loading.** For several seconds the page reads "Nothing to practise yet. Open a topic and its first lesson to add words to your deck." before the real cards appear, even for a learner with 40 items. It should keep a loading placeholder instead of the empty state. Not fixed.
