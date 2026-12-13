@@ -143,7 +143,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 |---|---|---|---|---|
 | HM1 | Open Home | Today's date, a greeting with the first name, and the streak pill ("<n>-day streak" or "No streak yet") | Date, greeting and streak pill shown. | Pass |
 | HM2 | Test learner with reviews due | "Today · clear the deck", "<n> reviews due" and "Start <n> reviews →" | "Today - clear the deck", the due count and "Start <n> reviews ->" shown. | Pass |
-| HM3 | Select "Start <n> reviews →" | A session starts with the due items | | |
+| HM3 | Select "Start <n> reviews →" | A session starts with the due items | "Start <n> reviews ->" opened Practice but stayed on the start screen; no session started. Fixed in HomePage.tsx and PracticePage.tsx (?start=1). | Fail - fixed, re-test pending |
 | HM4 | Answer enough questions to reach the daily goal, return Home | The goal bar reads "Daily goal met" | Goal bar read "Daily goal met". | Pass |
 | HM5 | Look at "The coach" | A headline and suggested activities; each link opens its page | Coach headline and activity links shown; links opened their pages. | Pass |
 | HM6 | Look at "The read" | Insight sentences with the label "AI-written" or "Built-in" | Insight shown with the "AI-written" label. | Pass |
@@ -162,7 +162,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | ME4 | Select "All <n> →", then the "Needs you now" filter and the "Weakest" sort | The table shows only that group, weakest first | Filter and sort showed only the group, weakest first. | Pass |
 | ME5 | Look at "If you stop reviewing" | A sentence, a recall chart with the "forgotten below 50%" line, and rows "<p>% now · slips in <n> days" | Sentence, chart and rows shown. | Pass |
 | ME6 | Select a row in "If you stop reviewing" | That item's card opens | That item's card opened. | Pass |
-| ME7 | Select "Review all <n> →" | A session of the due items starts | | |
+| ME7 | Select "Review all <n> →" | A session of the due items starts | "Review all <n> ->" opened Practice without starting a session. Fixed in memory.tsx and verdict.service.ts (?start=1). | Fail - fixed, re-test pending |
 | ME8 | Select "ⓘ How it works" and step to the end | Five steps, "Step 1 of 5" to "Step 5 of 5"; the last button reads "Done" | Five steps, "Step 1 of 5" to "Step 5 of 5", last button "Done". | Pass |
 | ME9 | New account opens Memory | "Nothing here yet" and "Start practising →" | | |
 | ME10 | Switch to offline and reload | "Could not load your memory page." | | |
