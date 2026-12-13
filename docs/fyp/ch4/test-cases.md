@@ -287,7 +287,7 @@ Run on the developer's machine against the project database.
 | AD1 | `npm run seed --workspace server` | "Seeded <n> skills and <m> questions." | "Seeded 27 skills and 799 questions." | Pass |
 | AD2 | Run AD1 a second time | The same counts; no question appears twice in the bank | Second run printed the same counts (27 skills, 799 questions). | Pass |
 | AD3 | `npm run make-educator --workspace server -- <email> DEMO` for a signed-in account | The account becomes an educator for DEMO; "Educator" appears in its navigation | "mrmaxboic@gmail.com is now an educator for class DEMO." | Pass |
-| AD4 | `make-educator` with no arguments | "usage: make-educator <email> <CLASSCODE> \| make-educator <email> --learner" | | |
+| AD4 | `make-educator` with no arguments | "usage: make-educator <email> <CLASSCODE> \| make-educator <email> --learner" | "usage: make-educator <email> <CLASSCODE> \| make-educator <email> --learner" | Pass |
 | AD5 | `make-educator` with an email that has never signed in | "no account for <email>; sign in to the app once first" | "no account for nobody-fyp-test@example.com; sign in to the app once first" | Pass |
 | AD6 | `make-educator <email> "BAD CODE!"` | "class code: letters, digits and dashes only, max 24" | "class code: letters, digits and dashes only, max 24" | Pass |
 | AD7 | `npm run seed:demo --workspace server -- --learners 99` | "--learners must be 1-50" | "--learners must be 1-50" | Pass |
