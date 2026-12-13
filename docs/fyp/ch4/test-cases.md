@@ -81,7 +81,7 @@ All manual cases are run on the deployed system on Railway unless the table says
 | PR7 | From the "Session in progress" card select "Discard", then "Keep practising" | The dialog closes; the session is unchanged | Dialog closed; session unchanged. | Pass |
 | PR8 | Select "Discard", then "Discard session" | The dialog shows "Discarding…", the card disappears and the start cards return | Card disappeared and the start cards returned. | Pass |
 | PR9 | Leave a session after answering every question, then open Practice | The resume button reads "See summary →" and opens the summary | Leaving after all 10 answers gave "10 / 10", "0 left · answers saved" and "See summary →", which opened the summary. | Pass |
-| PR10 | Switch the browser to offline (developer tools) and select "Start mixed session →" | "Could not start a session." is shown | Simulated network failure (API requests rejected in the page): the page showed the raw "Failed to fetch" instead of "Could not start a session." | Fail |
+| PR10 | Switch the browser to offline (developer tools) and select "Start mixed session →" | "Could not start a session." is shown | Re-test after the fix: with API requests blocked, starting a session showed "Could not start a session." | Pass |
 | PR11 | API: `POST` a mixed-session start for an account with no topics opened | 409 `no_topics_uncovered`: "Open a topic lesson first. "All topics" mixes the topics you have uncovered." | 409 no_topics_uncovered: "Open a topic lesson first. "All topics" mixes the topics you have uncovered." | Pass |
 | PR12 | API: start a focused session with a topic id that does not exist | 404 "topic not found" | 404 not_found: "topic not found" (POST /practice/sessions with focusSkillId "not-a-topic"). | Pass |
 
@@ -109,14 +109,14 @@ All manual cases are run on the deployed system on Railway unless the table says
 | QA7 | Type: enter the correct romaji, e.g. `ka` | Feedback reads "Correct" | Typed romaji graded "Correct". | Pass |
 | QA8 | Type: enter the answer with capitals and spaces, e.g. ` KA ` | Accepted as correct | " KA " accepted as correct. The feedback showed the next review at 3308 days, up from 1216 (see the interval note in SS4). | Pass |
 | QA9 | Type: enter a Kunrei spelling, e.g. `si` for し | Accepted as correct | Typed "tu" for つ; the answer was accepted and the feedback read "Correct". | Pass |
-| QA10 | Type: enter a one-letter slip of an answer of 3+ letters | "So close: you typed <x>, the answer is <y>." and the answer counts as wrong | Typed "ch" for ち; the feedback read "The answer is chi." and the answer counted wrong, but the "So close: you typed ch, the answer is chi." wording did not appear. isClose only fires when the canonical answer has 3+ letters, and chi canonicalises to "ti" (2). | Fail |
+| QA10 | Type: enter a one-letter slip of an answer of 3+ letters | "So close: you typed <x>, the answer is <y>." and the answer counts as wrong | Re-test after the fix: typing "ch" for ち showed "So close: you typed ch, the answer is chi." and the answer counted wrong. A regression test covers the rule. | Pass |
 | QA11 | Type: enter a clearly wrong answer | "The answer is <y>." | "The answer is <y>." shown. | Pass |
 | QA12 | First question of a session | The hint "Tap Why to see how this question was chosen." is shown | After clearing the hint flag, question 1 showed "Tap Why to see how this question was chosen." | Pass |
 | QA13 | Select the "Why" chip | The sheet opens with a reason badge (e.g. "Due today", "New"), the "Because → So the app" explanation, "Memory now", "If right" and "If wrong", and "Timer paused · the reading appears after you answer" | Why sheet opened with the reason badge, the "Because -> So the app" explanation and the four blocks. | Pass |
 | QA14 | Select "Next question →" | The next question opens and the progress bar advances | Next question opened; the progress bar advanced. | Pass |
 | QA15 | Answer the last question | The button reads "Finish session" | Last question's button read "Finish session". | Pass |
 | QA16 | Select the X during a question, then "Keep practising" | The dialog "Leave this session?" closes and the same question remains | Dialog closed and the same question remained. | Pass |
-| QA17 | Switch to offline and submit an answer | "Could not submit your answer." | Simulated network failure: submitting showed the raw "Failed to fetch" instead of "Could not submit your answer." | Fail |
+| QA17 | Switch to offline and submit an answer | "Could not submit your answer." | Re-test after the fix: with API requests blocked, submitting an answer showed "Could not submit your answer." | Pass |
 | QA18 | API: submit an answer to a discarded session | 409 `session_abandoned`: "This session was discarded. Start a new one from Practice." | 409 session_abandoned with "This session was discarded. Start a new one from Practice." | Pass |
 | QA19 | API: submit an answer with a question id that does not exist | 404 "question not found" | 404 "question not found". | Pass |
 
@@ -297,18 +297,18 @@ Run on the developer's machine against the project database.
 
 ### Run notes
 
-All 170 cases now have a result: **166 pass, 3 fail, 1 N/A**. The agent ran the deployed system in three sessions (build `4baffd7`, then the build with the fixes, bundle `index-BPO5Ic8P.js`); the developer ran the sign-up, Google sign-in, audio and build-tile cases and the local no-key run.
+All 170 cases now have a result: **169 pass, 1 N/A**. The agent ran the deployed system in three sessions (build `4baffd7`, then the build with the fixes, bundle `index-BPO5Ic8P.js`); the developer ran the sign-up, Google sign-in, audio and build-tile cases and the local no-key run.
 
-**Failures and their status.** Six cases failed over the run. The first three are fixed and re-tested; the last three are open.
+**Failures and their status.** Six cases failed over the run. All six are fixed and re-tested.
 
 | TCNO | What went wrong | Fix / status |
 |---|---|---|
 | PR1 | The "Next up" card said "A short lesson comes first, then the questions." for a topic that has no lesson, then opened straight to questions | Fixed (`hasIntro` check in `PracticePage.tsx`); re-tested and passing |
 | HM3 | "Start <n> reviews ->" opened `/practice` and stopped on the start screen instead of starting a session | Fixed (`?start=1` in `HomePage.tsx` and `PracticePage.tsx`); re-tested and passing |
 | ME7 | "Review all <n> ->" had the same defect | Fixed (`memory.tsx`, `verdict.service.ts`); re-tested and passing |
-| PR10 | With the start request failing at the network, the page showed the raw "Failed to fetch" instead of "Could not start a session." | Open: map network errors to the written copy |
-| QA17 | Submitting an answer with the network down showed "Failed to fetch" instead of "Could not submit your answer." | Open: same fix as PR10 |
-| QA10 | Typing "ch" for ち gave "The answer is chi." instead of "So close: you typed ch, the answer is chi." | Open: `isClose` measures the canonical answer (`chi` -> `ti`, length 2), so the 3+ letter rule never fires for chi/tsu/shi |
+| PR10 | With the start request failing at the network, the page showed the raw "Failed to fetch" instead of "Could not start a session." | Fixed and re-tested (`PracticePage.tsx`) |
+| QA17 | Submitting an answer with the network down showed "Failed to fetch" instead of "Could not submit your answer." | Fixed and re-tested (same change) |
+| QA10 | Typing "ch" for ち gave "The answer is chi." instead of "So close: you typed ch, the answer is chi." | Fixed and re-tested: `isClose` now measures the written answer, and a regression test covers chi |
 
 **Open observations.** These are not test-case failures, but they were seen during the run and are recorded here so 5.1 can report them.
 
