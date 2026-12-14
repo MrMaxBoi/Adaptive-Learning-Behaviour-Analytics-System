@@ -9,3 +9,6 @@ coverage/
 *.tsbuildinfo
 # Rendered FYP diagrams (regenerate with docs/fyp/render-diagrams.sh)
 /diagrams/
+docs/fyp/build/.tools/
+docs/fyp/build/*.docx
+docs/fyp/build/assembled.md
