@@ -124,6 +124,11 @@ def absolutise_images(text: str) -> str:
         lambda m: f"]({PROJECT / 'docs' / m.group(1).replace('../../', '')})",
         text,
     )
+    text = re.sub(
+        r"\]\((\.\./\.\./\.\./diagrams/[^)]+)\)",
+        lambda m: f"]({PROJECT / m.group(1).replace('../../../', '')})",
+        text,
+    )
     return text
 
 
@@ -237,7 +242,7 @@ This file is assembled from the Markdown sources in `docs/fyp/` so that the writ
 | 4.1 Introduction | Complete |
 | 4.2.1 Use case list | Complete |
 | 4.2.2 Use case specifications | Complete |
-| 4.2.3 Activity diagrams | Placeholder — 21 diagrams exist as images; the prose and captions are to be written |
+| 4.2.3 Activity diagrams | Complete (21 figures with captions and descriptions) |
 | 4.2.4 Sequence diagrams | Placeholder — 21 diagrams exist as images; the prose and captions are to be written |
 | 4.2.5 Architecture | Complete |
 | 4.2.6 Class diagram | Complete |
@@ -265,14 +270,7 @@ This file is assembled from the Markdown sources in `docs/fyp/` so that the writ
     ch4.append(read(CH4 / "use-case-list.md"))
     ch4.append(read(CH4 / "use-case-specifications.md"))
 
-    ch4.append(
-        placeholder(
-            "4.2.3 Activity Diagrams",
-            "The 21 activity diagrams are rendered in `diagrams/activity/` with "
-            "PlantUML sources in `ch4/activity/`. Each needs a figure, a caption and "
-            "a short paragraph describing the flows it shows.",
-        )
-    )
+    ch4.append(read(CH4 / "activity-diagrams.md"))
     ch4.append(
         placeholder(
             "4.2.4 Sequence Diagrams",
