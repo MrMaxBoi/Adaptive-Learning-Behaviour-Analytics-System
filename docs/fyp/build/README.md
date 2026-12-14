@@ -24,11 +24,10 @@ Front matter (title page and a one-page status table), the abstract, and
 Chapters 4, 5 and 6 with their figures. Chapters 1-3, the references and the
 appendices are not written as Markdown yet and are therefore absent.
 
-Sections that exist only as diagrams (4.2.4 sequence, 4.4.1 wireframe
-descriptions) appear as short "To be assembled" placeholders, so the structure
-is visible without pretending those pages are finished. Section 4.2.3 activity
-diagrams are complete and read from `docs/fyp/ch4/activity-diagrams.md`, with
-the PNGs in `diagrams/activity/`.
+All diagram sections are complete and assembled from their Markdown sources:
+4.2.3 activity diagrams from `docs/fyp/ch4/activity-diagrams.md`, 4.2.4 sequence
+diagrams from `sequence-diagrams.md`, and 4.4.1 wireframe descriptions from
+`wireframe-descriptions.md`, with the PNGs in `diagrams/`.
 
 ## Two things to do in Word
 

@@ -243,12 +243,12 @@ This file is assembled from the Markdown sources in `docs/fyp/` so that the writ
 | 4.2.1 Use case list | Complete |
 | 4.2.2 Use case specifications | Complete |
 | 4.2.3 Activity diagrams | Complete (21 figures with captions and descriptions) |
-| 4.2.4 Sequence diagrams | Placeholder — 21 diagrams exist as images; the prose and captions are to be written |
+| 4.2.4 Sequence diagrams | Complete (21 figures with captions and descriptions) |
 | 4.2.5 Architecture | Complete |
 | 4.2.6 Class diagram | Complete |
 | 4.2.7 Adaptive engine | Complete |
 | 4.3 Database design | Complete |
-| 4.4 Wireframes | Placeholder — 26 wireframes exist as images; the per-figure descriptions are to be written |
+| 4.4 Wireframes | Complete (26 figures with captions and descriptions) |
 | 4.5 Test case preparation | Complete (170 cases) |
 | 4.6 Execution | Complete (28 screenshot figures and three listings) |
 | 4.7 Summary | Complete |
@@ -271,14 +271,7 @@ This file is assembled from the Markdown sources in `docs/fyp/` so that the writ
     ch4.append(read(CH4 / "use-case-specifications.md"))
 
     ch4.append(read(CH4 / "activity-diagrams.md"))
-    ch4.append(
-        placeholder(
-            "4.2.4 Sequence Diagrams",
-            "The 21 sequence diagrams are rendered in `diagrams/sequence/` with "
-            "PlantUML sources in `ch4/sequence/`. Each needs a figure, a caption and "
-            "a short paragraph describing the messages it shows.",
-        )
-    )
+    ch4.append(read(CH4 / "sequence-diagrams.md"))
 
     design = read(CH4 / "design-notes.md")
     design = design.replace(
@@ -295,15 +288,7 @@ This file is assembled from the Markdown sources in `docs/fyp/` so that the writ
     wire = read(CH4 / "wireframes.md")
     wire = wire.split("# Element inventory (from the code)")[0].strip()
     ch4.append(wire)
-    ch4.append(
-        placeholder(
-            "4.4.1 Wireframe descriptions",
-            "The 26 wireframes are rendered in `diagrams/wireframes/`. Each needs a "
-            "figure and a short description of the screen, its elements and the design "
-            "decision it records. The element inventory in `ch4/wireframes.md` is the "
-            "source for those descriptions and should not be printed in the body.",
-        )
-    )
+    ch4.append(read(CH4 / "wireframe-descriptions.md"))
 
     ch4.append(read(CH4 / "test-cases.md"))
     ch4.append(figure_paragraphs(read(CH4 / "4.6-execution.md")))
