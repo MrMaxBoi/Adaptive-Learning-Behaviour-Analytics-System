@@ -131,7 +131,7 @@ def patch_styles(xml: str) -> str:
         '<w:pPr><w:spacing w:before="120" w:after="120" w:line="240" '
         'w:lineRule="auto" /></w:pPr>'
         '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" '
-        'w:cs="Courier New" /><w:sz w:val="17" /><w:szCs w:val="17" /></w:rPr>'
+        'w:cs="Courier New" /><w:sz w:val="16" /><w:szCs w:val="16" /></w:rPr>'
         "</w:style>"
     )
     if 'w:styleId="SourceCode"' not in xml:
