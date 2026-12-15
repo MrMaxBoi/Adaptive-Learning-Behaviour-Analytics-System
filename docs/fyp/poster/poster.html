@@ -16,10 +16,10 @@
   .poster {
     width: 297mm;
     height: 420mm;
-    padding: 10mm 11mm 8mm;
+    padding: 9mm 11mm 7mm;
     display: flex;
     flex-direction: column;
-    gap: 5mm;
+    gap: 4mm;
     background: #ffffff;
     overflow: hidden;
   }
@@ -75,18 +75,18 @@
   main {
     display: flex;
     flex-direction: column;
-    gap: 5mm;
+    gap: 4mm;
     flex: 1 1 auto;
   }
   .card {
     background: #F7F5FB;
     border: 0.3mm solid #E4DDF0;
     border-radius: 3mm;
-    padding: 4mm 5mm;
+    padding: 3.4mm 4.6mm;
   }
   h2 {
-    margin: 0 0 2.4mm;
-    font-size: 15.5pt;
+    margin: 0 0 2mm;
+    font-size: 15pt;
     font-weight: 700;
     color: #3B1E6E;
     letter-spacing: 0.01em;
@@ -108,25 +108,47 @@
 
   .intro p {
     margin: 0;
-    font-size: 12.8pt;
-    line-height: 1.42;
+    font-size: 12.4pt;
+    line-height: 1.38;
     color: #2B2638;
   }
   .intro strong { color: #3B1E6E; }
 
+  /* Scope */
+  .scope { padding: 2.8mm 4.6mm; }
+  .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .scope h3 {
+    margin: 0 0 1.1mm;
+    font-size: 8.6pt;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #3B1E6E;
+  }
+  .scope .out h3 { color: #0E9F96; }
+  .scope ul { margin: 0; padding-left: 4mm; }
+  .scope li {
+    font-size: 9.9pt;
+    line-height: 1.25;
+    margin-bottom: 0.5mm;
+    color: #2B2638;
+  }
+  .scope li:last-child { margin-bottom: 0; }
+  .scope .out li::marker { color: #9C8DBE; }
+
   .threecol {
     display: grid;
     grid-template-columns: 1fr 1.18fr 1fr;
-    gap: 4.5mm;
+    gap: 4mm;
     align-items: stretch;
   }
-  .threecol .card { padding: 3.8mm 4.5mm; }
+  .threecol .card { padding: 3.2mm 4mm; }
 
   ul { margin: 0; padding-left: 4.2mm; }
   li {
-    font-size: 11.7pt;
-    line-height: 1.34;
-    margin-bottom: 1.9mm;
+    font-size: 11.2pt;
+    line-height: 1.3;
+    margin-bottom: 1.4mm;
     color: #2B2638;
   }
   li:last-child { margin-bottom: 0; }
@@ -140,8 +162,8 @@
     background: #ffffff;
     border: 0.25mm solid #E1D9EF;
     border-radius: 2mm;
-    padding: 1.9mm 2.6mm;
-    margin-bottom: 1.4mm;
+    padding: 1.5mm 2.4mm;
+    margin-bottom: 1.1mm;
   }
   .step .num {
     width: 5.6mm; height: 5.6mm;
@@ -154,11 +176,11 @@
     display: flex; align-items: center; justify-content: center;
     margin-top: 0.2mm;
   }
-  .step b { display: block; font-size: 11pt; color: #2E1758; line-height: 1.2; }
-  .step span { display: block; font-size: 9.4pt; color: #59536A; line-height: 1.28; margin-top: 0.3mm; }
-  .chips { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-top: 2.4mm; }
+  .step b { display: block; font-size: 10.6pt; color: #2E1758; line-height: 1.2; }
+  .step span { display: block; font-size: 9.1pt; color: #59536A; line-height: 1.24; margin-top: 0.2mm; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.4mm; margin-top: 2mm; }
   .chip {
-    font-size: 8.4pt;
+    font-size: 8.1pt;
     font-weight: 600;
     color: #3B1E6E;
     background: #EDE7F8;
@@ -198,16 +220,16 @@
     gap: 4.5mm;
     align-items: stretch;
   }
-  .bottom .card { padding: 4mm 5mm; }
+  .bottom .card { padding: 3.4mm 4.6mm; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; }
   .tile {
     background: #ffffff;
     border: 0.25mm solid #E1D9EF;
     border-radius: 2.4mm;
-    padding: 2.6mm 3.2mm;
+    padding: 2.1mm 2.9mm;
   }
   .tile .big {
-    font-size: 22pt;
+    font-size: 20pt;
     font-weight: 700;
     line-height: 1.05;
     color: #3B1E6E;
@@ -215,32 +237,32 @@
   }
   .tile .big .teal { color: #0E9F96; }
   .tile .lbl {
-    font-size: 9.1pt;
+    font-size: 8.8pt;
     line-height: 1.3;
     color: #59536A;
     margin-top: 0.9mm;
   }
   .res-note {
-    margin: 2.4mm 0 0;
-    font-size: 9pt;
-    line-height: 1.35;
+    margin: 2mm 0 0;
+    font-size: 8.7pt;
+    line-height: 1.32;
     color: #59536A;
   }
   .conclusion p {
     margin: 0;
-    font-size: 11.6pt;
-    line-height: 1.4;
+    font-size: 11pt;
+    line-height: 1.35;
     color: #2B2638;
   }
   .conclusion h3 {
-    margin: 2.6mm 0 1mm;
+    margin: 2.2mm 0 0.8mm;
     font-size: 9.4pt;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #0E9F96;
   }
-  .conclusion p.future { font-size: 10.8pt; line-height: 1.36; color: #4A4459; }
+  .conclusion p.future { font-size: 10.4pt; line-height: 1.32; color: #4A4459; }
 
   /* Footer */
   footer {
@@ -249,10 +271,10 @@
     align-items: center;
     gap: 5.5mm;
     border-top: 0.4mm solid #D9D1E8;
-    padding-top: 3mm;
+    padding-top: 2.5mm;
   }
   footer .qr {
-    width: 25mm; height: 25mm;
+    width: 22mm; height: 22mm;
     padding: 1mm;
     background: #fff;
     border: 0.3mm solid #E1D9EF;
@@ -312,7 +334,30 @@
 
     <section class="card intro">
       <h2>Introduction <span class="right">SDG 4 · Quality Education</span></h2>
-      <p>Beginner learners of Japanese often practise without knowing which items to revise, and existing applications either hide the scheduling decision or expect the learner to manage it. This project designed and built a web-based practice system that <strong>schedules reviews from an estimate of forgetting</strong>, explains each decision to the learner, and gives educators a class view derived from the same answers.</p>
+      <p>Learners often practise without knowing what to revise, and most tools hide the scheduling decision inside a single quiz. This project treats practice as <strong>one continuous loop</strong>: every answer updates a persistent memory and mastery state that plans the next session and drives the learner and educator dashboards. The engine is domain-agnostic, demonstrated on beginner language practice.</p>
+    </section>
+
+    <section class="card scope">
+      <h2>Scope</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>In Scope</h3>
+          <ul>
+            <li>Web-based adaptive practice with learner and educator views.</li>
+            <li>Persistent memory state from SM-2 and Bayesian knowledge tracing.</li>
+            <li>Cross-session planning, explainable decisions and dashboards.</li>
+            <li>Multiple choice, typing, listening and word-building formats.</li>
+          </ul>
+        </div>
+        <div class="out">
+          <h3>Out of Scope</h3>
+          <ul>
+            <li>Question bank is a beginner Japanese pilot set; engine domain-agnostic.</li>
+            <li>No external LMS integration; authentication handled by Clerk.</li>
+            <li>No admin UI (CLI provisioning) or longitudinal classroom study.</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <div class="threecol">
@@ -321,7 +366,7 @@
         <h2>Objectives</h2>
         <ul>
           <li>Design an adaptive engine combining SM-2 scheduling and Bayesian knowledge tracing.</li>
-          <li>Build a constrained session builder selecting questions from the learner's memory state.</li>
+          <li>Maintain a persistent memory state that plans sessions across the learner's whole practice history.</li>
           <li>Explain each review decision through the "Why" panel and dashboards.</li>
           <li>Give educators a pseudonymised class view with CSV export.</li>
           <li>Evaluate correctness, usability, learning effectiveness and non-functional quality.</li>
@@ -330,10 +375,10 @@
 
       <section class="card">
         <h2>How It Works</h2>
-        <div class="step"><div class="num">1</div><div><b>Answer graded</b><span>Format-aware matching for multiple choice, typing and listening</span></div></div>
-        <div class="step"><div class="num">2</div><div><b>SM-2 updates interval</b><span>Each item receives the next review date and ease factor</span></div></div>
-        <div class="step"><div class="num">3</div><div><b>BKT updates mastery</b><span>Concept-level estimate of what the learner knows</span></div></div>
-        <div class="step"><div class="num">4</div><div><b>Builder plans next session</b><span>Quotas, coverage and exposure rules select the items</span></div></div>
+        <div class="step"><div class="num">1</div><div><b>Answer in session</b><span>Format-aware grading across question formats</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Memory state updated</b><span>SM-2 sets the next review; BKT updates mastery</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>Next session planned</b><span>Quotas, coverage and exposure rules read that same state</span></div></div>
+        <div class="step"><div class="num">4</div><div><b>Continuous loop</b><span>Dashboards and educator view grow from the persistent state</span></div></div>
         <div class="chips">
           <span class="chip">React</span><span class="chip">TypeScript</span><span class="chip">Express</span><span class="chip">MongoDB Atlas</span><span class="chip">Clerk</span><span class="chip">OpenRouter</span><span class="chip">Railway</span><span class="chip">Vitest</span>
         </div>
@@ -342,7 +387,8 @@
       <section class="card">
         <h2>Key Features</h2>
         <ul>
-          <li>Adaptive sessions spanning multiple choice, typing, listening and word building.</li>
+          <li>Adaptation across sessions, not only within a single quiz.</li>
+          <li>Multiple choice, typing, listening and word-building formats.</li>
           <li>Memory, Accuracy and Habits dashboards with day-level detail.</li>
           <li>Transparent "Why this question" explanation for every item.</li>
           <li>Pseudonymised educator class review and learner detail.</li>
@@ -378,9 +424,9 @@
 
       <section class="card conclusion">
         <h2>Conclusion</h2>
-        <p>The system met its objectives: adaptive scheduling substantially outperformed a fixed sequence in simulation, target users completed every usability task, and functional testing finished with 169 of 170 cases met. The same answers drive both learner dashboards and the educator view, making the scheduling transparent.</p>
+        <p>The system met its objectives: adaptive scheduling substantially outperformed a fixed sequence in simulation, target users completed every usability task, and functional testing finished with 169 of 170 cases met. Because the same memory state plans sessions and produces both dashboards, adaptation is continuous across sessions rather than confined to one quiz.</p>
         <h3>Future Work</h3>
-        <p class="future">Cap the SM-2 interval, expand the question bank, add a build-format question generator and run a longer classroom trial.</p>
+        <p class="future">Cap the SM-2 interval, expand the question bank beyond the pilot set and run a longer classroom trial.</p>
       </section>
 
     </div>
