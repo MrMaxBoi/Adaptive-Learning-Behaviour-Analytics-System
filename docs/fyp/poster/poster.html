@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FYP Poster - Chan Hao Hean (TP080141)</title>
+<style>
+  @page { size: 297mm 420mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    color: #1F1B2D;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .poster {
+    width: 297mm;
+    height: 420mm;
+    padding: 10mm 11mm 8mm;
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  /* Header */
+  header {
+    display: grid;
+    grid-template-columns: 60mm 1fr;
+    gap: 7mm;
+    align-items: center;
+  }
+  header img.logo { width: 60mm; height: auto; display: block; }
+  .kicker {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #0E9F96;
+    margin-bottom: 1.8mm;
+  }
+  h1 {
+    margin: 0;
+    font-size: 24pt;
+    line-height: 1.13;
+    font-weight: 700;
+    color: #2E1758;
+    letter-spacing: -0.01em;
+  }
+
+  /* Identity strip */
+  .idstrip {
+    background: #3B1E6E;
+    color: #ffffff;
+    border-radius: 2.5mm;
+    padding: 3.4mm 5.5mm;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1.35fr;
+    gap: 5mm;
+    align-items: center;
+  }
+  .idstrip .main { font-size: 11.5pt; font-weight: 700; line-height: 1.3; }
+  .idstrip .sub { font-size: 9pt; color: #D8CCF0; line-height: 1.3; margin-top: 0.4mm; }
+  .idstrip .label {
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #B9A6E0;
+    margin-bottom: 0.5mm;
+  }
+  .idstrip .name { font-size: 10pt; font-weight: 600; line-height: 1.25; }
+
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+    flex: 1 1 auto;
+  }
+  .card {
+    background: #F7F5FB;
+    border: 0.3mm solid #E4DDF0;
+    border-radius: 3mm;
+    padding: 4mm 5mm;
+  }
+  h2 {
+    margin: 0 0 2.4mm;
+    font-size: 15.5pt;
+    font-weight: 700;
+    color: #3B1E6E;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    border-left: 1.5mm solid #0E9F96;
+    padding-left: 2.6mm;
+  }
+  h2 .right {
+    float: right;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3B1E6E;
+    background: #E9E2F6;
+    border-radius: 8mm;
+    padding: 1.1mm 3mm;
+    border-left: none;
+  }
+
+  .intro p {
+    margin: 0;
+    font-size: 12.8pt;
+    line-height: 1.42;
+    color: #2B2638;
+  }
+  .intro strong { color: #3B1E6E; }
+
+  .threecol {
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 1fr;
+    gap: 4.5mm;
+    align-items: stretch;
+  }
+  .threecol .card { padding: 3.8mm 4.5mm; }
+
+  ul { margin: 0; padding-left: 4.2mm; }
+  li {
+    font-size: 11.7pt;
+    line-height: 1.34;
+    margin-bottom: 1.9mm;
+    color: #2B2638;
+  }
+  li:last-child { margin-bottom: 0; }
+  li::marker { color: #0E9F96; font-weight: 700; }
+
+  /* How it works */
+  .step {
+    display: flex;
+    gap: 2.6mm;
+    align-items: flex-start;
+    background: #ffffff;
+    border: 0.25mm solid #E1D9EF;
+    border-radius: 2mm;
+    padding: 1.9mm 2.6mm;
+    margin-bottom: 1.4mm;
+  }
+  .step .num {
+    width: 5.6mm; height: 5.6mm;
+    flex: none;
+    border-radius: 50%;
+    background: #3B1E6E;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 0.2mm;
+  }
+  .step b { display: block; font-size: 11pt; color: #2E1758; line-height: 1.2; }
+  .step span { display: block; font-size: 9.4pt; color: #59536A; line-height: 1.28; margin-top: 0.3mm; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-top: 2.4mm; }
+  .chip {
+    font-size: 8.4pt;
+    font-weight: 600;
+    color: #3B1E6E;
+    background: #EDE7F8;
+    border-radius: 10mm;
+    padding: 0.9mm 2.4mm;
+    line-height: 1.2;
+  }
+
+  /* Screenshots */
+  .shots .shots-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3.8mm;
+  }
+  figure { margin: 0; }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 1.5mm;
+    border: 0.28mm solid #DCD4EC;
+    box-shadow: 0 0.8mm 2mm rgba(46, 23, 88, 0.12);
+    background: #fff;
+  }
+  figcaption {
+    margin-top: 1.4mm;
+    text-align: center;
+    font-size: 8.7pt;
+    line-height: 1.26;
+    color: #59536A;
+  }
+
+  /* Bottom row */
+  .bottom {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 4.5mm;
+    align-items: stretch;
+  }
+  .bottom .card { padding: 4mm 5mm; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; }
+  .tile {
+    background: #ffffff;
+    border: 0.25mm solid #E1D9EF;
+    border-radius: 2.4mm;
+    padding: 2.6mm 3.2mm;
+  }
+  .tile .big {
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #3B1E6E;
+    letter-spacing: -0.01em;
+  }
+  .tile .big .teal { color: #0E9F96; }
+  .tile .lbl {
+    font-size: 9.1pt;
+    line-height: 1.3;
+    color: #59536A;
+    margin-top: 0.9mm;
+  }
+  .res-note {
+    margin: 2.4mm 0 0;
+    font-size: 9pt;
+    line-height: 1.35;
+    color: #59536A;
+  }
+  .conclusion p {
+    margin: 0;
+    font-size: 11.6pt;
+    line-height: 1.4;
+    color: #2B2638;
+  }
+  .conclusion h3 {
+    margin: 2.6mm 0 1mm;
+    font-size: 9.4pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #0E9F96;
+  }
+  .conclusion p.future { font-size: 10.8pt; line-height: 1.36; color: #4A4459; }
+
+  /* Footer */
+  footer {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 5.5mm;
+    border-top: 0.4mm solid #D9D1E8;
+    padding-top: 3mm;
+  }
+  footer .qr {
+    width: 25mm; height: 25mm;
+    padding: 1mm;
+    background: #fff;
+    border: 0.3mm solid #E1D9EF;
+    border-radius: 1.8mm;
+  }
+  footer .qr img { width: 100%; height: 100%; display: block; }
+  footer .ft-label {
+    font-size: 8.8pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #3B1E6E;
+    margin-bottom: 0.8mm;
+  }
+  footer .url {
+    font-size: 8.8pt;
+    color: #59536A;
+    word-break: break-all;
+    line-height: 1.3;
+  }
+  footer .inst {
+    text-align: right;
+    font-size: 8.6pt;
+    line-height: 1.4;
+    color: #59536A;
+  }
+  footer .inst strong { color: #3B1E6E; display: block; font-size: 9pt; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <header>
+    <img class="logo" src="assets/apu-logo.png" alt="Asia Pacific University">
+    <div>
+      <div class="kicker">Final Year Project &nbsp;·&nbsp; Poster</div>
+      <h1>AI-Driven Learning Behavior Analytics System for Adaptive Education Using Knowledge Retention and Performance Modeling</h1>
+    </div>
+  </header>
+
+  <div class="idstrip">
+    <div>
+      <div class="main">Chan Hao Hean &nbsp;·&nbsp; TP080141</div>
+      <div class="sub">APD3F2605SE &nbsp;·&nbsp; B.Sc. (Hons) in Software Engineering</div>
+    </div>
+    <div>
+      <div class="label">Assigned Supervisor</div>
+      <div class="name">Dr. Eddie Loh Kok Hong</div>
+    </div>
+    <div>
+      <div class="label">Second Marker</div>
+      <div class="name">Ts. Dr. Maythem Kamal Abbas Al-Adilee</div>
+    </div>
+  </div>
+
+  <main>
+
+    <section class="card intro">
+      <h2>Introduction <span class="right">SDG 4 · Quality Education</span></h2>
+      <p>Beginner learners of Japanese often practise without knowing which items to revise, and existing applications either hide the scheduling decision or expect the learner to manage it. This project designed and built a web-based practice system that <strong>schedules reviews from an estimate of forgetting</strong>, explains each decision to the learner, and gives educators a class view derived from the same answers.</p>
+    </section>
+
+    <div class="threecol">
+
+      <section class="card">
+        <h2>Objectives</h2>
+        <ul>
+          <li>Design an adaptive engine combining SM-2 scheduling and Bayesian knowledge tracing.</li>
+          <li>Build a constrained session builder selecting questions from the learner's memory state.</li>
+          <li>Explain each review decision through the "Why" panel and dashboards.</li>
+          <li>Give educators a pseudonymised class view with CSV export.</li>
+          <li>Evaluate correctness, usability, learning effectiveness and non-functional quality.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>How It Works</h2>
+        <div class="step"><div class="num">1</div><div><b>Answer graded</b><span>Format-aware matching for multiple choice, typing and listening</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>SM-2 updates interval</b><span>Each item receives the next review date and ease factor</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>BKT updates mastery</b><span>Concept-level estimate of what the learner knows</span></div></div>
+        <div class="step"><div class="num">4</div><div><b>Builder plans next session</b><span>Quotas, coverage and exposure rules select the items</span></div></div>
+        <div class="chips">
+          <span class="chip">React</span><span class="chip">TypeScript</span><span class="chip">Express</span><span class="chip">MongoDB Atlas</span><span class="chip">Clerk</span><span class="chip">OpenRouter</span><span class="chip">Railway</span><span class="chip">Vitest</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Key Features</h2>
+        <ul>
+          <li>Adaptive sessions spanning multiple choice, typing, listening and word building.</li>
+          <li>Memory, Accuracy and Habits dashboards with day-level detail.</li>
+          <li>Transparent "Why this question" explanation for every item.</li>
+          <li>Pseudonymised educator class review and learner detail.</li>
+          <li>Secure sign-in with Clerk and cloud deployment on Railway.</li>
+        </ul>
+      </section>
+
+    </div>
+
+    <section class="card shots">
+      <h2>System Screens</h2>
+      <div class="shots-grid">
+        <figure><img src="assets/shot-home.png" alt="Home dashboard"><figcaption>Home: today's plan and progress</figcaption></figure>
+        <figure><img src="assets/shot-question.png" alt="Practice question"><figcaption>Adaptive practice with instant feedback</figcaption></figure>
+        <figure><img src="assets/shot-memory.png" alt="Memory dashboard"><figcaption>Memory: per-item retention</figcaption></figure>
+        <figure><img src="assets/shot-accuracy.png" alt="Accuracy page"><figcaption>Accuracy: day-level drill-down</figcaption></figure>
+        <figure><img src="assets/shot-educator.png" alt="Educator class review"><figcaption>Educator class review (pseudonymised)</figcaption></figure>
+      </div>
+    </section>
+
+    <div class="bottom">
+
+      <section class="card results">
+        <h2>Evaluation Results</h2>
+        <div class="tiles">
+          <div class="tile"><div class="big">169<span class="teal">/170</span></div><div class="lbl">unit test cases met (1 N/A), plus 354 automated tests passing</div></div>
+          <div class="tile"><div class="big">81.0</div><div class="lbl">SUS usability score; 55/55 tasks completed by five target users</div></div>
+          <div class="tile"><div class="big">13.6<span class="teal">%</span></div><div class="lbl">post-test retention vs 0.02% for a fixed sequence (100 paired learners)</div></div>
+          <div class="tile"><div class="big">456 <span class="teal">ms</span></div><div class="lbl">median dashboard response; engine at 100% line coverage</div></div>
+        </div>
+        <p class="res-note">Functional testing followed 170 prepared cases against the deployed build; usability used a moderated task-based study; effectiveness used a paired simulation with a hidden learner model.</p>
+      </section>
+
+      <section class="card conclusion">
+        <h2>Conclusion</h2>
+        <p>The system met its objectives: adaptive scheduling substantially outperformed a fixed sequence in simulation, target users completed every usability task, and functional testing finished with 169 of 170 cases met. The same answers drive both learner dashboards and the educator view, making the scheduling transparent.</p>
+        <h3>Future Work</h3>
+        <p class="future">Cap the SM-2 interval, expand the question bank, add a build-format question generator and run a longer classroom trial.</p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="qr"><img src="assets/qr.png" alt="QR code to the live system"></div>
+    <div>
+      <div class="ft-label">Scan to open the live system</div>
+      <div class="url">adaptive-learning-behaviour-analytics-system-production.up.railway.app</div>
+    </div>
+    <div class="inst">
+      <strong>Asia Pacific University of Technology &amp; Innovation</strong>
+      Final Year Project &nbsp;·&nbsp; 2026
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>
